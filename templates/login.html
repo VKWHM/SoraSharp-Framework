@@ -1,6 +1,6 @@
 {%extends 'base.html'%}
 {% load i18n %}
-{%block title%{%translate "Login"%}}{%endblock%}
+{%block title%}{%translate "Login"%}{%endblock%}
 {%block content%}
     {% if form.errors %}
         <p>{%translate "Your username and password didn't match. Please try again."%}</p>

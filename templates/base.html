@@ -6,6 +6,9 @@
         <title>{%block title %}{%endblock%}</title>
     </head>
     <body>
+        {% if user.is_authenticated %}
+            <a href="{% url "main:logout_page" %}">Logout</a>
+        {%endif%}
         {%block content%}
         {%endblock%}
     </body>

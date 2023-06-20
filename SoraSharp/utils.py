@@ -1,0 +1,10 @@
+from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.mixins import UserPassesTestMixin
+
+
+class SuperuserRequiredMixin(UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_superuser
+
+def superuser_required(viewFunc):
+    return user_passes_test(lambda user: user.is_superuser)(viewFunc)

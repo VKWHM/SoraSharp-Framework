@@ -1,8 +1,23 @@
-from django.db import models
+import re
+
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin, UserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core import validators
+from django.db import models
+from django.utils.deconstruct import deconstructible
 from django.utils.translation import gettext_lazy as _
+
+
+@deconstructible
+class ASCIINicknameValidator(validators.RegexValidator):
+    regex = r"^[a-zA-Z0-9@\.\+\-_ ]+\Z"
+    message = _(
+        "Enter a valid nickname. This value may contain only unaccented lowercase a-z, "
+        "uppercase A-Z, numbers, and @/./+/-/_/space characters."
+    )
+    flags = re.ASCII
+
 
 class CustomUserManager(UserManager):
 
@@ -33,6 +48,7 @@ class CustomUserManager(UserManager):
 
 class User(AbstractBaseUser, PermissionsMixin):
     username_validator = UnicodeUsernameValidator()
+    nick_name_validator = ASCIINicknameValidator()
 
     username = models.CharField(
         _("username"),
@@ -46,7 +62,16 @@ class User(AbstractBaseUser, PermissionsMixin):
             "unique": _("A user with that username already exists."),
         },
     )
-
+    nick_name = models.CharField(
+        _("nick name"),
+        max_length=150,
+        blank=False,
+        default="Guest",
+        help_text=_(
+            "Required. 150 characters or fewer. Lowercase a-z, uppercase A-Z, numbers, and @/./+/-/_/space characters"
+        ),
+        validators=[nick_name_validator],
+    )
     is_active = models.BooleanField(
         _("active"),
         default=True,
@@ -63,3 +88,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     class Meta:
         verbose_name = _("user")
         verbose_name_plural = _("users")
+
+    def get_name(self):
+        if self.is_superuser:
+            return "Administrator"
+        return self.nick_name

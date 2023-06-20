@@ -3,4 +3,12 @@
 {%block title%}{%translate "Dashboard"%}{%endblock%}
 {%block content%}
 {% translate "Dashboard Page" %}
+<div class="users-tab">
+{% translate "Users" %}
+<ul>
+    {% for user in users %}
+        <li>{{ user.get_name }} -- {%if user.is_active%}active{%else%}inactive{%endif%}</li>
+    {%endfor%}
+</ul>
+</div>
 {%endblock%}

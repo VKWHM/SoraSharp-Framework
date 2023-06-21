@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UsernameField, AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, UsernameField
 from django.utils.translation import gettext_lazy as _
 
 from .models import User
@@ -9,7 +9,11 @@ class CustomAuthenticationForm(AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field_name in ['username', 'password']:
-            self.fields[field_name].widget.attrs.update({"class": "form__field", "placeholder": "name"})
+            self.fields[field_name].widget.attrs.update({
+                "class":"form__field",
+                "placeholder":"name",
+                "autocomplete": "off",
+            })
 
 
 class CustomUserCreationForm(forms.ModelForm):

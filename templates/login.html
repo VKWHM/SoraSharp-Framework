@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 {% block links %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <link rel="stylesheet" href="{% static '/css/language.css' %}">
+    <link rel="stylesheet" href="{% static 'css/loginPageStyle.css' %}">
+    <link rel="stylesheet" href="{% static '/css/loginPageLanguage.css' %}">
 {% endblock %}
 {% block content %}
     <form class="" action="" method="post">
@@ -12,14 +12,25 @@
                 <div class="header1">
                     <h1>Giriş Yap</h1>
                 </div>
+                {% if form.errors %}
+                    <!--
+                        Haruncum bu error mesajlarinin gorunecegi yer. Bu block icerisindeki html kodlari
+                        ancak eger form hata iceriyorsa gorunecek ki anlamissindir buyuk ihtimalle.
+                        Bunu css ile guzel bir sekilde ayarlarsin :))
+                        (not: isin bittiginde commit atmadan once bunu silmeyi unutma. Birde git git'i ogren :p)
+                    -->
+                    <div class="">
+                        Invalid Username Or Password.
+                    </div>
+                {% endif %}
                 <div class="second-login">
                     <div class="form__group field form-1">
                         {{ form.username }}
-                        <label for="name" class="form__label">{{ form.username.label}}</label>
+                        <label for="id_username" class="form__label">{{ form.username.label}}</label>
                     </div>
                     <div class="form__group field form-2">
                         {{ form.password }}
-                        <label for="name" class="form__label">{{ form.password.label}}</label>
+                        <label for="id_password" class="form__label">{{ form.password.label}}</label>
                     </div>
                     <button type="submit" class="btn mx-3">Giriş Yap</button>
                     <div class="position1">
@@ -34,6 +45,5 @@
             </div>
         </div>
     </form>
-
     <script src="{%static 'js/bootstrap.bundle.min.js'%}"></script>
 {% endblock %}

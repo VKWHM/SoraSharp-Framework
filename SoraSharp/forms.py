@@ -14,15 +14,15 @@ class CustomUserCreationForm(forms.ModelForm):
     )
     class Meta:
         model = User
-        fields = ("username", "nick_name", "password",)
+        fields = ("username", "nick_name", "password", 'password_reset')
         field_classes = {"username": UsernameField}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self._meta.model.USERNAME_FIELD in self.fields:
-            self.fields[self._meta.model.USERNAME_FIELD].widget.attrs[
-                "autofocus"
-            ] = True
+        self.fields[self._meta.model.USERNAME_FIELD].widget.attrs[
+            "autofocus"
+        ] = True
+        self.fields['password_reset'].widget.attrs['checked'] = 'checked'
 
 
     def save(self, commit=True):

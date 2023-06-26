@@ -1,12 +1,12 @@
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.http import HttpResponse
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import SetPasswordForm
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect, render, reverse
-from django.utils.decorators import method_decorator
 from django.views import View
 
 from .forms import CustomUserCreationForm
 from .models import User
-from .utils import SuperuserRequiredMixin, superuser_required
+from .utils import SuperuserRequiredMixin
 
 
 @login_required
@@ -16,6 +16,7 @@ def dashboard(request):
         "users": users,
     }
     return render(request, 'dashboard.html', context)
+
 
 class UserRegister(SuperuserRequiredMixin, View):
     def get(self, request):
@@ -30,3 +31,18 @@ class UserRegister(SuperuserRequiredMixin, View):
             form.save()
             return redirect(reverse("main:dashboard_page"))
         return render(request, "user/register.html", {'form': form})
+
+
+class PasswordResetView(LoginRequiredMixin, View):
+    def get(self, request):
+        form = SetPasswordForm(request.user)
+        return render(request, 'user/password_reset.html', {'form': form})
+
+    def post(self, request):
+        form = SetPasswordForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save(commit=False)
+            user.password_reset = False
+            user.save()
+            return redirect(reverse("main:dashboard_page"))
+        return render(request, 'user/password_reset.html', {'form': form})

@@ -38,6 +38,7 @@ class CustomUserManager(UserManager):
     def create_superuser(self, username, password=None, **extra_fields):
         extra_fields.setdefault("is_active", True)
         extra_fields.setdefault("is_superuser", True)
+        extra_fields.setdefault("password_reset", False)
 
         if extra_fields.get("is_active") is not True:
             raise ValueError("Superuser must have is_active=True.")
@@ -45,6 +46,7 @@ class CustomUserManager(UserManager):
             raise ValueError("Superuser must have is_superuser=True.")
 
         return self._create_user(username, password, **extra_fields)
+
 
 class User(AbstractBaseUser, PermissionsMixin):
     username_validator = UnicodeUsernameValidator()
@@ -72,6 +74,15 @@ class User(AbstractBaseUser, PermissionsMixin):
         ),
         validators=[nick_name_validator],
     )
+
+    password_reset = models.BooleanField(
+        _("password reset"),
+        default=False,
+        help_text=_(
+            "If the password reset value is True, the user will have to set the password again at the first login."
+        ),
+    )
+
     is_active = models.BooleanField(
         _("active"),
         default=True,

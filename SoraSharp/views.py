@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -28,7 +29,8 @@ class UserRegister(SuperuserRequiredMixin, View):
     def post(self, request):
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
-            form.save()
+            user = form.save()
+            messages.success(request, f"{user.username} added successfuly.")
             return redirect(reverse("main:dashboard_page"))
         return render(request, "user/register.html", {'form': form})
 
@@ -44,5 +46,6 @@ class PasswordResetView(LoginRequiredMixin, View):
             user = form.save(commit=False)
             user.password_reset = False
             user.save()
+            messages.success(request, "Password Change Succuessfuly.")
             return redirect(reverse("main:dashboard_page"))
         return render(request, 'user/password_reset.html', {'form': form})

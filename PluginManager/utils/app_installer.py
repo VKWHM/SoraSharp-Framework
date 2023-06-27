@@ -1,0 +1,44 @@
+from collections import OrderedDict
+
+from django.apps import apps
+from django.conf import settings
+from django.core.management import call_command
+from django.db import connections
+from django.db.migrations.executor import MigrationExecutor
+from django.db.models import QuerySet
+
+
+def create_and_apply_migrations(name):
+    call_command('makemigrations', name, interactive=False)
+    call_command('migrate', name, interactive=False)
+
+
+def delete_migrations(plugins: QuerySet):
+    for plugin in plugins:
+        if plugin.is_migrated:
+            call_command('makemigrations', plugin.app_name, '--empty')
+
+
+def check_migrations(name):
+    executor = MigrationExecutor(connections['default'])
+    targets = executor.loader.graph.leaf_nodes()
+
+    for target in targets:
+        if target[0] == name:
+            return True
+    return False
+
+
+def install_app(plugins: QuerySet):
+    apps.ready = apps.loading = False
+    temp_config = apps.app_configs
+    apps.app_configs = {}
+    python_paths = [plugin.python_path for plugin in plugins]
+    settings.INSTALLED_APPS += python_paths
+    apps.populate(python_paths)
+    apps.app_configs.update(temp_config)
+    for plugin in plugins:
+        if not plugin.is_migrated:
+            create_and_apply_migrations(plugin.app_name)
+            plugin.is_migrated = True
+            plugin.save()

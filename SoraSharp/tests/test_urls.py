@@ -1,7 +1,8 @@
+from django.contrib.auth.views import LoginView, LogoutView
 from django.test import SimpleTestCase
-from django.urls import reverse, resolve
-from ..views import dashboard, UserRegister, PasswordResetView
-from django.contrib.auth.views import  LoginView, LogoutView
+from django.urls import resolve, reverse
+
+from ..views import PasswordResetView, UserRegister, dashboard
 
 
 class TestUrls(SimpleTestCase):

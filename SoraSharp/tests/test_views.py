@@ -112,4 +112,29 @@ class TestViewsWithSuperUser(TestCase):
         self.assertEqual(User.objects.filter(username=test_user['username']).count(), 0)
 
     def test_password_reset_page_POST(self):
-        pass
+        test_user = {
+            "username": "test_user_" + str(random.random()),
+            "nick_name": "Test User " + str(random.random()),
+            "password": "SecretPassword" + str(random.random()),
+            "password_reset": 1,
+        }
+        self.client.post(reverse("main:user_register_page"), follow=True, data=test_user)
+        self.assertNotEqual(User.objects.filter(username=test_user['username']).count(), 0)
+        self.assertTrue(User.objects.filter(username=test_user['username'])[0].password_reset)
+        user = Client()
+        user.login(username=test_user['username'], password=test_user['password'])
+        response = user.get(reverse("main:dashboard_page"), follow=True)
+        self.assertEqual(response.redirect_chain[0][1], 302)
+        self.assertEqual(response.redirect_chain[0][0], reverse("main:password_reset_page"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "user/password_reset.html")
+        post_response = user.post(reverse("main:password_reset_page"), follow=True, data=dict(
+            new_password1="QmJz7Jy3Yw5pwsD", new_password2="QmJz7Jy3Yw5pwsD"))
+        self.assertEqual(post_response.status_code, 200)
+        self.assertTemplateUsed(post_response, "login.html")
+        self.assertFalse(User.objects.filter(username=test_user['username'])[0].password_reset)
+
+
+
+
+

@@ -2,8 +2,8 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.urls.base import reverse_lazy
 
-from .views import PasswordResetView, UserRegister, dashboard
 from .forms import CustomAuthenticationForm
+from .views import PasswordResetView, UserRegister, dashboard
 
 app_name = 'main'
 

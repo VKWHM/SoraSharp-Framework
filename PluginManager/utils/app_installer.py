@@ -1,11 +1,12 @@
-from collections import OrderedDict
-
 from django.apps import apps
 from django.conf import settings
 from django.core.management import call_command
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import QuerySet
+from django.urls import path, reverse
+
+from PluginManager import urls
 
 
 def create_and_apply_migrations(name):
@@ -42,3 +43,8 @@ def install_app(plugins: QuerySet):
             create_and_apply_migrations(plugin.app_name)
             plugin.is_migrated = True
             plugin.save()
+        plugin_urls = plugin.include_urls()
+        if plugin_urls:
+            urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
+
+

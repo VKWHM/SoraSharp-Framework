@@ -20,4 +20,5 @@ from django.urls import include, path
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('SoraSharp.urls'), name="main"),
+    path('plugins/', include('PluginManager.urls'), name="plugins"),
 ]

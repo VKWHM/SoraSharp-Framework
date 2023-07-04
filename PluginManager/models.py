@@ -1,4 +1,5 @@
 from django.db import models
+from django.urls import include
 
 from SoraSharp import TYPES
 
@@ -21,8 +22,17 @@ class Plugin(models.Model):
     type = models.CharField(max_length=255, choices=TYPES)
     python_path = models.CharField(max_length=100)
 
-    # Add any additional fields to store plugin instance specific data
-    # Example: settings, configuration, status, etc.
+    def include_urls(self):
+        urls = False
+        try:
+            # Standart For All Plugins. 'urls.py' file.
+            urls = include(f"{self.python_path}.urls")
+        except ModuleNotFoundError:
+            pass
+        return urls
+
+    def get_module(self):
+        return __import__(self.python_path)
 
     def __str__(self):
         return self.information.name

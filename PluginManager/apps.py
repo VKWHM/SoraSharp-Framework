@@ -18,8 +18,10 @@ class PluginmanagerConfig(AppConfig):
             from .models import Plugin, PluginInfo
             from .utils.plugin_utils import track_plugins
             plugin_status = track_plugins()
-            if len(plugin_status['delete']):
+            if len(plugin_status['delete']) != 0:
                 plugins = Plugin.objects.filter(python_path__in=plugin_status['delete'])
+                plugin_infos = plugins.values_list('information', flat=True)
+                PluginInfo.objects.filter(id__in=plugin_infos).delete()
                 plugins.delete()
 
             for plugin_python_path in plugin_status['register']:

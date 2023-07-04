@@ -62,3 +62,4 @@ Create "urls.py" for the Plugin:
         Replace 'example/', views.example_view, and 'example' with the appropriate URL path, view function, and name for your plugin.
 
 By following these steps, developers can create a plugin for the PluginManager app based on the provided rules. They can customize the plugin by adding their own functionality, views, and templates.
+Also you can use 'create_plugin' command line argument to automate there steps.

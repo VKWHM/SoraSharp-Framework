@@ -1,0 +1,12 @@
+INFORMATION = {
+    'name': "{{plugin_name}}",
+    'author': "{{author}}",
+    'version': '{{version}}',
+    'description': (
+        "{{description}}"
+    )
+}
+
+APP_NAME = "{{plugin_name}}"
+
+TYPE = "{{plugin_type}}"

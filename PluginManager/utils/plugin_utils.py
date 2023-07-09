@@ -1,7 +1,11 @@
 import os
 
+from django.urls import path
+
 from .. import PLUGINS_DIR
 from ..models import Plugin
+from ..views import enable_plugin, disable_plugin
+from .. import urls
 
 
 def plugins_path(return_as_module=False):
@@ -19,6 +23,15 @@ def track_plugins():
     all_plugins = plugins_path(True)
     result = {
         "register": list(set(all_plugins) - set(exist_plugins)),
-        "delete":  list(set(exist_plugins) - set(all_plugins)),
+        "delete": list(set(exist_plugins) - set(all_plugins)),
     }
     return result
+
+
+def urls_loader():
+    patterns = [
+        path("enable/<slug:app_name>", enable_plugin, name="enable_plugin"),
+        path("disable/<slug:app_name>", disable_plugin, name="disable_plugin")
+
+    ]
+    urls.urlpatterns += patterns

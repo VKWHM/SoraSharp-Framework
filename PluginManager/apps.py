@@ -16,7 +16,8 @@ class PluginmanagerConfig(AppConfig):
             return None
         try:
             from .models import Plugin, PluginInfo
-            from .utils.plugin_utils import track_plugins
+            from .utils.plugin_utils import track_plugins, urls_loader
+            urls_loader()
             plugin_status = track_plugins()
             if len(plugin_status['delete']) != 0:
                 plugins = Plugin.objects.filter(python_path__in=plugin_status['delete'])

@@ -5,6 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect, render, reverse
 from django.views import View
 
+from PluginManager.models import Plugin
 from .forms import CustomUserCreationForm
 from .models import User
 from .utils import SuperuserRequiredMixin
@@ -12,9 +13,11 @@ from .utils import SuperuserRequiredMixin
 
 @login_required
 def dashboard(request):
+    plugins = Plugin.objects.all()
     users = User.objects.all()
     context = {
         "users": users,
+        "plugins": plugins
     }
     return render(request, 'dashboard.html', context)
 

@@ -1,5 +1,5 @@
 from django.db import models
-from django.urls import include
+from django.urls import include, reverse
 
 from SoraSharp import TYPES
 
@@ -15,7 +15,7 @@ class PluginInfo(models.Model):
 
 
 class Plugin(models.Model):
-    app_name = models.CharField(max_length=100, default='', unique=True)
+    app_name = models.SlugField(max_length=100, default='', unique=True)
     information = models.ForeignKey(PluginInfo, on_delete=models.CASCADE)
     is_enable = models.BooleanField(default=False)
     is_migrated = models.BooleanField(default=False)
@@ -30,6 +30,12 @@ class Plugin(models.Model):
         except ModuleNotFoundError:
             pass
         return urls
+
+    def enable_url(self):
+        return reverse("plugins:enable_plugin", kwargs={'app_name': self.app_name})
+
+    def disable_url(self):
+        return reverse("plugins:disable_plugin", kwargs={'app_name': self.app_name})
 
     def get_module(self):
         return __import__(self.python_path)

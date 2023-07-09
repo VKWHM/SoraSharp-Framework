@@ -4,7 +4,7 @@ from django.core.management import call_command
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import QuerySet
-from django.urls import path, reverse
+from django.urls import path
 
 from PluginManager import urls
 
@@ -30,15 +30,32 @@ def check_migrations(name):
     return False
 
 
-def install_app(plugins: QuerySet):
+def uninstall_app(objects):
+    if not isinstance(objects, QuerySet):
+        objects = [objects]
+
+    for plugin in objects:
+        if apps.is_installed(plugin.python_path):
+            settings.INSTALLED_APPS.remove(plugin.python_path)
+            apps.app_configs.pop(plugin.app_name)
+            plugin_urls = plugin.include_urls()
+            if plugin_urls:
+                plugin_urlpath = path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name)
+                if plugin_urlpath in urls.urlpatterns:
+                    urls.urlpatterns.remove(plugin_urlpath)
+
+
+def install_app(objects):
+    if not isinstance(objects, QuerySet):
+        objects = [objects]
     apps.ready = apps.loading = False
     temp_config = apps.app_configs
     apps.app_configs = {}
-    python_paths = [plugin.python_path for plugin in plugins]
+    python_paths = [plugin.python_path for plugin in objects]
     settings.INSTALLED_APPS += python_paths
     apps.populate(python_paths)
     apps.app_configs.update(temp_config)
-    for plugin in plugins:
+    for plugin in objects:
         if not plugin.is_migrated:
             create_and_apply_migrations(plugin.app_name)
             plugin.is_migrated = True
@@ -46,5 +63,3 @@ def install_app(plugins: QuerySet):
         plugin_urls = plugin.include_urls()
         if plugin_urls:
             urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
-
-

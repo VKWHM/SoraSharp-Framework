@@ -1,12 +1,10 @@
 from django.http import HttpResponse
-from django.shortcuts import render
-
 from PluginManager.models import Plugin
 from PluginManager.utils.app_installer import install_app, uninstall_app
-from SoraSharp.utils import superuser_required
+from SoraSharp.utils.decoretors import superuser_required
 from django.shortcuts import get_object_or_404
 
-
+from . import dashboard_page
 @superuser_required
 def enable_plugin(request, app_name):
     plugin = get_object_or_404(Plugin, app_name=app_name)

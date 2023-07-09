@@ -1,6 +1,7 @@
 {%extends 'base.html'%}
 {% load i18n %}
 {%block title%}{%translate "Dashboard"%}{%endblock%}
+
 {%block content%}
 {% translate "Dashboard Page" %}
     {% if messages %}
@@ -18,21 +19,9 @@
             {%endfor%}
         </ul>
     </div>
-    <div class="plugins-tab">
-        {% translate "Plugins" %}
-        <ul>
-            {% for plugin in plugins %}
-                <li>
-                    <p>Name: {{ plugin.information.name }}</p>
-                    {% if plugin.is_enable %}
-                        <a href="{{  plugin.disable_url }}">Disable</a>
-                    {% else %}
-                        <a href="{{ plugin.enable_url }}">Enable</a>
-                    {% endif %}
-                </li>
-            {% empty %}
-                You Don't Has Any Plugin.
-            {% endfor %}
-        </ul>
-    </div>
+    {% for tab in tabs %}
+        {% if tab %}
+            {{ tab }}
+        {% endif %}
+    {% endfor %}
 {%endblock%}

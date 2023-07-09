@@ -7,6 +7,7 @@ from django.db.models import QuerySet
 from django.urls import path
 
 from PluginManager import urls
+from SoraSharp.utils.static_files_installer import remove_from_statics, append_to_statics
 
 
 def create_and_apply_migrations(name):
@@ -38,6 +39,7 @@ def uninstall_app(objects):
         if apps.is_installed(plugin.python_path):
             settings.INSTALLED_APPS.remove(plugin.python_path)
             apps.app_configs.pop(plugin.app_name)
+            # remove_from_statics(plugin.app_name)
             plugin_urls = plugin.include_urls()
             if plugin_urls:
                 plugin_urlpath = path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name)
@@ -60,6 +62,8 @@ def install_app(objects):
             create_and_apply_migrations(plugin.app_name)
             plugin.is_migrated = True
             plugin.save()
+
+        # append_to_statics(plugin.app_name)
         plugin_urls = plugin.include_urls()
         if plugin_urls:
             urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))

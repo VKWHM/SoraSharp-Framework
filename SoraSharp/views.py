@@ -8,7 +8,7 @@ from django.views import View
 from PluginManager.models import Plugin
 from .forms import CustomUserCreationForm
 from .models import User
-from .utils import SuperuserRequiredMixin
+from .utils.decoretors import SuperuserRequiredMixin
 
 
 @login_required

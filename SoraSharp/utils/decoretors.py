@@ -1,6 +1,7 @@
+from functools import wraps
+
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.mixins import UserPassesTestMixin
-from functools import wraps
 
 
 class SuperuserRequiredMixin(UserPassesTestMixin):

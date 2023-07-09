@@ -2,10 +2,9 @@ import os
 
 from django.urls import path
 
-from .. import PLUGINS_DIR
+from .. import PLUGINS_DIR, urls
 from ..models import Plugin
-from ..views import enable_plugin, disable_plugin
-from .. import urls
+from ..views import disable_plugin, enable_plugin
 
 
 def plugins_path(return_as_module=False):

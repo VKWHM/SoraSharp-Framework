@@ -2,6 +2,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 
 from SoraSharp.utils.context_processors import render_to
+
 from ..models import Plugin
 
 
@@ -16,4 +17,4 @@ def dashboard_tab(request):
 
 @render_to('scripts', reverse_lazy('main:dashboard_page'))
 def dashboard_tab_scripts(request):
-    return "PluginManager/dashboard_tab.js"
+    return "PluginManager/js/dashboard_tab.js"

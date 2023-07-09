@@ -1,6 +1,7 @@
-from django.conf import settings
 import os
+
 from django.apps import AppConfig, apps
+from django.conf import settings
 
 
 def append_to_statics(app):

@@ -1,9 +1,12 @@
-from django.core.management.base import BaseCommand
+import os
+import re
+
 from django.core.management import call_command
+from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
+
 from PluginManager import PLUGINS_DIR
 from SoraSharp import TYPES
-import os, re
 
 
 class Command(BaseCommand):

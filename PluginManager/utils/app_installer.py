@@ -7,7 +7,8 @@ from django.db.models import QuerySet
 from django.urls import path
 
 from PluginManager import urls
-from SoraSharp.utils.static_files_installer import remove_from_statics, append_to_statics
+from SoraSharp.utils.static_files_installer import (append_to_statics,
+                                                    remove_from_statics)
 
 
 def create_and_apply_migrations(name):

@@ -6,6 +6,7 @@ from django.shortcuts import redirect, render, reverse
 from django.views import View
 
 from PluginManager.models import Plugin
+
 from .forms import CustomUserCreationForm
 from .models import User
 from .utils.decoretors import SuperuserRequiredMixin

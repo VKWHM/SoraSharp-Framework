@@ -1,4 +1,5 @@
 from django.apps import AppConfig, apps
+
 from .utils.static_files_installer import append_to_statics
 
 

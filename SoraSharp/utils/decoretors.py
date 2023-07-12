@@ -19,3 +19,11 @@ def check_superuser(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         return ''
+
+
+def publicly_accessible(view_func):
+    return view_func
+
+
+class PubliclyAccessibleMixin:
+    publicly_accessible_endpoit = None

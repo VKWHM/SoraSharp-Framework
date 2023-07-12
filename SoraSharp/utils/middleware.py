@@ -1,5 +1,6 @@
 from django.shortcuts import redirect, reverse
-
+from django.utils.deprecation import MiddlewareMixin
+from django.conf import settings
 
 class PasswordResetMiddleware:
     def __init__(self, get_response):
@@ -10,3 +11,17 @@ class PasswordResetMiddleware:
             if request.path not in [reverse('main:logout_page'), reverse("main:password_reset_page")]:
                 return redirect(reverse("main:password_reset_page"))
         return self.get_response(request)
+
+
+class ForceAuthenticationMiddleware(MiddlewareMixin):
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        if request.user.is_authenticated:
+            return None
+        else:
+            if hasattr(view_func, 'view_class'):
+                if hasattr(view_func.view_class, 'publicly_accessible_endpoit'):
+                    return None
+            else:
+                if 'publicly_accessible' in view_func.__globals__:
+                    return None
+            return redirect(settings.LOGIN_URL)

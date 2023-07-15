@@ -17,23 +17,29 @@ class Command(BaseCommand):
         parser.add_argument('--author', type=str, help='Author of the plugin')
         parser.add_argument('--pversion', type=str, default="1.0.0v", help='Version number of the plugin')
         parser.add_argument('--description', type=str, help='Description of the plugin')
+        parser.add_argument('--type', choices=[message[0] for message in TYPES], help=' '.join([
+            "Choose the type of plugin:",
+            "(" + ', '.join([f"{message[1]}" for i, message in enumerate(TYPES)]) + ")",
+        ]))
 
     def handle(self, *args, **options):
         plugin_name = options['plugin_name']
         author = options.get('author')
         version = options.get('pversion')
         description = options.get('description')
+        plugin_type = options.get('type')
         plugin_dir = os.path.abspath(os.path.join(PLUGINS_DIR, plugin_name))
         if os.path.exists(plugin_dir):
             self.stdout.write(self.style.ERROR('There is a plugin with the same name. Choose a different name'))
             return
 
         os.makedirs(plugin_dir)
-        type = input('\n'.join([
-            "Choose the type of plugin:",
-            '\n'.join([f"\t{i}. {message[1]}" for i, message in enumerate(TYPES)]),
-            "Index: "
-        ])) or 0
+        if not plugin_type:
+            plugin_type = int(input('\n'.join([
+                "Choose the type of plugin:",
+                '\n'.join([f"\t{i}. {message[1]}" for i, message in enumerate(TYPES)]),
+                "Index: "
+            ]))) or 0
         if not author:
             author = input('Enter the author of the plugin: ').strip()
         if not description:
@@ -43,7 +49,7 @@ class Command(BaseCommand):
         init_file = os.path.join(plugin_dir, '__init__.py')
 
         context = {
-            'plugin_type': TYPES[int(type)][0],
+            'plugin_type': TYPES[int(plugin_type)][0] if isinstance(plugin_type, int) else plugin_type,
             'plugin_name': plugin_name,
             'author': author,
             'version': version,

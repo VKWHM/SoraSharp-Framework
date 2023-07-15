@@ -38,14 +38,15 @@ def uninstall_app(objects):
 
     for plugin in objects:
         if apps.is_installed(plugin.python_path):
-            settings.INSTALLED_APPS.remove(plugin.python_path)
-            apps.app_configs.pop(plugin.app_name)
-            # remove_from_statics(plugin.app_name)
+            remove_from_statics(plugin.app_name)
             plugin_urls = plugin.include_urls()
             if plugin_urls:
                 plugin_urlpath = path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name)
-                if plugin_urlpath in urls.urlpatterns:
-                    urls.urlpatterns.remove(plugin_urlpath)
+                for i, url_pattern in enumerate(urls.urlpatterns):
+                    if str(plugin_urlpath.pattern) in str(url_pattern.pattern):
+                        urls.urlpatterns.remove(urls.urlpatterns[i])
+            settings.INSTALLED_APPS.remove(plugin.python_path)
+            apps.app_configs.pop(plugin.app_name)
 
 
 def install_app(objects):
@@ -64,7 +65,7 @@ def install_app(objects):
             plugin.is_migrated = True
             plugin.save()
 
-        # append_to_statics(plugin.app_name)
+        append_to_statics(plugin.app_name)
         plugin_urls = plugin.include_urls()
         if plugin_urls:
             urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))

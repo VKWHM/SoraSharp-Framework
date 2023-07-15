@@ -1,6 +1,7 @@
+from django.conf import settings
 from django.shortcuts import redirect, reverse
 from django.utils.deprecation import MiddlewareMixin
-from django.conf import settings
+
 
 class PasswordResetMiddleware:
     def __init__(self, get_response):
@@ -24,4 +25,4 @@ class ForceAuthenticationMiddleware(MiddlewareMixin):
             else:
                 if 'publicly_accessible' in view_func.__globals__:
                     return None
-            return redirect(settings.LOGIN_URL)
+            return redirect(settings.LOGIN_URL + "?next=" + request.path)

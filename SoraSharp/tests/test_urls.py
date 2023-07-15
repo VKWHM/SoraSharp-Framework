@@ -1,8 +1,7 @@
-from django.contrib.auth.views import LoginView, LogoutView
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
 
-from ..views import PasswordResetView, UserRegister, dashboard
+from ..views import PasswordResetView, SignIn, SignOut, UserRegister, dashboard
 
 
 class TestUrls(SimpleTestCase):
@@ -21,8 +20,8 @@ class TestUrls(SimpleTestCase):
 
     def test_login_url_is_resolved(self):
         url = reverse('main:login_page')
-        self.assertEquals(resolve(url).func.view_class, LoginView)
+        self.assertEquals(resolve(url).func.view_class, SignIn)
 
     def test_logout_url_is_resolved(self):
         url = reverse('main:logout_page')
-        self.assertEquals(resolve(url).func.view_class, LogoutView)
+        self.assertEquals(resolve(url).func.view_class, SignOut)

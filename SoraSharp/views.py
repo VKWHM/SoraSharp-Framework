@@ -1,8 +1,7 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, LogoutView
 from django.shortcuts import redirect, render, reverse
 from django.views import View
 
@@ -10,10 +9,9 @@ from PluginManager.models import Plugin
 
 from .forms import CustomUserCreationForm
 from .models import User
-from .utils.decoretors import SuperuserRequiredMixin, PubliclyAccessibleMixin
+from .utils.decoretors import PubliclyAccessibleMixin, SuperuserRequiredMixin
 
 
-@login_required
 def dashboard(request):
     plugins = Plugin.objects.all()
     users = User.objects.all()
@@ -25,6 +23,10 @@ def dashboard(request):
 
 
 class SignIn(PubliclyAccessibleMixin, LoginView):
+    pass
+
+
+class SignOut(PubliclyAccessibleMixin, LogoutView):
     pass
 
 

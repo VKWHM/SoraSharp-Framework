@@ -1,3 +1,5 @@
+import os
+
 from django.apps import apps
 from django.conf import settings
 from django.core.management import call_command
@@ -12,8 +14,9 @@ from SoraSharp.utils.static_files_installer import (append_to_statics,
 
 
 def create_and_apply_migrations(name):
-    call_command('makemigrations', name, interactive=False)
-    call_command('migrate', name, interactive=False)
+    with open(os.devnull, "w") as null_device:
+        call_command('makemigrations', name, interactive=False, stdout=null_device)
+        call_command('migrate', name, interactive=False, stdout=null_device)
 
 
 def delete_migrations(plugins: QuerySet):

@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
-from django.urls import reverse, resolve
+from django.urls import resolve, reverse
 
-from PluginManager.views import enable_plugin, disable_plugin
+from PluginManager.views import disable_plugin, enable_plugin
 
 
 class TestPluginManagerUrls(SimpleTestCase):

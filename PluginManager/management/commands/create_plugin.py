@@ -39,7 +39,7 @@ class Command(BaseCommand):
                 "Choose the type of plugin:",
                 '\n'.join([f"\t{i}. {message[1]}" for i, message in enumerate(TYPES)]),
                 "Index: "
-            ]))) or 0
+            ])) or 0)
         if not author:
             author = input('Enter the author of the plugin: ').strip()
         if not description:

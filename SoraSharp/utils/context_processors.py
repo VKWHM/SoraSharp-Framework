@@ -1,3 +1,5 @@
+from django.conf import settings
+
 CONTEXTS = {}
 
 
@@ -16,6 +18,13 @@ def context_processor(request):
     raw_contexts = CONTEXTS.get(request.path, {})
     contexts = {}
     for part, funcs in raw_contexts.items():
-        contexts[part] = [func(request) for func in funcs]
+        result_list = list()
+        for func in funcs:
+            module_name = func.__module__
+            try:
+                if module_name[:module_name.index('views') - 1] in settings.INSTALLED_APPS:
+                    result_list.append(func(request))
+            except ValueError:
+                continue
+        contexts[part] = result_list
     return contexts
-

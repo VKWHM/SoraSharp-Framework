@@ -4,7 +4,7 @@ from django.apps import AppConfig, apps
 from django.conf import settings
 
 
-def append_to_statics(app):
+def append_to_statics(app: AppConfig | str) -> None:
     if not isinstance(app, AppConfig):
         app = apps.get_app_config(app)
 
@@ -13,7 +13,7 @@ def append_to_statics(app):
         settings.STATICFILES_DIRS.append((app.label, path))
 
 
-def remove_from_statics(app):
+def remove_from_statics(app: AppConfig | str) -> None:
     if not isinstance(app, AppConfig):
         app = apps.get_app_config(app)
 

@@ -1,4 +1,5 @@
 import os
+from typing import List
 
 from django.apps import apps
 from django.conf import settings
@@ -13,19 +14,19 @@ from SoraSharp.utils.static_files_installer import (append_to_statics,
                                                     remove_from_statics)
 
 
-def create_and_apply_migrations(name):
+def create_and_apply_migrations(name: str) -> None:
     with open(os.devnull, "w") as null_device:
         call_command('makemigrations', name, interactive=False, stdout=null_device)
         call_command('migrate', name, interactive=False, stdout=null_device)
 
 
-def delete_migrations(plugins: QuerySet):
+def delete_migrations(plugins: QuerySet | List) -> None:
     for plugin in plugins:
         if plugin.is_migrated:
             call_command('makemigrations', plugin.app_name, '--empty')
 
 
-def check_migrations(name):
+def check_migrations(name: str) -> bool:
     executor = MigrationExecutor(connections['default'])
     targets = executor.loader.graph.leaf_nodes()
 
@@ -35,7 +36,7 @@ def check_migrations(name):
     return False
 
 
-def uninstall_app(objects):
+def uninstall_app(objects) -> None:
     if not isinstance(objects, QuerySet):
         objects = [objects]
 
@@ -52,7 +53,7 @@ def uninstall_app(objects):
             apps.app_configs.pop(plugin.app_name)
 
 
-def install_app(objects):
+def install_app(objects: QuerySet | List) -> None:
     if not isinstance(objects, QuerySet):
         objects = [objects]
     apps.ready = apps.loading = False

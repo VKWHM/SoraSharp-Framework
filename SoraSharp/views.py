@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
+from django.http import HttpRequest
 from django.shortcuts import redirect, render, reverse
 from django.views import View
 
@@ -12,7 +13,7 @@ from .models import User
 from .utils.decoretors import PubliclyAccessibleMixin, SuperuserRequiredMixin
 
 
-def dashboard(request):
+def dashboard(request: HttpRequest):
     plugins = Plugin.objects.all()
     users = User.objects.all()
     context = {
@@ -31,13 +32,13 @@ class SignOut(PubliclyAccessibleMixin, LogoutView):
 
 
 class UserRegister(SuperuserRequiredMixin, View):
-    def get(self, request):
+    def get(self, request: HttpRequest):
         form = CustomUserCreationForm()
         return render(request, "user/register.html", {
             'form': form,
         })
 
-    def post(self, request):
+    def post(self, request: HttpRequest):
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
@@ -47,11 +48,11 @@ class UserRegister(SuperuserRequiredMixin, View):
 
 
 class PasswordResetView(LoginRequiredMixin, View):
-    def get(self, request):
+    def get(self, request: HttpRequest):
         form = SetPasswordForm(request.user)
         return render(request, 'user/password_reset.html', {'form': form})
 
-    def post(self, request):
+    def post(self, request: HttpRequest):
         form = SetPasswordForm(request.user, request.POST)
         if form.is_valid():
             user = form.save(commit=False)

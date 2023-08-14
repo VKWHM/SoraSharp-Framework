@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 
 from PluginManager import PLUGINS_DIR
+from PluginManager.types import PluginAppInfo
 from SoraSharp import TYPES
 
 
@@ -48,7 +49,7 @@ class Command(BaseCommand):
         call_command('startapp', plugin_name, plugin_dir)
         init_file = os.path.join(plugin_dir, '__init__.py')
 
-        context = {
+        context: PluginAppInfo = {
             'plugin_type': TYPES[int(plugin_type)][0] if isinstance(plugin_type, int) else plugin_type,
             'plugin_name': plugin_name,
             'author': author,
@@ -56,24 +57,25 @@ class Command(BaseCommand):
             'description': description,
         }
         init_file_content = render_to_string('structures/init_template.pmt', context)
-        with open(init_file, 'w') as file:
-            file.write(init_file_content)
 
-        # Create the templates directory
         templates_dir = os.path.join(plugin_dir, 'templates')
         os.makedirs(templates_dir)
 
-        # Create the urls.py file
         urls_file = os.path.join(plugin_dir, 'urls.py')
         urls_file_content = render_to_string('structures/urls_template.pmt')
-        with open(urls_file, 'w') as file:
-            file.write(urls_file_content)
 
         app_file = os.path.join(plugin_dir, 'apps.py')
-        with open(app_file, 'r') as file:
-            content = file.read()
-        with open(app_file, 'w') as file:
+
+        with (
+            open(init_file, 'w') as init_file,
+            open(urls_file, 'w') as urls_file,
+            open(app_file, 'r') as rfile,
+            open(app_file, 'w') as wfile,
+        ):
+            init_file.write(init_file_content)
+            urls_file.write(urls_file_content)
+            content = rfile.read()
             new_content = re.sub(r"name = '(.*)'", f"name = 'PluginManager.plugins.{plugin_name}'", content)
-            file.write(new_content)
+            wfile.write(new_content)
 
         self.stdout.write(self.style.SUCCESS('Plugin created successfully!'))

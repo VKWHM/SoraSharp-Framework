@@ -4,10 +4,11 @@ from django.apps import apps
 from django.test import TestCase
 from django.urls import reverse
 
-from SoraSharp import TYPE_VEHICLE_CONTROLLER
 from PluginManager.models import Plugin
-from . import PluginTestManager
+from SoraSharp import TYPE_VEHICLE_CONTROLLER
+
 from .. import PLUGINS_DIR
+from . import PluginTestManager
 
 
 class PluginModelTest(PluginTestManager, TestCase):

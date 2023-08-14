@@ -1,4 +1,4 @@
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 
 from PluginManager.models import Plugin
@@ -9,7 +9,7 @@ from . import dashboard_page
 
 
 @superuser_required
-def enable_plugin(request, app_name):
+def enable_plugin(request: HttpRequest, app_name: str) -> HttpResponse:
     plugin = get_object_or_404(Plugin, app_name=app_name)
     if not plugin.is_enable:
         install_app(plugin)
@@ -21,7 +21,7 @@ def enable_plugin(request, app_name):
 
 
 @superuser_required
-def disable_plugin(request, app_name):
+def disable_plugin(request: HttpRequest, app_name: str) -> HttpResponse:
     plugin = get_object_or_404(Plugin, app_name=app_name)
     if plugin.is_enable:
         uninstall_app(plugin)

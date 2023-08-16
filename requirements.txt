@@ -1,5 +1,11 @@
 asgiref==3.7.2
 Django==4.2.3
 django-dirtyfields==1.9.2
+django-plugins==0.3.0
+dronekit==2.9.2
+future==0.18.3
+lxml==4.9.3
+monotonic==1.6
+pymavlink==2.4.39
 sqlparse==0.4.4
 typing_extensions==4.6.3

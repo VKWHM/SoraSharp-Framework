@@ -3,6 +3,8 @@ from types import ModuleType
 
 from django.db import models
 
+from VehicleManager.controllers import Controller
+
 
 class VehicleTypes(models.Model):
     name = models.CharField(max_length=255)
@@ -23,7 +25,9 @@ class Vehicle(models.Model):
         try:
             module: ModuleType = importlib.import_module("VehicleManager.controllers")
             if hasattr(self.type.controller, module):
-                return getattr(self.type.controller, module)
+                controller = getattr(self.type.controller, module)
+                assert issubclass(controller, Controller)
+                return controller(connection_string=self.connection_endpoint, baudrate=self.connection_baudrate, model_instance=self)
         except (ImportError, AttributeError):
             pass
         return None

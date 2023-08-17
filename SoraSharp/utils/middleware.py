@@ -1,4 +1,4 @@
-from typing import Callable
+from typing import Callable, List
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
@@ -17,8 +17,12 @@ class PasswordResetMiddleware:
         return self.get_response(request)
 
 
+PUBLICLY_ACCESSIBLE_FUNCTIONS: List = []
+
+
 class ForceAuthenticationMiddleware(MiddlewareMixin):
-    def process_view(self, request: HttpRequest, view_func: Callable, view_args, view_kwargs) -> HttpResponseRedirect | None:
+    def process_view(self, request: HttpRequest, view_func: Callable, view_args,
+                     view_kwargs) -> HttpResponseRedirect | None:
         if request.user.is_authenticated:
             return None
         else:
@@ -26,6 +30,6 @@ class ForceAuthenticationMiddleware(MiddlewareMixin):
                 if hasattr(view_func.view_class, 'publicly_accessible_endpoit'):
                     return None
             else:
-                if 'publicly_accessible' in view_func.__globals__:
+                if view_func in PUBLICLY_ACCESSIBLE_FUNCTIONS:
                     return None
             return redirect(settings.LOGIN_URL + "?next=" + request.path)

@@ -1,3 +1,4 @@
+from .middleware import PUBLICLY_ACCESSIBLE_FUNCTIONS
 from functools import wraps
 
 from django.contrib.auth.decorators import user_passes_test
@@ -22,6 +23,7 @@ def check_superuser(view_func):
 
 
 def publicly_accessible(view_func):
+    PUBLICLY_ACCESSIBLE_FUNCTIONS.append(view_func)
     return view_func
 
 

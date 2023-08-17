@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'SoraSharp',
     'VehicleManager',
     'PluginManager',
+    "frontend",
 ]
 
 MIDDLEWARE = [

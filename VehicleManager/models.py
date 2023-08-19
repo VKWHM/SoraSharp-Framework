@@ -7,27 +7,27 @@ from VehicleManager.controllers import Controller
 
 
 class VehicleTypes(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=255, unique=True)
     controller = models.CharField(max_length=255)
 
 
-class Vehicle(models.Model):
+class VehicleModel(models.Model):
     name = models.CharField(max_length=255)
     type = models.ForeignKey(VehicleTypes, on_delete=models.CASCADE)
-    use_camera = models.BooleanField(default=False)
-    camera_endpoint = models.CharField(max_length=255)
-    last_takeoff = models.DateTimeField()
     connection_endpoint = models.CharField(max_length=255)
     connection_baudrate = models.IntegerField()
+    use_camera = models.BooleanField(default=False)
+    camera_endpoint = models.CharField(max_length=255, null=True)
+    last_takeoff = models.DateTimeField(null=True)
 
     # noinspection PyTypeChecker
     def get_controller(self):
         try:
             module: ModuleType = importlib.import_module("VehicleManager.controllers")
-            if hasattr(self.type.controller, module):
-                controller = getattr(self.type.controller, module)
+            if hasattr(module, self.type.controller):
+                controller = getattr(module, self.type.controller)
                 assert issubclass(controller, Controller)
-                return controller(connection_string=self.connection_endpoint, baudrate=self.connection_baudrate, model_instance=self)
+                return controller(model=self, connection_string=self.connection_endpoint, baudrate=self.connection_baudrate)
         except (ImportError, AttributeError):
             pass
         return None

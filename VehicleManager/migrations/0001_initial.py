@@ -1,6 +1,6 @@
+import django.db.models.deletion
 from django.apps import AppConfig
 from django.db import migrations, models
-import django.db.models.deletion
 
 
 def create_vehicle_types(apps: AppConfig, schema_editor) -> None:
@@ -29,7 +29,7 @@ class Migration(migrations.Migration):
             ],
         ),
         migrations.CreateModel(
-            name='Vehicle',
+            name='VehicleModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=255)),

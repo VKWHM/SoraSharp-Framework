@@ -70,12 +70,16 @@ class Command(BaseCommand):
             open(init_file, 'w') as init_file,
             open(urls_file, 'w') as urls_file,
             open(app_file, 'r') as rfile,
-            open(app_file, 'w') as wfile,
         ):
             init_file.write(init_file_content)
             urls_file.write(urls_file_content)
             content = rfile.read()
-            new_content = re.sub(r"name = '(.*)'", f"name = 'PluginManager.plugins.{plugin_name}'", content)
-            wfile.write(new_content)
+            new_content = re.sub(
+                r"name = '(.*)'",
+                f"name = 'PluginManager.plugins.{plugin_name}'",
+                content
+            )
 
+        with open(app_file, 'w') as wfile:
+            wfile.write(new_content)
         self.stdout.write(self.style.SUCCESS('Plugin created successfully!'))

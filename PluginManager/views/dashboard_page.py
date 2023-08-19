@@ -2,7 +2,7 @@ from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 
-from SoraSharp.utils.context_processors import render_to
+from SoraSharp.utils.decorators import render_to
 
 from ..models import Plugin
 

@@ -1,3 +1,6 @@
+import importlib
+import os
+
 from django.db import models
 from django.urls import include, reverse
 
@@ -23,6 +26,8 @@ class Plugin(models.Model):
     python_path = models.CharField(max_length=100)
 
     def include_urls(self):
+        if not self.is_enable:
+            raise RuntimeError(f"The {self.information.name} plugin is not enabled.")
         urls = False
         try:
             # Standart For All Plugins. 'urls.py' file.
@@ -38,7 +43,24 @@ class Plugin(models.Model):
         return reverse("plugins:disable_plugin", kwargs={'app_name': self.app_name})
 
     def get_module(self):
-        return __import__(self.python_path)
+        if not self.is_enable:
+            raise RuntimeError(f"The {self.information.name} plugin is not enabled.")
+        module = importlib.import_module(self.python_path)
+        module_path = os.path.dirname(module.__file__)
+        module_names = []
+
+        for root, dirs, files in os.walk(module_path):
+            for file in files:
+                if file.endswith(".py") and file != "__init__.py":
+                    file_path = os.path.join(root, file)
+                    module_name = ".".join(
+                        os.path.relpath(file_path, module_path).split(os.path.sep)
+                    ).replace(".py", "")
+                    module_names.append(module_name)
+
+        for module_name in module_names:
+            importlib.import_module(f"{module.__name__}.{module_name}")
+        return module
 
     def __str__(self):
         return self.information.name

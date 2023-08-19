@@ -10,7 +10,7 @@ from PluginManager.models import Plugin
 
 from .forms import CustomUserCreationForm
 from .models import User
-from .utils.decoretors import PubliclyAccessibleMixin, SuperuserRequiredMixin
+from .utils.decorators import PubliclyAccessibleMixin, SuperuserRequiredMixin
 
 
 def dashboard(request: HttpRequest):

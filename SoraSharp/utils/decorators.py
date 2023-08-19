@@ -1,8 +1,12 @@
-from .middleware import PUBLICLY_ACCESSIBLE_FUNCTIONS
 from functools import wraps
+from typing import Callable
 
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.mixins import UserPassesTestMixin
+
+from .context_processors import CONTEXTS
+from .middleware import PUBLICLY_ACCESSIBLE_FUNCTIONS
+from ..types import PagePart
 
 
 class SuperuserRequiredMixin(UserPassesTestMixin):
@@ -29,3 +33,14 @@ def publicly_accessible(view_func):
 
 class PubliclyAccessibleMixin:
     publicly_accessible_endpoit = None
+
+
+def render_to(part: PagePart, uri: str) -> Callable:
+    def decorator(view_func):
+        contexts_uri = CONTEXTS.get(uri, {})
+        contexts_uri_parts = contexts_uri.get(part, [])
+        contexts_uri_parts.append(view_func)
+        contexts_uri[part] = contexts_uri_parts
+        CONTEXTS[uri] = contexts_uri
+
+    return decorator

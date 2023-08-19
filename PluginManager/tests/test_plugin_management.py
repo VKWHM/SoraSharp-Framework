@@ -9,7 +9,7 @@ from PluginManager import PLUGINS_DIR, urls
 from PluginManager.models import Plugin
 from PluginManager.tests import PluginTestManager
 from PluginManager.utils.app_installer import install_app, uninstall_app
-from SoraSharp import TYPE_VEHICLE_CONTROLLER
+from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER
 
 
 class TestPluginManagementFunctionality(PluginTestManager, TestCase):
@@ -17,7 +17,7 @@ class TestPluginManagementFunctionality(PluginTestManager, TestCase):
     plugin_author = "TestCase"
     plugin_version = "1.0.0v"
     plugin_description = "This Is For Test Plugin Management Functionality"
-    plugin_type = TYPE_VEHICLE_CONTROLLER
+    plugin_type = TYPE_DRONE_MISSION_CONTROLLER
     plugin_path = os.path.join(PLUGINS_DIR, plugin_name)
 
     def setUp(self):
@@ -31,6 +31,8 @@ class TestPluginManagementFunctionality(PluginTestManager, TestCase):
 
     def test_installing_and_uninstalling_plugin(self):
         plugin_instance = Plugin.objects.get(app_name=self.plugin_name)
+        plugin_instance.is_enable = True
+        plugin_instance.save()
         self.assertNotIn(plugin_instance.python_path, settings.INSTALLED_APPS,
                          "will not be inside INSTALLED_APPS before installing.")
 

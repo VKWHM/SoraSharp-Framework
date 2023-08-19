@@ -3,20 +3,9 @@ from typing import Callable, Dict, List
 from django.conf import settings
 from django.http import HttpRequest
 
-from SoraSharp.types import PagePart, Parts
+from SoraSharp.types import Parts
 
 CONTEXTS: Dict[str, Dict[Parts, List[Callable]]] = {}
-
-
-def render_to(part: PagePart, uri: str) -> Callable:
-    def decorator(view_func):
-        contexts_uri = CONTEXTS.get(uri, {})
-        contexts_uri_parts = contexts_uri.get(part, [])
-        contexts_uri_parts.append(view_func)
-        contexts_uri[part] = contexts_uri_parts
-        CONTEXTS[uri] = contexts_uri
-
-    return decorator
 
 
 def context_processor(request: HttpRequest) -> Dict:

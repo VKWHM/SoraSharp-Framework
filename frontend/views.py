@@ -1,6 +1,7 @@
 from django.http import HttpRequest
 from django.shortcuts import render
-from SoraSharp.utils.decoretors import publicly_accessible
+
+from SoraSharp.utils.decorators import publicly_accessible
 
 
 @publicly_accessible

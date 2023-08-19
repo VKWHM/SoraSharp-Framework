@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 
 from PluginManager.models import Plugin
 from PluginManager.utils.app_installer import install_app, uninstall_app
-from SoraSharp.utils.decoretors import superuser_required
+from SoraSharp.utils.decorators import superuser_required
 
 from . import dashboard_page
 

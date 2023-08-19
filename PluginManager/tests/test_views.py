@@ -9,7 +9,7 @@ from django.urls import reverse
 from PluginManager import PLUGINS_DIR
 from PluginManager.models import Plugin
 from PluginManager.tests import PluginTestManager
-from SoraSharp import TYPE_VEHICLE_CONTROLLER
+from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER
 from SoraSharp.models import User
 
 
@@ -18,7 +18,7 @@ class TestPluginManagerViews(PluginTestManager, TestCase):
     plugin_author = "TestCase"
     plugin_version = "1.0.0v"
     plugin_description = "This is Plugin For Test PluginManager Views"
-    plugin_type = TYPE_VEHICLE_CONTROLLER
+    plugin_type = TYPE_DRONE_MISSION_CONTROLLER
     plugin_path = os.path.join(PLUGINS_DIR, plugin_name)
 
     def setUp(self):

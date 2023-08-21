@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 
 from PluginManager import PLUGINS_DIR
 from PluginManager.types import PluginAppInfo
-from SoraSharp import TYPES
+from SoraSharp import TYPES, TYPE_DRONE_MISSION_CONTROLLER
 
 
 class Command(BaseCommand):
@@ -34,7 +34,6 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR('There is a plugin with the same name. Choose a different name'))
             return
 
-        os.makedirs(plugin_dir)
         if not plugin_type:
             plugin_type = int(input('\n'.join([
                 "Choose the type of plugin:",
@@ -46,32 +45,39 @@ class Command(BaseCommand):
         if not description:
             description = input('Enter the description of the plugin: ').strip()
 
-        call_command('startapp', plugin_name, plugin_dir)
-        init_file = os.path.join(plugin_dir, '__init__.py')
+        details_file = os.path.join(plugin_dir, 'plugin_details.yaml')
 
+        plugin_type = TYPES[int(plugin_type)][0] if isinstance(plugin_type, int) else plugin_type
         context: PluginAppInfo = {
-            'plugin_type': TYPES[int(plugin_type)][0] if isinstance(plugin_type, int) else plugin_type,
+            'plugin_type': plugin_type,
             'plugin_name': plugin_name,
             'author': author,
             'version': version,
             'description': description,
         }
-        init_file_content = render_to_string('structures/init_template.pmt', context)
+        details_file_content = render_to_string('structures/details_template.pmt', context)
 
         templates_dir = os.path.join(plugin_dir, 'templates')
-        os.makedirs(templates_dir)
 
         urls_file = os.path.join(plugin_dir, 'urls.py')
-        urls_file_content = render_to_string('structures/urls_template.pmt')
+        urls_file_content = render_to_string('structures/urls_template.pmt', {"plugin_name": plugin_name})
 
         app_file = os.path.join(plugin_dir, 'apps.py')
 
+        os.makedirs(plugin_dir)
+        call_command('startapp', plugin_name, plugin_dir)
+        os.makedirs(templates_dir)
+        if plugin_type == TYPE_DRONE_MISSION_CONTROLLER:
+            mission_file_name = os.path.join(plugin_dir, "mission.py")
+            mission_file_content = render_to_string("structures/drone_mission_plan_template.pmt")
+            with open(mission_file_name, 'w') as mission_file:
+                mission_file.write(mission_file_content)
         with (
-            open(init_file, 'w') as init_file,
+            open(details_file, 'w') as details_file,
             open(urls_file, 'w') as urls_file,
             open(app_file, 'r') as rfile,
         ):
-            init_file.write(init_file_content)
+            details_file.write(details_file_content)
             urls_file.write(urls_file_content)
             content = rfile.read()
             new_content = re.sub(

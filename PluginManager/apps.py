@@ -1,8 +1,10 @@
-from importlib import import_module
+import os.path
 
-from django.apps import AppConfig, apps
+import yaml
+from django.apps import AppConfig
 from django.db.utils import OperationalError
 
+from . import PLUGINS_DIR
 from .utils.app_installer import check_migrations, install_app
 
 
@@ -27,13 +29,14 @@ class PluginmanagerConfig(AppConfig):
 
             for plugin_python_path in plugin_status['register']:
                 try:
-                    plugin_module = import_module(plugin_python_path)
-                    plugin_info = PluginInfo(**plugin_module.INFORMATION)
+                    with open(os.path.join(PLUGINS_DIR, plugin_python_path.split(".")[-1], "plugin_details.yaml")) as f:
+                        plugin_detail  = yaml.safe_load(f.read())
+                    plugin_info = PluginInfo(**plugin_detail['information'])
                     plugin = Plugin(
                         information=plugin_info,
-                        type=plugin_module.TYPE,
+                        type=plugin_detail['type'],
                         python_path=plugin_python_path,
-                        app_name=plugin_module.APP_NAME
+                        app_name=plugin_detail['app_name']
                     )
                     plugin_info.save()
                     plugin.save()

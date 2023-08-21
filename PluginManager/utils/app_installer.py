@@ -54,22 +54,27 @@ def uninstall_app(objects) -> None:
 
 
 def install_app(objects: QuerySet | List) -> None:
-    if not isinstance(objects, QuerySet):
-        objects = [objects]
-    apps.ready = apps.loading = False
-    temp_config = apps.app_configs
-    apps.app_configs = {}
-    python_paths = [plugin.python_path for plugin in objects]
-    settings.INSTALLED_APPS += python_paths
-    apps.populate(python_paths)
-    apps.app_configs.update(temp_config)
-    for plugin in objects:
-        if not plugin.is_migrated:
-            create_and_apply_migrations(plugin.app_name)
-            plugin.is_migrated = True
-            plugin.save()
+        if not isinstance(objects, QuerySet):
+            objects = [objects]
+        apps.ready = apps.loading = False
+        temp_config = apps.app_configs
+        apps.app_configs = {}
+        python_paths = [plugin.python_path for plugin in objects]
+        apps.populate(python_paths)
+        apps.app_configs.update(temp_config)
+        settings.INSTALLED_APPS += python_paths
+        for plugin in objects:
+            try:
+                if not plugin.is_migrated:
+                    create_and_apply_migrations(plugin.app_name)
+                    plugin.is_migrated = True
+                    plugin.save()
 
-        append_to_statics(plugin.app_name)
-        plugin_urls = plugin.include_urls()
-        if plugin_urls:
-            urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
+                append_to_statics(plugin.app_name)
+                plugin_urls = plugin.include_urls()
+                if plugin_urls:
+                    urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
+            except Exception as e:
+                plugin.is_enable = False
+                plugin.save()
+                raise e

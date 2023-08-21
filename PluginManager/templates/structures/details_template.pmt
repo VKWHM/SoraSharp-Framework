@@ -1,0 +1,11 @@
+{% autoescape off %}
+information:
+    name: {{plugin_name}}
+    author: {{author}}
+    version: {{version}}
+    description: {{description}}
+
+app_name: {{plugin_name}}
+
+type: {{plugin_type}}
+{% endautoescape %}

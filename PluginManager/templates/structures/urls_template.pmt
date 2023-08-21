@@ -1,8 +1,6 @@
 from django.urls import path
 
-from . import APP_NAME
-
-app_name = APP_NAME
+app_name = "{{plugin_name}}"
 urlpatterns = [
 
 ]

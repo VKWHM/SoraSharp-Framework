@@ -11,7 +11,7 @@ from ..views import disable_plugin, enable_plugin
 def plugins_path(return_as_module=False) -> List[str]:
     plugins = []
     for path in os.listdir(PLUGINS_DIR):
-        if os.path.isdir(os.path.join(PLUGINS_DIR, path)):
+        if os.path.isdir(os.path.join(PLUGINS_DIR, path)) and path != "__pycache__":
             plugins.append(path)
     if return_as_module:
         return list(map(lambda p: f"PluginManager.plugins.{p}", plugins))

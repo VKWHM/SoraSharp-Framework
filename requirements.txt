@@ -14,3 +14,4 @@ pyproj==3.6.0
 sqlparse==0.4.4
 typing==3.7.4.3
 typing_extensions==4.6.3
+pyyaml==6.0.1

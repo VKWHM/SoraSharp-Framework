@@ -4,9 +4,9 @@ from typing import Callable
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.mixins import UserPassesTestMixin
 
+from ..types import PagePart
 from .context_processors import CONTEXTS
 from .middleware import PUBLICLY_ACCESSIBLE_FUNCTIONS
-from ..types import PagePart
 
 
 class SuperuserRequiredMixin(UserPassesTestMixin):

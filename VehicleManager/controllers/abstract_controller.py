@@ -2,8 +2,9 @@ from abc import ABCMeta, abstractmethod
 from typing import Dict, Self
 
 from django.db.models import Model
-from PluginManager.models import Plugin
 from dronekit import Vehicle, connect
+
+from PluginManager.models import Plugin
 
 
 class Controller(metaclass=ABCMeta):

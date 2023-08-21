@@ -1,0 +1,17 @@
+from dronekit import Vehicle
+
+from VehicleManager.planners import DroneMissionPlanner
+
+
+class Plan(DroneMissionPlanner):
+    """
+    This class represents a drone mission plan using step_ functions.
+    Each step_ function defines a specific action or command to be executed in sequence.
+
+    Note: The step_ functions return mission commands that will be executed in order.
+    """
+    def step_1(self, vehicle: Vehicle, *args, **kwargs):
+        """
+        The step_1 function will always return a MISSION_CMD_TAKEOFF command.
+        """
+        pass

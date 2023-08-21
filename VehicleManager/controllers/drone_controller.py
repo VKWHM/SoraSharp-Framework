@@ -1,47 +1,17 @@
 import time
-from abc import ABCMeta
-from typing import Never, List, Tuple
-
-from dronekit import Vehicle, LocationGlobalRelative, VehicleMode
 from threading import Event
 
+from dronekit import LocationGlobalRelative, VehicleMode
 from pymavlink import mavutil
 
-from VehicleManager.utils import get_distance_metres
-from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER, TYPE_DRONE_PLUGIN
 from PluginManager.models import Plugin
+from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER, TYPE_DRONE_PLUGIN
+from VehicleManager.exceptions import ArmingError, MissionError
+from VehicleManager.planners import DroneMissionPlanner
+from VehicleManager.utils import (AttributeListener, MissionCommand,
+                                  get_distance_metres)
+
 from .abstract_controller import Controller
-from .exceptions import ArmingError, MissionNotFoundError, MissionError
-
-MISSION_CMD_TAKEOFF = "mission_cmd_takeoff"
-MISSION_CMD_GOTO_WAYPOINT = "mission_cmd_goto_waypoint"
-MISSION_CMD_SET_SERVO = "mission_cmd_set_servo"
-MISSION_CMD_SET_NED_VELOCITY = "mission_cmd_set_ned_velocity"
-MISSION_CMD_SET_AIRSPEED = "mission_cmd_set_airspeed"
-MISSION_CMD_SET_YAW = "mission_cmd_set_yaw"
-MISSION_CMD_TERMINATE = "mission_cmd_terminate"
-
-
-class AttributeListener:
-    def __init__(self, event: Event, sleep_duration: int = 1):
-        """
-        Initialize the AttributeListener.
-
-        Args:
-            event (Event): Event object to signal completion.
-            sleep_duration (int, optional): Duration to sleep before setting the event. Defaults to 1.
-        """
-        self.callback = None
-        self.event = event
-        self.sleep_duration = sleep_duration
-
-    def __call__(self, vehicle: Vehicle, attr_name: str, value):
-        if self.callback is None:
-            raise NotImplementedError("The Callback Function is not Implemented.")
-        if self.callback(value):
-            vehicle.remove_attribute_listener(attr_name, self)
-            time.sleep(self.sleep_duration)
-            self.event.set()
 
 
 class DroneController(Controller):
@@ -186,14 +156,17 @@ class DroneController(Controller):
             raise MissionError("The mission planner must be provided.")
 
         assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
-        mission = self._mission_plan(self._vehicle)
+        mission: DroneMissionPlanner = self._mission_plan(self._vehicle)
 
         event = Event()
         attr_listener = AttributeListener(event)
+        command = next(mission, None)
+        if command is None:
+            raise MissionError("The Plan don't has any step functions.")
+        if command.name != MissionCommand.TAKEOFF:
+            raise MissionError("First Command should be take off.")
+        alt = command.arguments[0]
         try:
-            takeoff_cmd, alt = next(mission)
-            if takeoff_cmd != MISSION_CMD_TAKEOFF:
-                raise MissionError("First Command should be take off.")
             if self._vehicle.system_status.state == "ACTIVE":
                 location = self._vehicle.location.global_relative_frame
                 location.alt = alt
@@ -206,43 +179,44 @@ class DroneController(Controller):
 
             event.wait()
 
-            while (cmd := next(mission, None)) is not None:
+            while (command := next(mission, None)) is not None:
                 event.clear()
-                if cmd[0] == MISSION_CMD_GOTO_WAYPOINT:
-                    location: LocationGlobalRelative = cmd[1]
+                match command.name:
+                    case MissionCommand.GOTO_WAYPOINT:
+                        location: LocationGlobalRelative = command.arguments[0]
 
-                    attr_listener.callback = (lambda value: get_distance_metres(value, location) <= 2)
-                    self._vehicle.simple_goto(*cmd[1:])
+                        attr_listener.callback = (lambda value: get_distance_metres(value, location) <= 2)
+                        self._vehicle.simple_goto(*command.arguments)
 
-                    self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
-                    event.wait()
+                        self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
+                        event.wait()
 
-                elif cmd[0] == MISSION_CMD_SET_YAW:
-                    degree, relative = cmd[1:]
-                    if relative:
-                        degree += self._vehicle.heading
-                        degree %= 360
+                    case MissionCommand.SET_YAW:
+                        degree, relative = command.arguments
+                        if relative:
+                            degree += self._vehicle.heading
+                            degree %= 360
 
-                    attr_listener.callback = (lambda value: abs(value - degree) <= 5)
-                    self.condition_yaw(degree)
+                        attr_listener.callback = (lambda value: abs(value - degree) <= 5)
+                        self.condition_yaw(degree)
 
-                    self._vehicle.add_attribute_listener("heading", attr_listener)
-                    event.wait()
+                        self._vehicle.add_attribute_listener("heading", attr_listener)
+                        event.wait()
 
-                elif cmd[0] == MISSION_CMD_SET_AIRSPEED:
-                    self._vehicle.airspeed = cmd[1]
+                    case MissionCommand.SET_AIRSPEED:
+                        self._vehicle.airspeed = command.arguments[0]
 
-                elif cmd[0] == MISSION_CMD_SET_NED_VELOCITY:
-                    is_global = cmd[-1]
-                    if is_global:
-                        self.send_global_velocity(*cmd[1:-1])
-                    else:
-                        self.send_ned_velocity(*cmd[1:-1])
+                    case MissionCommand.SET_NED_VELOCITY:
+                        is_global = command.arguments[-1]
+                        if is_global:
+                            self.send_global_velocity(*command.arguments[:-1])
+                        else:
+                            self.send_ned_velocity(*command.arguments[:-1])
 
-                elif cmd[0] == MISSION_CMD_TERMINATE:
-                    mode: VehicleMode = cmd[1]
-                    self._vehicle.mode = mode
-                    break
+                    case MissionCommand.TERMINATE:
+                        mode: VehicleMode = command.arguments[0]
+                        self._vehicle.mode = mode
+                        break
 
             else:
                 self._vehicle.mode = "RTL"
@@ -251,127 +225,4 @@ class DroneController(Controller):
         except Exception as e:
             if self._vehicle.system_status.state == "ACTIVE" and self._vehicle.mode != "LAND":
                 self._vehicle.mode = "RTL"
-            raise MissionError("Error: " + str(e))
-
-
-class DroneMissionPlanner(metaclass=ABCMeta):
-    MISSION_CMD_SET_SERVO = "mission_cmd_set_servo"
-
-    @staticmethod
-    def MISSION_CMD_TAKEOFF(altitude: float | int) -> Tuple:
-        """
-        Generate a takeoff mission command.
-
-        Args:
-            altitude (float|int): Target altitude for takeoff.
-
-        Returns:
-            Tuple: A tuple containing mission command and its arguments.
-        """
-        assert (isinstance(altitude, float) or isinstance(altitude, int)), "Altitude must be a float or int."
-        return MISSION_CMD_TAKEOFF, float(altitude)
-
-    @staticmethod
-    def MISSION_CMD_GOTO_WAYPOINT(location: LocationGlobalRelative, airspeed: float | int = None) -> Tuple:
-        """
-        Generate a goto waypoint mission command.
-
-        Args:
-            location (LocationGlobalRelative): Target location for the waypoint.
-            airspeed (float|int, optional): Airspeed for the movement. Defaults to None.
-
-        Returns:
-            Tuple: A tuple containing mission command and its arguments.
-        """
-        assert isinstance(location, LocationGlobalRelative), "Location must be a LocationGlobalRelative instance."
-        if airspeed is not None:
-            assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
-            return MISSION_CMD_GOTO_WAYPOINT, location, float(airspeed)
-        return MISSION_CMD_GOTO_WAYPOINT, location
-
-    @staticmethod
-    def MISSION_CMD_SET_YAW(degree: int, relative: bool = False) -> Tuple:
-        """
-        Generate a set yaw mission command.
-
-        Args:
-            degree (int): Target yaw angle in degrees.
-            relative (bool, optional): Whether the yaw is relative. You can set the `relative`
-            parameter to `True` to set yaw relative to the current yaw heading. Defaults to False.
-
-        Returns:
-            Tuple: A tuple containing mission command and its arguments.
-        """
-        assert isinstance(degree, int), "Degree must be an integer."
-        assert isinstance(relative, bool), "Relative must be a boolean."
-        degree %= 360
-        return MISSION_CMD_SET_YAW, int(degree), bool(relative)
-
-    @staticmethod
-    def MISSION_CMD_SET_AIRSPEED(airspeed: float | int) -> Tuple:
-        """
-        Generate a set airspeed mission command.
-
-        Args:
-            airspeed (float|int): Target airspeed.
-
-        Returns:
-            Tuple: A tuple containing mission command and its arguments.
-        """
-        assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
-        return MISSION_CMD_SET_AIRSPEED, float(airspeed)
-
-    @staticmethod
-    def MISSION_CMD_SET_NED_VELOCITY(velocity_x: float | int, velocity_y: float | int, velocity_z: float | int,
-                                     duration: int = 1,
-                                     global_: bool = False) -> Tuple:
-        """
-        Generate a set NED velocity mission command.
-
-        Args:
-            velocity_x (float|int): Velocity in X direction.
-            velocity_y (float|int): Velocity in Y direction.
-            velocity_z (float|int): Velocity in Z direction.
-            duration (int, optional): Duration of movement. Defaults to 1.
-            global_ (bool, optional): Whether the velocity is in global frame. Defaults to False.
-
-        Returns:
-            Tuple: A tuple containing mission command and its arguments.
-        """
-        assert (isinstance(velocity_x, float) or isinstance(velocity_x, int)), "Velocity X must be a float or int."
-        assert (isinstance(velocity_z, float) or isinstance(velocity_z, int)), "Velocity Z must be a float or int."
-        assert (isinstance(velocity_y, float) or isinstance(velocity_y, int)), "Velocity Y must be a float or int."
-        assert isinstance(duration, int), "Duration must be an integer."
-        assert isinstance(global_, bool), "Global must be a boolean."
-        return MISSION_CMD_SET_NED_VELOCITY, float(velocity_x), float(velocity_y), float(velocity_z), int(
-            duration), bool(global_)
-
-    @staticmethod
-    def MISSION_CMD_TERMINATE(mode: VehicleMode | str) -> Tuple:
-        """
-        Generate a mission termination command.
-
-        Args:
-            mode (VehicleMode|str): Vehicle mode to terminate to.
-
-        Returns:
-            Tuple: A tuple containing mission command and its arguments.
-        """
-        if isinstance(mode, str):
-            mode = VehicleMode(mode)
-        assert isinstance(mode, VehicleMode), "Mode must be a VehicleMode instance or string."
-        return MISSION_CMD_TERMINATE, mode
-
-    def __init__(self, vehicle):
-        self._vehicle: Vehicle = vehicle
-        self._funcs: List[str] = list(filter(lambda m: m.startswith("step_"), dir(self)))
-        if not len(self._funcs):
-            raise MissionNotFoundError("Any mission function not found.")
-        self._funcs.sort(reverse=True)
-
-    def __next__(self) -> Tuple | Never:
-        try:
-            func = getattr(self, self._funcs.pop())
-        except IndexError:
-            raise StopIteration
-        return func(self._vehicle)
+            raise MissionError(e)

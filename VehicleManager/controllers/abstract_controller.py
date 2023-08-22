@@ -1,10 +1,12 @@
 from abc import ABCMeta, abstractmethod
-from typing import Dict, Self
+from typing import Dict, Self, NoReturn, Union
 
 from django.db.models import Model
 from dronekit import Vehicle, connect
 
 from PluginManager.models import Plugin
+from VehicleManager.exceptions import MissionPreparingError
+from VehicleManager.planners import DroneMissionPlanner
 
 
 class Controller(metaclass=ABCMeta):
@@ -42,6 +44,7 @@ class Controller(metaclass=ABCMeta):
         self.connection_string = connection_string
         self._vehicle: Vehicle = None
         self._mission_plan = None
+        self.connected = False
 
     def connect(self):
         """
@@ -49,15 +52,20 @@ class Controller(metaclass=ABCMeta):
         """
         self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
         self._register_attr_listeners()
+        self.connected = True
 
-    def set_mission_plugin(self, plugin: Plugin):
+    def set_mission_plugin(self, plugin: Plugin) -> Union[True, NoReturn]:
         """
         Set the mission plugin for the controller.
 
         Args:
             plugin (Plugin): The mission plugin.
         """
-        self._mission_plan = getattr(plugin.get_module(), "mission").Plan
+        if not self.connected:
+            raise MissionPreparingError("Vehicle not connected.")
+        plan: DroneMissionPlanner = getattr(plugin.get_module(), "mission").Plan(self._vehicle)
+        plan.check_requirements(self._vehicle, MissionPreparingError)
+        self._mission_plan = plan
 
     @abstractmethod
     def _register_attr_listeners(self) -> None:

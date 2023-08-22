@@ -169,8 +169,8 @@ class DroneController(Controller):
         if self._mission_plan is None:
             raise MissionError("The mission planner must be provided.")
 
-        assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
-        mission: DroneMissionPlanner = self._mission_plan(self._vehicle)
+        assert isinstance(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
+        mission: DroneMissionPlanner = self._mission_plan
 
         event = Event()
         attr_listener = AttributeListener(event)

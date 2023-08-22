@@ -1,5 +1,8 @@
+from typing import Union, NoReturn, Type
+
 from dronekit import Vehicle
 
+from VehicleManager.exceptions import MissionPreparingError
 from VehicleManager.planners import DroneMissionPlanner
 
 
@@ -10,6 +13,22 @@ class Plan(DroneMissionPlanner):
 
     Note: The step_ functions return mission commands that will be executed in order.
     """
+
+    def check_requirements(self, vehicle: Vehicle, error: Type[MissionPreparingError]) -> Union[None, NoReturn]:
+        """
+        Check if the vehicle meets the requirements for the mission.
+
+        :param vehicle: The connected drone vehicle.
+        :type vehicle: Vehicle
+
+        :param error: The error to raise if requirements are not met.
+        :type error: Exception
+
+        :return: True if requirements are met, or raise error if not.
+        :rtype: bool | NoReturn
+        """
+        pass
+
     def step_1(self, vehicle: Vehicle, *args, **kwargs):
         """
         The step_1 function will always return a MISSION_CMD_TAKEOFF command.

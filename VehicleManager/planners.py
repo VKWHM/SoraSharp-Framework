@@ -1,9 +1,9 @@
 from abc import ABCMeta, abstractmethod
-from typing import List, Tuple, NoReturn, Union
+from typing import List, NoReturn, Type, Union
 
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
-from VehicleManager.exceptions import MissionNotFoundError
+from VehicleManager.exceptions import MissionPreparingError
 from VehicleManager.utils import MissionCommand
 
 
@@ -13,7 +13,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         self._vehicle: Vehicle = vehicle
         self._funcs: List[str] = [func_name for func_name in dir(self) if func_name.startswith("step_")]
         if not len(self._funcs):
-            raise MissionNotFoundError("Any mission function not found.")
+            raise MissionPreparingError("Any mission function not found.")
         self._funcs.sort(reverse=True)
 
     def __next__(self) -> MissionCommand:
@@ -24,6 +24,10 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         result = func(self._vehicle)
         assert isinstance(result, MissionCommand)
         return result
+
+    @abstractmethod
+    def check_requirements(self, vehicle: Vehicle, error: Type[MissionPreparingError]) -> Union[None, NoReturn]:
+        pass
 
     @staticmethod
     def MISSION_CMD_TAKEOFF(altitude: float | int) -> MissionCommand:

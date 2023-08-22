@@ -1,5 +1,5 @@
-from abc import ABCMeta
-from typing import List, Tuple
+from abc import ABCMeta, abstractmethod
+from typing import List, Tuple, NoReturn, Union
 
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
@@ -58,7 +58,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         return MissionCommand(MissionCommand.GOTO_WAYPOINT, location)
 
     @staticmethod
-    def MISSION_CMD_SET_YAW(degree: int, relative: bool = False) -> Tuple:
+    def MISSION_CMD_SET_YAW(degree: int, relative: bool = False) -> MissionCommand:
         """
         Generate a set yaw mission command.
 
@@ -76,7 +76,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         return MissionCommand(MissionCommand.SET_YAW, int(degree), bool(relative))
 
     @staticmethod
-    def MISSION_CMD_SET_AIRSPEED(airspeed: float | int) -> Tuple:
+    def MISSION_CMD_SET_AIRSPEED(airspeed: float | int) -> MissionCommand:
         """
         Generate a set airspeed mission command.
 
@@ -92,7 +92,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
     @staticmethod
     def MISSION_CMD_SET_NED_VELOCITY(velocity_x: float | int, velocity_y: float | int, velocity_z: float | int,
                                      duration: int = 1,
-                                     global_: bool = False) -> Tuple:
+                                     global_: bool = False) -> MissionCommand:
         """
         Generate a set NED velocity mission command.
 
@@ -115,7 +115,20 @@ class DroneMissionPlanner(metaclass=ABCMeta):
                               int(duration), bool(global_))
 
     @staticmethod
-    def MISSION_CMD_TERMINATE(mode: VehicleMode | str) -> Tuple:
+    def MISSION_CMD_SET_SERVO(channel: int, pwm_value: int) -> MissionCommand:
+        """
+        Generate a set Servo mission command.
+
+        Args:
+
+        Returns:
+            MissionCommand: A named tuple containing mission command and its arguments.
+        """
+        assert isinstance(channel, int) and isinstance(pwm_value, int), "Channel and PWM value should be integer."
+        return MissionCommand(MissionCommand.SET_SERVO, channel, pwm_value)
+
+    @staticmethod
+    def MISSION_CMD_TERMINATE(mode: VehicleMode | str) -> MissionCommand:
         """
         Generate a mission termination command.
 
@@ -129,4 +142,3 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             mode = VehicleMode(mode)
         assert isinstance(mode, VehicleMode), "Mode must be a VehicleMode instance or string."
         return MissionCommand(MissionCommand.TERMINATE, mode)
-

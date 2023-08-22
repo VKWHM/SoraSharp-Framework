@@ -139,6 +139,20 @@ class DroneController(Controller):
         # send command to vehicle
         self._vehicle.send_mavlink(msg)
 
+    def set_servo(self, channel, pwm_value):
+
+        # Construct the MAVLink command to set servo output
+        msg = self._vehicle.message_factory.command_long_encode(
+            0, 0,  # target system, target component
+            mavutil.mavlink.MAV_CMD_DO_SET_SERVO,  # command
+            0,  # confirmation
+            channel,  # servo number
+            pwm_value,  # servo PWM value
+            0, 0, 0, 0, 0)  # unused parameters
+
+        # Send the MAVLink command
+        self._vehicle.send_mavlink(msg)
+
     def start_mission(self):
         """
         Start executing the drone mission plan.
@@ -212,6 +226,9 @@ class DroneController(Controller):
                             self.send_global_velocity(*command.arguments[:-1])
                         else:
                             self.send_ned_velocity(*command.arguments[:-1])
+
+                    case MissionCommand.SET_SERVO:
+                        self.set_servo(*command.arguments)
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]

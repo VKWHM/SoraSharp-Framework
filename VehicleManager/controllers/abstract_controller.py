@@ -55,6 +55,8 @@ class Controller(metaclass=ABCMeta):
             WaitEvents("gps_0", "Waiting for GPS fix...", Event()),
             WaitEvents("parameters", "Waiting for parameter download...", Event()),
         )
+        if len(self.model.use_servo):
+            self._servos_pin = {index: pin for index, pin in enumerate(sorted(self.model.use_servo))}
 
     def set_mission_plugin(self, plugin: Plugin) -> NoReturn:
         """

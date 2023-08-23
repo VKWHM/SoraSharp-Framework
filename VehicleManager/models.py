@@ -17,9 +17,10 @@ class VehicleModel(models.Model):
     connection_endpoint = models.CharField(max_length=255)
     connection_baudrate = models.IntegerField()
     use_camera = models.BooleanField(default=False)
-    use_servo = models.IntegerField(default=0)
+    use_servo = models.JSONField(default=list)
     camera_endpoint = models.CharField(max_length=255, null=True)
     last_takeoff = models.DateTimeField(null=True)
+    last_home_coordinates = models.JSONField(null=True)
 
     # noinspection PyTypeChecker
     def get_controller(self):
@@ -28,7 +29,8 @@ class VehicleModel(models.Model):
             if hasattr(module, self.type.controller):
                 controller = getattr(module, self.type.controller)
                 assert issubclass(controller, Controller)
-                return controller(model=self, connection_string=self.connection_endpoint, baudrate=self.connection_baudrate)
+                return controller(model=self, connection_string=self.connection_endpoint,
+                                  baudrate=self.connection_baudrate)
         except (ImportError, AttributeError):
             pass
         return None

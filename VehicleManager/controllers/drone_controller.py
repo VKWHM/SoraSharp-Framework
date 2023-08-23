@@ -1,6 +1,7 @@
 import time
 from threading import Event
 
+from django.utils import timezone
 from dronekit import LocationGlobalRelative, VehicleMode
 from pymavlink import mavutil
 
@@ -179,16 +180,20 @@ class DroneController(Controller):
             raise MissionError("The Plan don't has any step functions.")
         if command.name != MissionCommand.TAKEOFF:
             raise MissionError("First Command should be take off.")
-        alt = command.arguments[0]
+        target_alt = command.arguments[0]
+        self.model.last_takeoff = timezone.now()
+        location: LocationGlobalRelative = self._vehicle.location.global_relative_frame
+        self.model.last_home_coordinates = (location.lat, location.lon, target_alt)
+        self.model.save()
         try:
             if self._vehicle.system_status.state == "ACTIVE":
                 location = self._vehicle.location.global_relative_frame
-                location.alt = alt
+                location.alt = target_alt
                 self._vehicle.simple_goto(location)
             else:
-                self._vehicle.simple_takeoff(alt)
+                self._vehicle.simple_takeoff(target_alt)
 
-            attr_listener.callback = (lambda value: abs(value.alt - alt) <= .5)
+            attr_listener.callback = (lambda value: abs(value.alt - target_alt) <= .5)
             self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
 
             event.wait()
@@ -228,7 +233,8 @@ class DroneController(Controller):
                             self.send_ned_velocity(*command.arguments[:-1])
 
                     case MissionCommand.SET_SERVO:
-                        self.set_servo(*command.arguments)
+                        channel, pwm = command.arguments
+                        self.set_servo(self._servos_pin[channel], pwm)
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]
@@ -240,7 +246,10 @@ class DroneController(Controller):
                 return
 
         except (KeyboardInterrupt, Exception) as e:
-            if self._vehicle.system_status.state == "ACTIVE" and self._vehicle.mode != "LAND":
-                self._vehicle.mode = "RTL"
+            if self._vehicle.system_status.state in ("ACTIVE", "EMERGENCY", "CRITICAL"):
+                if self._vehicle.mode != "LAND":
+                    self._vehicle.mode = "RTL"
+                elif isinstance(e, KeyboardInterrupt):
+                    self._vehicle.mode = "RTL"
             raise MissionError(e)
 

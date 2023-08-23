@@ -4,7 +4,7 @@ import time
 import warnings
 from collections import namedtuple
 from threading import Event
-from typing import Union
+from typing import Union, NamedTuple, Type
 
 from dronekit import LocationGlobalRelative, Vehicle
 
@@ -83,6 +83,12 @@ class MissionCommand(namedtuple("MissionCommand", ("name", "arguments"))):
     # noinspection PyArgumentList
     def __new__(cls, name, *args):
         return super().__new__(cls, name, tuple(args))
+
+
+class WaitEvents(NamedTuple):
+    name: str
+    message: str
+    event: Type[Event]
 
 
 # Functions

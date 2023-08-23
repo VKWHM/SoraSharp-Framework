@@ -1,9 +1,20 @@
-from typing import Union, NoReturn, Type
+from typing import Type
 
 from dronekit import Vehicle
 
-from VehicleManager.exceptions import MissionPreparingError
-from VehicleManager.planners import DroneMissionPlanner
+from VehicleManager.planners import DroneMissionPlanner, DroneMissionRequirements
+
+
+class Requirements(DroneMissionRequirements):
+    """
+    This class is used to check the requirements for the mission.
+    If attributes are None, the requirements will be ignored.
+    """
+    battery = None  # This is a float value between 0 and 1 to check the battery percentage.
+    servo = None  # This is an integer value to check the number of servos required.
+    camera = None  # This is a boolean value to check if the vehicle has a camera.
+    capabilities = None  # This is a dictionary to check the capabilities of the vehicle.
+    autopilot_version = None  # This is a string value to check the autopilot version.
 
 
 class Plan(DroneMissionPlanner):
@@ -14,22 +25,7 @@ class Plan(DroneMissionPlanner):
     Note: The step_ functions return mission commands that will be executed in order.
     """
 
-    def check_requirements(self, vehicle: Vehicle, error: Type[MissionPreparingError]) -> Union[None, NoReturn]:
-        """
-        Check if the vehicle meets the requirements for the mission.
-
-        :param vehicle: The connected drone vehicle.
-        :type vehicle: Vehicle
-
-        :param error: The error to raise if requirements are not met.
-        :type error: Exception
-
-        :return: True if requirements are met, or raise error if not.
-        :rtype: bool | NoReturn
-        """
-        pass
-
-    def step_1(self, vehicle: Vehicle, *args, **kwargs):
+    def step_1(self, vehicle: Type[Vehicle], *args, **kwargs):
         """
         The step_1 function will always return a MISSION_CMD_TAKEOFF command.
         """

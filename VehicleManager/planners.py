@@ -1,6 +1,7 @@
-from abc import ABCMeta, abstractmethod
-from typing import List, NoReturn, Type, Union
+from abc import ABCMeta, ABC
+from typing import List, NoReturn, Type, Dict, final
 
+from django.db.models import Model
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
 from VehicleManager.exceptions import MissionPreparingError
@@ -24,10 +25,6 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         result = func(self._vehicle)
         assert isinstance(result, MissionCommand)
         return result
-
-    @abstractmethod
-    def check_requirements(self, vehicle: Vehicle, error: Type[MissionPreparingError]) -> Union[None, NoReturn]:
-        pass
 
     @staticmethod
     def MISSION_CMD_TAKEOFF(altitude: float | int) -> MissionCommand:
@@ -146,3 +143,43 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             mode = VehicleMode(mode)
         assert isinstance(mode, VehicleMode), "Mode must be a VehicleMode instance or string."
         return MissionCommand(MissionCommand.TERMINATE, mode)
+
+
+class DroneMissionRequirements(metaclass=ABCMeta):
+    battery: float = NotImplemented
+    servo: int = NotImplemented
+    camera: bool = NotImplemented
+    capabilities: Dict[str, any] = NotImplemented
+    autopilot_version: str = NotImplemented
+
+    @final
+    def __init__(self, vehicle: Type[Vehicle], model: Type[Model]) -> NoReturn:
+        self.vehicle = vehicle
+        self.model = model
+        if self.battery is not None or self.battery is not NotImplemented:
+            assert isinstance(self.battery, float), "Battery must be a float."
+            assert 0 <= self.battery <= 100, "Battery must be between 0 and 100."
+            battery_voltage = self.vehicle.battery.voltage
+            battery_capacity = self.vehicle.parameters['BATT_CAPACITY']
+            if self.battery > (battery_voltage / battery_capacity) * 100:
+                raise MissionPreparingError("Battery level is not enough.")
+        if self.servo is not None or self.servo is not NotImplemented:
+            assert isinstance(self.servo, int), "Servo must be a boolean."
+            if self.servo != self.model.use_servo:
+                raise MissionPreparingError("The vehicle does not have a servo or servo count is not enough.")
+
+        if self.camera is not None or self.camera is not NotImplemented:
+            assert isinstance(self.camera, bool), "Camera must be a boolean."
+            if self.camera and not self.model.use_camera:
+                raise MissionPreparingError("The vehicle does not have a camera.")
+
+        if self.capabilities is not None or self.capabilities is not NotImplemented:
+            assert isinstance(self.capabilities, dict), "Capabilities must be a dictionary."
+            for capabilities, value in self.capabilities.items():
+                if capabilities not in self.vehicle.capabilities:
+                    raise MissionPreparingError(f"{capabilities} is not supported.")
+                if self.vehicle.capabilities[capabilities] != value:
+                    raise MissionPreparingError(f"{capabilities} is not enabled.")
+
+
+

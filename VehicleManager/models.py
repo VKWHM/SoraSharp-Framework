@@ -17,6 +17,7 @@ class VehicleModel(models.Model):
     connection_endpoint = models.CharField(max_length=255)
     connection_baudrate = models.IntegerField()
     use_camera = models.BooleanField(default=False)
+    use_servo = models.IntegerField(default=0)
     camera_endpoint = models.CharField(max_length=255, null=True)
     last_takeoff = models.DateTimeField(null=True)
 

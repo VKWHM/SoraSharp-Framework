@@ -1,12 +1,15 @@
 from abc import ABCMeta, abstractmethod
-from typing import Dict, Self, NoReturn, Union
+from threading import Event
+from typing import Dict, Self, NoReturn, Type
 
 from django.db.models import Model
 from dronekit import Vehicle, connect
+from pymavlink import mavutil
 
 from PluginManager.models import Plugin
 from VehicleManager.exceptions import MissionPreparingError
 from VehicleManager.planners import DroneMissionPlanner
+from VehicleManager.utils import WaitEvents
 
 
 class Controller(metaclass=ABCMeta):
@@ -45,16 +48,15 @@ class Controller(metaclass=ABCMeta):
         self._vehicle: Vehicle = None
         self._mission_plan = None
         self.connected = False
+        self._ready_flags = (
+            WaitEvents("armed", "Waiting for the vehicle to become armed...", Event()),
+            WaitEvents("mode", "Waiting for the vehicle to enter a mode...", Event()),
+            WaitEvents("attitude", "Waiting for attitude information...", Event()),
+            WaitEvents("gps_0", "Waiting for GPS fix...", Event()),
+            WaitEvents("parameters", "Waiting for parameter download...", Event()),
+        )
 
-    def connect(self):
-        """
-        Connect to the vehicle.
-        """
-        self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
-        self._register_attr_listeners()
-        self.connected = True
-
-    def set_mission_plugin(self, plugin: Plugin) -> Union[True, NoReturn]:
+    def set_mission_plugin(self, plugin: Plugin) -> NoReturn:
         """
         Set the mission plugin for the controller.
 
@@ -62,10 +64,53 @@ class Controller(metaclass=ABCMeta):
             plugin (Plugin): The mission plugin.
         """
         if not self.connected:
-            raise MissionPreparingError("Vehicle not connected.")
-        plan: DroneMissionPlanner = getattr(plugin.get_module(), "mission").Plan(self._vehicle)
-        plan.check_requirements(self._vehicle, MissionPreparingError)
-        self._mission_plan = plan
+            raise MissionPreparingError("The vehicle is not connected.")
+        mission_module = getattr(plugin.get_module(), "mission")
+        mission_module.Requirements(self._vehicle, self.model)
+        self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
+
+    def connect(self):
+        """
+        Connect to the vehicle.
+        """
+        self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
+        msg_listeners = filter(lambda m: m.startswith("_msg_"), dir(self))
+        for listener in msg_listeners:
+            attr_name = listener.replace("_msg_", "").replace("__", ".")
+            self._vehicle.add_message_listener(attr_name, getattr(self, listener))
+
+        self._register_attr_listeners()
+        for flag in self._ready_flags:
+            print(flag.message)
+            flag.event.wait()
+        print("Vehicle is ready.")
+        self.connected = True
+
+    def _msg_HEARTBEAT(self, vehicle, name, m):
+        if m.type == mavutil.mavlink.MAV_TYPE_GCS:
+            return
+        for flag in self._ready_flags:
+            if flag.name == "armed" or flag.name == "mode":
+                flag.event.set()
+        self._vehicle.remove_message_listener("armed", self._msg_HEARTBEAT)
+
+    def _attr_parameters(self, *args, **kwargs):
+        for flag in self._ready_flags:
+            if flag.name == "parameters":
+                flag.event.set()
+        self._vehicle.remove_attribute_listener("parameters", self._attr_parameters)
+
+    def _attr_attitude(self, *args, **kwargs):
+        for flag in self._ready_flags:
+            if flag.name == "attitude":
+                flag.event.set()
+        self._vehicle.remove_message_listener("attitude", self._attr_attitude)
+
+    def _attr_gps_0(self, *args, **kwargs):
+        for flag in self._ready_flags:
+            if flag.name == "gps_0":
+                flag.event.set()
+        self._vehicle.remove_message_listener("gps_0", self._attr_gps_0)
 
     @abstractmethod
     def _register_attr_listeners(self) -> None:

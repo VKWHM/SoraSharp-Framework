@@ -169,8 +169,8 @@ class DroneController(Controller):
         if self._mission_plan is None:
             raise MissionError("The mission planner must be provided.")
 
-        assert isinstance(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
-        mission: DroneMissionPlanner = self._mission_plan
+        assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
+        mission: DroneMissionPlanner = self._mission_plan(self._vehicle)
 
         event = Event()
         attr_listener = AttributeListener(event)
@@ -239,7 +239,8 @@ class DroneController(Controller):
                 self._vehicle.mode = "RTL"
                 return
 
-        except Exception as e:
+        except (KeyboardInterrupt, Exception) as e:
             if self._vehicle.system_status.state == "ACTIVE" and self._vehicle.mode != "LAND":
                 self._vehicle.mode = "RTL"
             raise MissionError(e)
+

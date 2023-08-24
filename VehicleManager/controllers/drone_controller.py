@@ -41,7 +41,7 @@ class DroneController(Controller):
                 raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
         return True
 
-    def send_global_velocity(self, velocity_x, velocity_y, velocity_z, duration):
+    def _send_global_velocity(self, velocity_x, velocity_y, velocity_z, duration):
         """
         Move vehicle in direction based on specified velocity vectors.
 
@@ -77,7 +77,7 @@ class DroneController(Controller):
             self._vehicle.send_mavlink(msg)
             time.sleep(1)
 
-    def send_ned_velocity(self, velocity_x, velocity_y, velocity_z, duration):
+    def _send_ned_velocity(self, velocity_x, velocity_y, velocity_z, duration):
         """
         Move vehicle in direction based on specified velocity vectors and
         for the specified duration.
@@ -109,7 +109,7 @@ class DroneController(Controller):
             self._vehicle.send_mavlink(msg)
             time.sleep(1)
 
-    def condition_yaw(self, heading, relative=False):
+    def _condition_yaw(self, heading, relative=False):
         """
         Send MAV_CMD_CONDITION_YAW message to point vehicle at a specified heading (in degrees).
 
@@ -140,7 +140,7 @@ class DroneController(Controller):
         # send command to vehicle
         self._vehicle.send_mavlink(msg)
 
-    def set_servo(self, channel, pwm_value):
+    def _set_servo(self, channel, pwm_value):
 
         # Construct the MAVLink command to set servo output
         msg = self._vehicle.message_factory.command_long_encode(
@@ -217,7 +217,7 @@ class DroneController(Controller):
                             degree %= 360
 
                         attr_listener.callback = (lambda value: abs(value - degree) <= 5)
-                        self.condition_yaw(degree)
+                        self._condition_yaw(degree)
 
                         self._vehicle.add_attribute_listener("heading", attr_listener)
                         event.wait()
@@ -228,13 +228,13 @@ class DroneController(Controller):
                     case MissionCommand.SET_NED_VELOCITY:
                         is_global = command.arguments[-1]
                         if is_global:
-                            self.send_global_velocity(*command.arguments[:-1])
+                            self._send_global_velocity(*command.arguments[:-1])
                         else:
-                            self.send_ned_velocity(*command.arguments[:-1])
+                            self._send_ned_velocity(*command.arguments[:-1])
 
                     case MissionCommand.SET_SERVO:
                         channel, pwm = command.arguments
-                        self.set_servo(self._servos_pin[channel], pwm)
+                        self._set_servo(self._servos_pin[channel], pwm)
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]

@@ -82,9 +82,9 @@ class Controller(metaclass=ABCMeta):
             self._vehicle.add_message_listener(attr_name, getattr(self, listener))
 
         self._register_attr_listeners()
-        for flag in self._ready_flags:
-            print(flag.message)
-            flag.event.wait()
+        for _, message, event in self._ready_flags:
+            print(message)
+            event.wait()
         print("Vehicle is ready.")
         self.connected = True
 
@@ -92,26 +92,33 @@ class Controller(metaclass=ABCMeta):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:
             return
         for flag in self._ready_flags:
-            if flag.name == "armed" or flag.name == "mode":
-                flag.event.set()
+            match flag:
+                case (name, _, e) if name in ("armed", "mode"):
+                    e.set(), e.set()
         self._vehicle.remove_message_listener("armed", self._msg_HEARTBEAT)
 
     def _attr_parameters(self, *args, **kwargs):
         for flag in self._ready_flags:
-            if flag.name == "parameters":
-                flag.event.set()
+            match flag:
+                case ("parameters", _, e):
+                    e.set()
+                    break
         self._vehicle.remove_attribute_listener("parameters", self._attr_parameters)
 
     def _attr_attitude(self, *args, **kwargs):
         for flag in self._ready_flags:
-            if flag.name == "attitude":
-                flag.event.set()
+            match flag:
+                case ("attitude", _, e):
+                    e.set()
+                    break
         self._vehicle.remove_message_listener("attitude", self._attr_attitude)
 
     def _attr_gps_0(self, *args, **kwargs):
         for flag in self._ready_flags:
-            if flag.name == "gps_0":
-                flag.event.set()
+            match flag:
+                case ("gps_0", _, e):
+                    e.set()
+                    break
         self._vehicle.remove_message_listener("gps_0", self._attr_gps_0)
 
     @abstractmethod

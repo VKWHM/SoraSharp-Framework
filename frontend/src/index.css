@@ -1,16 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Courgette&family=Crimson+Text:wght@700&family=Lilita+One&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
   -webkit-font-smoothing: antialiased;
+  /*font-family: 'Abril Fatface', cursive;*/
+  /*font-family: 'Lilita One', cursive;*/
+  /*font-family: 'Courgette', cursive;*/
+  font-family: 'Crimson Text', serif;
   -moz-osx-font-smoothing: grayscale;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+@layer base {
+  .my-bg-lighter {
+    background-image: url("/static/media/bg-light.jpg");
+    /*background-color: #fafafa*/
+  }
+  .my-bg-darker {
+    background-image: url("/static/media/bg-dark.jpg");
+    /*@apply bg-d-tertiary;*/
+  }
+  .my-shadow {
+    box-shadow: rgb(55, 55, 55) 0px 2px 8px 0px;
+  }
+  .my-d-shadow {
+    box-shadow: rgba(0, 196, 159, 0.6) 0px 2px 8px 0px;
+  }
+
 }

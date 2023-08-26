@@ -27,7 +27,7 @@ class ForceAuthenticationMiddleware(MiddlewareMixin):
             return None
         else:
             if hasattr(view_func, 'view_class'):
-                if hasattr(view_func.view_class, 'publicly_accessible_endpoit'):
+                if hasattr(view_func.view_class, 'publicly_accessible_endpoint'):
                     return None
             else:
                 if view_func in PUBLICLY_ACCESSIBLE_FUNCTIONS:

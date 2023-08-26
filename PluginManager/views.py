@@ -5,8 +5,6 @@ from PluginManager.models import Plugin
 from PluginManager.utils.app_installer import install_app, uninstall_app
 from SoraSharp.utils.decorators import superuser_required
 
-from . import dashboard_page
-
 
 @superuser_required
 def enable_plugin(request: HttpRequest, app_name: str) -> HttpResponse:

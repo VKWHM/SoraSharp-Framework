@@ -27,8 +27,7 @@ SECRET_KEY = 'django-insecure-@wwg!92h_-z^60(xjop00v-s418wo_pbpue%9ixy-4j*7cpy%u
 DEBUG = True
 
 ALLOWED_HOSTS = []
-
-
+#
 # Application definition
 
 INSTALLED_APPS = [
@@ -69,7 +68,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'SoraSharp.utils.context_processors.context_processor'
+                # 'SoraSharp.utils.context_processors.context_processor'
             ],
         },
     },
@@ -108,11 +107,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 AUTH_USER_MODEL = "SoraSharp.User"  # new
-LOGIN_REDIECT_URL = '/'
-LOGIN_URL = '/login'
+LOGIN_REDIECT_URL = '/dashboard'
+LOGIN_URL = '/'
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
-
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'UTC'
@@ -133,3 +131,34 @@ STATICFILES_DIRS = []
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+if DEBUG:
+    INSTALLED_APPS = ['corsheaders', *INSTALLED_APPS]
+    MIDDLEWARE = ['corsheaders.middleware.CorsMiddleware', *MIDDLEWARE]
+    CORS_ALLOW_ALL_ORIGINS = True
+    CORS_ALLOW_HEADERS = [
+        "content-type",
+        "x-csrftoken",
+    ]
+    CSRF_COOKIE_SAMESITE = 'Strict'
+    SESSION_COOKIE_SAMESITE = 'Strict'
+    CSRF_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_HTTPONLY = True
+    CORS_ALLOW_METHODS = (
+        "DELETE",
+        "GET",
+        "OPTIONS",
+        "PATCH",
+        "POST",
+        "PUT",
+    )
+    CORS_ALLOW_CREDENTIALS = True
+    CORS_URLS_REGEX = r"^/api/.*$"
+    CORS_ALLOWED_ORIGINS = [
+        "http://localhost:3000"
+    ]
+
+    CSRF_TRUSTED_ORIGINS = [
+        "http://localhost:3000"
+    ]
+
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = False

@@ -1,0 +1,55 @@
+import React, {JSX, createContext, useContext} from 'react';
+import {Navigate} from "react-router";
+import axios from "axios";
+type AuthContext = {
+    authenticated: boolean
+    setAuthenticated: (auth: boolean) => void
+}
+export const authContext = createContext<AuthContext>({
+    authenticated: false,
+    setAuthenticated: auth => {}
+})
+type Props = {
+    children: JSX.Element | Iterable<JSX.Element>
+}
+export function RequireAuth({ children }: Props): JSX.Element{
+    const {authenticated} = useContext(authContext);
+    if (!authenticated) {
+        return <Navigate to={"/"} replace/>
+    }
+    return (
+        <>
+            {children}
+        </>
+    )
+}
+
+export class Authentication {
+    constructor(private context: AuthContext ) {}
+    getCsrf(): Promise<void> {
+        return axios.get<{csrftoken: string}>(`${window.location.protocol}//${window.location.hostname}:8000/api/get_csrf_token`).then(response => {
+            axios.defaults.headers["X-CSRFToken"] = response.data.csrftoken;
+        });
+    }
+    async login(username: string, password: string) {
+        await this.getCsrf()
+        const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password})
+            .then(response => response.status)
+            .catch(error => error.response.status)
+        switch (code) {
+            case 200:
+                this.context.setAuthenticated(true);
+                return true;
+            case 401:
+                return false;
+            default:
+                return undefined;
+        }
+    }
+
+    async logout() {
+        await this.getCsrf()
+        await axios.get(`${window.location.protocol}//${window.location.hostname}:8000/api/logout`);
+        this.context.setAuthenticated(false);
+    }
+}

@@ -19,11 +19,11 @@ code {
 
 @layer base {
   .my-bg-lighter {
-    background-image: url("/static/media/bg-light.jpg");
+    background-image: url("/static/images/bg-light.jpg");
     /*background-color: #fafafa*/
   }
   .my-bg-darker {
-    background-image: url("/static/media/bg-dark.jpg");
+    background-image: url("/static/images/bg-dark.jpg");
     /*@apply bg-d-tertiary;*/
   }
   .my-shadow {

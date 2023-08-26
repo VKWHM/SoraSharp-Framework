@@ -1,16 +1,16 @@
 from django.contrib.auth import views as auth_views
-from django.urls import path
+from django.urls import re_path
 from django.urls.base import reverse_lazy
 
 from .forms import CustomAuthenticationForm
-from .views import PasswordResetView, SignIn, SignOut, UserRegister, dashboard
+from .views import PasswordResetView, SignIn, SignOut, UserRegister, dashboard, get_csrf_token
 
 app_name = 'main'
 
 urlpatterns = [
-    path("", dashboard, name='dashboard_page'),
-    path("user/register", UserRegister.as_view(), name="user_register_page"),
-    path("user/password_reset", PasswordResetView.as_view(), name="password_reset_page"),
-    path("login", SignIn.as_view(authentication_form=CustomAuthenticationForm, next_page='/', redirect_authenticated_user=True, template_name='login.html'), name='login_page'),
-    path("logout", SignOut.as_view(next_page=reverse_lazy("main:login_page")), name='logout_page'),
+    re_path("^get_csrf_token/?$", get_csrf_token, name="csrf_token"),
+    re_path(r"^user/register/?$", UserRegister.as_view(), name="user_register_page"),
+    re_path(r"^user/password_reset/?$", PasswordResetView.as_view(), name="password_reset_page"),
+    re_path(r"^login/?$", SignIn.as_view(), name='login_page'),
+    re_path(r"^logout/?$", SignOut.as_view(), name='logout_page'),
 ]

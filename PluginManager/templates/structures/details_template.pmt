@@ -5,7 +5,7 @@ information:
     version: {{version}}
     description: {{description}}
 
-app_name: {{plugin_name}}
+app_name: {{plugin_appname}}
 
 type: {{plugin_type}}
 {% endautoescape %}

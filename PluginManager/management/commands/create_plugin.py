@@ -50,7 +50,8 @@ class Command(BaseCommand):
         plugin_type = TYPES[int(plugin_type)][0] if isinstance(plugin_type, int) else plugin_type
         context: PluginAppInfo = {
             'plugin_type': plugin_type,
-            'plugin_name': plugin_name,
+            'plugin_name': plugin_name.replace("_", " ").title(),
+            'plugin_appname': plugin_name,
             'author': author,
             'version': version,
             'description': description,

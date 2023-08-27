@@ -95,7 +95,7 @@ class UsersListCreateView(SuperuserRequiredMixin, APIView):
 
     @staticmethod
     def post(request: Request) -> Response:
-        serializer = UserSerializer(request.data)
+        serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
             headers = {

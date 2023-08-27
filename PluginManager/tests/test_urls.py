@@ -1,14 +1,15 @@
-from django.test import SimpleTestCase
-from django.urls import resolve, reverse
+from django.test import TestCase
+from django.urls import resolve
+from PluginManager.views import plugins_list_view, plugins_update_view
 
-from PluginManager.views import disable_plugin, enable_plugin
 
+class PluginManagerUrlsTest(TestCase):
+    def test_plugins_list_view_url(self):
+        match = resolve('/api/plugins/')
+        self.assertEqual(match.func, plugins_list_view)
+        self.assertEqual(match.url_name, 'list-plugins')
 
-class TestPluginManagerUrls(SimpleTestCase):
-    def test_enable_url_is_resolved(self):
-        url = reverse("plugins:enable_plugin", kwargs={"app_name": "Test"})
-        self.assertEqual(resolve(url).func, enable_plugin)
-
-    def test_disable_url_is_resolved(self):
-        url = reverse("plugins:disable_plugin", kwargs={"app_name": "Test"})
-        self.assertEqual(resolve(url).func, disable_plugin)
+    def test_plugins_update_view_url(self):
+        match = resolve('/api/plugins/1')  # Replace with the actual plugin ID you want to test
+        self.assertEqual(match.func, plugins_update_view)
+        self.assertEqual(match.url_name, 'update-plugin')

@@ -22,9 +22,11 @@ class PluginSerializer(serializers.ModelSerializer):
     def update(self, instance: Plugin, validated_data):
         is_enable: bool = validated_data.get("is_enable", None)
         if is_enable is not None and is_enable != instance.is_enable:
+            instance.is_enable = is_enable
+            instance.save()
             if is_enable:
                 install_app(instance)
             else:
                 uninstall_app(instance)
-            instance.is_enable = is_enable
-            instance.save()
+
+        return instance

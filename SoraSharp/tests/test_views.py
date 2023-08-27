@@ -1,140 +1,121 @@
-import random
-
-from django.test import Client, TestCase
+from django.test import TestCase
 from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APIClient
+from SoraSharp.models import User
 
-from ..models import User
 
-
-class TestViewsWithAnonymousUser(TestCase):
+class AuthViewTests(TestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = APIClient()
+        self.user = User(username='testuser')
+        self.user.set_password('testpassword')
+        self.user.save()
 
-    def test_index_page(self):
-        response = self.client.get(reverse("main:dashboard_page"))
-        self.assertEqual(response.status_code, 302)
-        expected_url = reverse("main:login_page") + '?next=' + reverse("main:dashboard_page")
-        self.assertEqual(response.url, expected_url)
+    def test_sign_in_valid_credentials(self):
+        response = self.client.post(reverse('main:login'), {'username': 'testuser', 'password': 'testpassword'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        if response.status_code == 302:
-            redirect_response = self.client.get(reverse("main:dashboard_page"), follow=True)
-            self.assertEqual(redirect_response.status_code, 200)
-            self.assertTemplateUsed(redirect_response, "login.html")
+    def test_sign_in_invalid_credentials(self):
+        response = self.client.post(reverse('main:login'), {'username': 'invaliduser', 'password': 'invalidpassword'})
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_user_register_page(self):
-        response = self.client.get(reverse("main:user_register_page"))
-        self.assertEqual(response.status_code, 302)
-        expected_url = reverse("main:login_page") + '?next=' + reverse("main:user_register_page")
-        self.assertEqual(response.url, expected_url)
+    def test_sign_out(self):
+        self.client.login(username='testuser', password='testpassword')
+        response = self.client.get(reverse('main:logout'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        if response.status_code == 302:
-            redirect_response = self.client.get(reverse("main:user_register_page"), follow=True)
-            self.assertEqual(redirect_response.status_code, 200)
-            self.assertTemplateUsed(redirect_response, "login.html")
+    def test_self_user_get_update_view_get_authenticated(self):
+        self.client.login(username='testuser', password='testpassword')
+        response = self.client.get(reverse('main:self-user'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_password_reset_page(self):
-        response = self.client.get(reverse("main:password_reset_page"))
-        self.assertEqual(response.status_code, 302)
-        expected_url = reverse("main:login_page") + '?next=' + reverse("main:password_reset_page")
-        self.assertEqual(response.url, expected_url)
+    def test_self_user_get_update_view_get_unauthenticated(self):
+        response = self.client.get(reverse('main:self-user'))
+        self.assertEqual(response.status_code, status.HTTP_302_FOUND)
 
-        if response.status_code == 302:
-            redirect_response = self.client.get(reverse("main:password_reset_page"), follow=True)
-            self.assertEqual(redirect_response.status_code, 200)
-            self.assertTemplateUsed(redirect_response, "login.html")
-
-    def test_logout_page(self):
-        response = self.client.get(reverse("main:logout_page"))
-        self.assertEqual(response.status_code, 302)
-        expected_url = reverse("main:login_page")
-        self.assertEqual(response.url, expected_url)
-
-        if response.status_code == 302:
-            redirect_response = self.client.get(reverse("main:logout_page"), follow=True)
-            self.assertEqual(redirect_response.status_code, 200)
-            self.assertTemplateUsed(redirect_response, "login.html")
+    def test_get_csrf_token(self):
+        response = self.client.get(reverse('main:csrf_token'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue('csrftoken' in response.json())
 
 
-class TestViewsWithSuperUser(TestCase):
+class RegularUserViewTests(TestCase):
     def setUp(self):
-        super_user = {
-            "username": "test_super_user_" + str(random.random()),
-            "password": "SuperSecretPassword_" + str(random.random()),
-        }
-        User.objects.create_superuser(**super_user)
-        self.client = Client()
-        self.client.login(**super_user)
+        self.client = APIClient()
+        self.user = User(username="regularuser")
+        self.user.set_password("regularpassword")
+        self.user.save()
 
-    def test_dashboard_page(self):
-        response = self.client.get(reverse("main:dashboard_page"))
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "dashboard.html")
+    def test_self_user_get_update_view_get(self):
+        self.client.login(username='regularuser', password='regularpassword')
+        response = self.client.get(reverse('main:self-user'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_user_register_page(self):
-        url = reverse("main:user_register_page")
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "user/register.html")
+    def test_self_user_get_update_view_put_valid_data(self):
+        self.client.login(username='regularuser', password='regularpassword')
+        response = self.client.put(reverse('main:self-user'), {'nick_name': 'Updated Nickname'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_password_reset_page(self):
-        response = self.client.get(reverse("main:password_reset_page"))
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "user/password_reset.html")
+    def test_self_user_get_update_view_put_invalid_data(self):
+        self.client.login(username='regularuser', password='regularpassword')
+        response = self.client.put(reverse('main:self-user'), {'nick_name': '<invalid data>'})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_logout_page(self):
-        response = self.client.get(reverse("main:logout_page"))
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers['Location'], reverse('main:login_page'))
+    def test_user_get_update_delete_view_get(self):
+        self.client.login(username='regularuser', password='regularpassword')
+        response = self.client.get(reverse('main:get-update-delete-user', kwargs={'id': self.user.id}))
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_user_register_page_POST_valid_user(self):
-        url = reverse("main:user_register_page")
-        test_user = {
-            "username": "test_user_" + str(random.random()),
-            "nick_name": "Test User " + str(random.random()),
-            "password": "secret_password_" + str(random.random()),
-        }
-        post_response = self.client.post(url, follow=True, data=test_user)
-        self.assertEqual(post_response.status_code, 200)
-        self.assertTemplateUsed(post_response, "dashboard.html")
-        self.assertInHTML(f"{test_user['username']} added successfuly.", post_response.content.decode())
-        self.assertEqual(User.objects.filter(username=test_user['username']).count(), 1)
-
-    def test_user_register_page_POST_invalid_user(self):
-        url = reverse("main:user_register_page")
-        test_user = {
-            "username": "test_user_'<>\"" + str(random.random()),
-            "nick_name": "Test User'<>\" " + str(random.random()),
-            "password": "" + str(random.random()),
-        }
-        post_response = self.client.post(url, follow=True, data=test_user)
-        self.assertEqual(post_response.status_code, 200)
-        self.assertTemplateUsed(post_response, "user/register.html")
-        self.assertEqual(User.objects.filter(username=test_user['username']).count(), 0)
-
-    def test_password_reset_page_POST(self):
-        test_user = {
-            "username": "test_user_" + str(random.random()),
-            "nick_name": "Test User " + str(random.random()),
-            "password": "SecretPassword" + str(random.random()),
-            "password_reset": 1,
-        }
-        self.client.post(reverse("main:user_register_page"), follow=True, data=test_user)
-        self.assertNotEqual(User.objects.filter(username=test_user['username']).count(), 0)
-        self.assertTrue(User.objects.filter(username=test_user['username'])[0].password_reset)
-        user = Client()
-        user.login(username=test_user['username'], password=test_user['password'])
-        response = user.get(reverse("main:dashboard_page"), follow=True)
-        self.assertEqual(response.redirect_chain[0][1], 302)
-        self.assertEqual(response.redirect_chain[0][0], reverse("main:password_reset_page"))
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "user/password_reset.html")
-        post_response = user.post(reverse("main:password_reset_page"), follow=True, data=dict(
-            new_password1="QmJz7Jy3Yw5pwsD", new_password2="QmJz7Jy3Yw5pwsD"))
-        self.assertEqual(post_response.status_code, 200)
-        self.assertTemplateUsed(post_response, "login.html")
-        self.assertFalse(User.objects.filter(username=test_user['username'])[0].password_reset)
+    # Add more regular user-specific test cases as needed
 
 
+class SuperuserViewTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.superuser = User.objects.create_superuser(username='superuser', password='superpassword')
+        self.user = User(username='testuser', password='testpassword')
+        self.user.save()
 
+    def test_users_list_create_view_get(self):
+        self.client.login(username='superuser', password='superpassword')
+        response = self.client.get(reverse('main:list-create-user'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+    def test_users_list_create_view_post_valid_data(self):
+        self.client.login(username='superuser', password='superpassword')
+        response = self.client.post(reverse('main:list-create-user'), {
+            'username': 'newuser',
+            'password': 'newpassword',
+            'nick_name': 'New User',
+            'is_active': True
+        })
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
+    def test_users_list_create_view_post_invalid_data(self):
+        self.client.login(username='superuser', password='superpassword')
+        response = self.client.post(reverse('main:list-create-user'), {
+            'username': 'newuser',
+            'nick_name': 'New User'
+        })
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_user_get_update_delete_view_get(self):
+        self.client.login(username='superuser', password='superpassword')
+        response = self.client.get(reverse('main:get-update-delete-user', kwargs={'id': self.user.id}))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_user_get_update_delete_view_put_valid_data(self):
+        nickname = 'Updated Nickname'
+        self.client.login(username='superuser', password='superpassword')
+        response = self.client.put(reverse('main:get-update-delete-user', kwargs={'id': self.user.id}),
+                                   {'nick_name': nickname})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(nickname, self.user.nick_name)
+
+    def test_user_get_update_delete_view_delete(self):
+        self.client.login(username='superuser', password='superpassword')
+        response = self.client.delete(reverse('main:get-update-delete-user', kwargs={'id': self.user.id}))
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+    # Add more superuser-specific test cases as needed

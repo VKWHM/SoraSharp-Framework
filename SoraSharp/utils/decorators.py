@@ -1,6 +1,6 @@
 from functools import wraps
 from django.contrib.auth.mixins import UserPassesTestMixin
-from rest_framework.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied
 
 # from ..types import PagePart
 # from .context_processors import CONTEXTS

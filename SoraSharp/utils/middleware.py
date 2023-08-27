@@ -12,7 +12,7 @@ class PasswordResetMiddleware:
 
     def __call__(self, request: HttpRequest, *args, **kwargs) -> HttpResponseRedirect | HttpResponse:
         if request.user.is_authenticated and request.user.password_reset:
-            if request.path not in [reverse('main:logout_page'), reverse("main:password_reset_page")]:
+            if request.path not in [reverse('logout'), reverse("main:password_reset_page")]:
                 return redirect(reverse("main:password_reset_page"))
         return self.get_response(request)
 

@@ -9,19 +9,20 @@ from PluginManager.models import Plugin
 from SoraSharp.utils.decorators import superuser_required
 
 
-@api_view(['GET'])
 @superuser_required
+@api_view(['GET'])
 def plugins_list_view(request: Request) -> Response:
     plugins = Plugin.objects.all()
     serializer = PluginSerializer(plugins, many=True)
     return Response(serializer.data)
 
 
+@superuser_required
 @api_view(['PUT'])
 def plugins_update_view(request: Request, id: int) -> Response:
     try:
         plugin = Plugin.objects.get(id=id)
-        serializer = PluginSerializer(instance=plugin, data=request.data)
+        serializer = PluginSerializer(instance=plugin, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)

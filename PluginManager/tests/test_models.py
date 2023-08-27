@@ -30,14 +30,6 @@ class PluginModelTest(PluginTestManager, TestCase):
         urls = self.plugin.include_urls()
         self.assertTrue(urls)
 
-    def test_enable_url(self):
-        expected_url = reverse('plugins:enable_plugin', kwargs={'app_name': self.plugin.app_name})
-        self.assertEqual(self.plugin.enable_url(), expected_url)
-
-    def test_disable_url(self):
-        expected_url = reverse('plugins:disable_plugin', kwargs={'app_name': self.plugin.app_name})
-        self.assertEqual(self.plugin.disable_url(), expected_url)
-
     def test_get_module(self):
         module = self.plugin.get_module()
         self.assertIsNotNone(module)

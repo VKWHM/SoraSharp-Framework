@@ -1,55 +1,57 @@
 import os
-import random
 
 from django.apps import apps
-from django.conf import settings
-from django.test import Client, TestCase
+from django.test import TestCase
+from rest_framework.test import APIClient
 from django.urls import reverse
-
-from PluginManager import PLUGINS_DIR
-from PluginManager.models import Plugin
-from PluginManager.tests import PluginTestManager
-from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER
+from rest_framework import status
+from PluginManager.models import Plugin, PluginInfo
+from SoraSharp import TYPE_AI_ALGORITHM
 from SoraSharp.models import User
 
+from . import PluginTestManager
+from .. import PLUGINS_DIR
 
-class TestPluginManagerViews(PluginTestManager, TestCase):
-    plugin_name = "views_test_plugin"
-    plugin_author = "TestCase"
-    plugin_version = "1.0.0v"
-    plugin_description = "This is Plugin For Test PluginManager Views"
-    plugin_type = TYPE_DRONE_MISSION_CONTROLLER
+
+class PluginManagerViewsTest(PluginTestManager, TestCase):
+    plugin_name = 'test_plugin'
+    plugin_author = 'John Doe'
+    plugin_version = '2.0'
+    plugin_description = 'A test plugin'
+    plugin_type = TYPE_AI_ALGORITHM
     plugin_path = os.path.join(PLUGINS_DIR, plugin_name)
 
     def setUp(self):
-        super_user = {
-            "username": "test_super_user_" + str(random.random()),
-            "password": "SuperSecretPassword_" + str(random.random()),
-        }
-        User.objects.create_superuser(**super_user)
-        self.client = Client()
-        self.client.login(**super_user)
-        plugin_manager = apps.get_app_config("PluginManager")
-        plugin_manager.ready()
+        self.client = APIClient()
+        appconfig = apps.get_app_config("PluginManager")
+        appconfig.ready()
 
-    def test_enable_plugin_view(self):
-        response = self.client.get(reverse("plugins:enable_plugin", kwargs={"app_name": self.plugin_name}))
-        self.assertEqual(response.status_code, 204)
-        plugin_instance = Plugin.objects.get(app_name=self.plugin_name)
-        self.assertTrue(plugin_instance.is_enable)
-        self.assertIn(plugin_instance.python_path, settings.INSTALLED_APPS)
+        self.superuser = User.objects.create_superuser(
+            username='admin', password='admin123'
+        )
+        self.plugin = Plugin.objects.get(app_name=self.plugin_name)
 
-        second_response = self.client.get(reverse("plugins:enable_plugin", kwargs={"app_name": self.plugin_name}))
-        self.assertEqual(second_response.status_code, 409)
+    def test_plugins_list_view(self):
+        self.client.force_login(self.superuser)
+        url = reverse('plugins:list-plugins')
+        response = self.client.get(url)
 
-    def test_disable_plugin_view(self):
-        plugin_instance = Plugin.objects.get(app_name=self.plugin_name)
-        response = self.client.get(reverse("plugins:disable_plugin", kwargs={"app_name": self.plugin_name}))
-        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertNotEqual(len(response.data), 0)
 
-        self.client.get(reverse("plugins:enable_plugin", kwargs={"app_name": self.plugin_name}))
-        second_response = self.client.get(reverse("plugins:disable_plugin", kwargs={"app_name": self.plugin_name}))
-        plugin_instance.refresh_from_db()
-        self.assertEqual(second_response.status_code, 204)
-        self.assertFalse(plugin_instance.is_enable)
-        self.assertNotIn(plugin_instance.python_path, settings.INSTALLED_APPS)
+    def test_plugins_update_view(self):
+        self.client.force_login(self.superuser)
+        url = reverse('plugins:update-plugin', args=[self.plugin.id])
+        updated_data = {'is_enable': "true"}  # Update plugin's is_enable field
+        response = self.client.put(url, updated_data)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['is_enable'], True)
+
+    def test_plugins_update_view_invalid_data(self):
+        self.client.force_login(self.superuser)
+        url = reverse('plugins:update-plugin', args=[self.plugin.id])
+        invalid_data = {'is_enable': 'invalid_value'}  # Invalid value for is_enable
+        response = self.client.put(url, invalid_data)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

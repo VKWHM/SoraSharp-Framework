@@ -36,12 +36,6 @@ class Plugin(models.Model):
             pass
         return urls
 
-    def enable_url(self):
-        return reverse("plugins:enable_plugin", kwargs={'app_name': self.app_name})
-
-    def disable_url(self):
-        return reverse("plugins:disable_plugin", kwargs={'app_name': self.app_name})
-
     def get_module(self):
         if not self.is_enable:
             raise RuntimeError(f"The {self.information.name} plugin is not enabled.")

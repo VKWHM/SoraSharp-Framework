@@ -21,7 +21,8 @@ PUBLICLY_ACCESSIBLE_FUNCTIONS: List = []
 
 
 class ForceAuthenticationMiddleware(MiddlewareMixin):
-    def process_view(self, request: HttpRequest, view_func: Callable, view_args,
+    @staticmethod
+    def process_view(request: HttpRequest, view_func: Callable, view_args,
                      view_kwargs) -> HttpResponseRedirect | None:
         if request.user.is_authenticated:
             return None
@@ -32,4 +33,4 @@ class ForceAuthenticationMiddleware(MiddlewareMixin):
             else:
                 if view_func in PUBLICLY_ACCESSIBLE_FUNCTIONS:
                     return None
-            return redirect(settings.LOGIN_URL + "?next=" + request.path)
+            return redirect(settings.LOGIN_URL)

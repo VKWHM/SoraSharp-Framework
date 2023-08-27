@@ -1,0 +1,30 @@
+from rest_framework import serializers
+
+from PluginManager.models import Plugin, PluginInfo
+from PluginManager.utils.app_installer import install_app, uninstall_app
+
+
+class PluginInfoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PluginInfo
+        fields = ('name', 'author', 'version', 'description')
+        read_only_fields = ('name', 'author', 'version', 'description')
+
+
+class PluginSerializer(serializers.ModelSerializer):
+    information = PluginInfoSerializer()
+
+    class Meta:
+        model = Plugin
+        fields = ('id', 'app_name', 'information', 'is_enable', 'type')
+        read_only_fields = ('id', 'app_name', 'information', 'type')
+
+    def update(self, instance: Plugin, validated_data):
+        is_enable: bool = validated_data.get("is_enable", None)
+        if is_enable is not None and is_enable != instance.is_enable:
+            if is_enable:
+                install_app(instance)
+            else:
+                uninstall_app(instance)
+            instance.is_enable = is_enable
+            instance.save()

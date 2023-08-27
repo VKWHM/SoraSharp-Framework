@@ -1,11 +1,11 @@
 import os
 from typing import Dict, List
 
-from django.urls import path
+from django.urls import re_path
 
 from .. import PLUGINS_DIR, urls
 from ..models import Plugin
-from ..views import disable_plugin, enable_plugin
+from ..views import plugins_list_view, plugins_update_view
 
 
 def plugins_path(return_as_module=False) -> List[str]:
@@ -30,8 +30,7 @@ def track_plugins() -> Dict:
 
 def urls_loader() -> None:
     patterns = [
-        path("enable/<slug:app_name>", enable_plugin, name="enable_plugin"),
-        path("disable/<slug:app_name>", disable_plugin, name="disable_plugin")
-
+        re_path(r"^$", plugins_list_view, name="list-plugins"),
+        re_path(r"^(?P<id>\d+)$", plugins_update_view, name="update-plugin"),
     ]
     urls.urlpatterns += patterns

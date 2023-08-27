@@ -14,13 +14,13 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.urls import include, path, re_path
+from django.urls import include, re_path
 
 from frontend.views import react_view
 
 urlpatterns = [
-    path('api/', include('SoraSharp.urls'), name="main"),
-    path('api/plugins/', include('PluginManager.urls'), name="plugins"),
+    re_path(r'^api/', include('SoraSharp.urls'), name="main"),
+    re_path(r'^api/plugins/?', include('PluginManager.urls'), name="plugins"),
 ]
 
 urlpatterns += [

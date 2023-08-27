@@ -1,30 +1,30 @@
-from django.http import HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.exceptions import NotFound
+from rest_framework.request import Request
+from rest_framework.response import Response
 
+from PluginManager.serializers import PluginSerializer
 from PluginManager.models import Plugin
-from PluginManager.utils.app_installer import install_app, uninstall_app
 from SoraSharp.utils.decorators import superuser_required
 
 
+@api_view(['GET'])
 @superuser_required
-def enable_plugin(request: HttpRequest, app_name: str) -> HttpResponse:
-    plugin = get_object_or_404(Plugin, app_name=app_name)
-    if not plugin.is_enable:
-        install_app(plugin)
-        plugin.is_enable = True
-        plugin.save()
-        return HttpResponse("Plugin has been enabled successful", status=204)
-    else:
-        return HttpResponse("The plugin already enabled", status=409)
+def plugins_list_view(request: Request) -> Response:
+    plugins = Plugin.objects.all()
+    serializer = PluginSerializer(plugins, many=True)
+    return Response(serializer.data)
 
 
-@superuser_required
-def disable_plugin(request: HttpRequest, app_name: str) -> HttpResponse:
-    plugin = get_object_or_404(Plugin, app_name=app_name)
-    if plugin.is_enable:
-        uninstall_app(plugin)
-        plugin.is_enable = False
-        plugin.save()
-        return HttpResponse("Plugin has been disabled successful", status=204)
-    else:
-        return HttpResponse("The plugin already disabled", status=409)
+@api_view(['PUT'])
+def plugins_update_view(request: Request, id: int) -> Response:
+    try:
+        plugin = Plugin.objects.get(id=id)
+        serializer = PluginSerializer(instance=plugin, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Plugin.DoesNotExist:
+        raise NotFound("Plugin not found.")

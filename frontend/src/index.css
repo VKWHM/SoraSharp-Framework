@@ -18,19 +18,23 @@ code {
 }
 
 @layer base {
+  hr {
+    @apply border-gray-400;
+  }
   .my-bg-lighter {
     background-image: url("/static/images/bg-light.jpg");
-    /*background-color: #fafafa*/
+    background-repeat: repeat;
+    background-size: cover;
   }
   .my-bg-darker {
     background-image: url("/static/images/bg-dark.jpg");
-    /*@apply bg-d-tertiary;*/
+    background-repeat: repeat;
+    background-size: cover;
   }
   .my-shadow {
     box-shadow: rgb(55, 55, 55) 0px 2px 8px 0px;
   }
   .my-d-shadow {
-    box-shadow: rgba(0, 196, 159, 0.6) 0px 2px 8px 0px;
+    box-shadow: rgba(0, 0, 0, 0.77) 0px 2px 8px 0px;
   }
-
 }

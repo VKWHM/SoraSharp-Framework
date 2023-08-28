@@ -6,6 +6,7 @@ import Form from "../components/elements/Form";
 import DarkModeToggle from "../components/DarkModeToggle";
 import {authContext} from "../authentication";
 import {Navigate} from "react-router";
+import Container from "../components/elements/Container";
 interface State {
     username: {
         value: string,
@@ -99,22 +100,22 @@ export default function Login() {
             <div className="dark:my-bg-darker my-bg-lighter flex justify-center items-center h-screen shadow drop-shadow-2xl shadow-black">
                 <div className="w-full max-w-md mx-4">
                     <div className="flex">
-                        <div className="transition-colors duration-150 my-shadow dark:my-d-shadow dark:bg-d-secondary dark:text-white bg-white rounded-lg p-5" >
-                            <div className={"mb-2 border-b border-gray-500"}>
+                        <Container>
+                            <div className={"mb-2"}>
                                 <div className={"flex justify-between"}>
                                     <h3 className="text-2xl font-semibold">Login to your account</h3>
                                     <DarkModeToggle />
                                 </div>
                                 <p className="mt-1 text-gray-500">UAV Control Interface</p>
-
                             </div>
+                            <hr/>
                             {error && <div className={"text-center mt-1 text-red-500"}>{error}</div>}
 
                             <Form button_text={"Login"} handler={submitHandler}>
                                 <Input data={state.username} handler={(event) => dispatch({type: "username", payload: event.target.value})} type="text" name="username" placeholder="Username"/>
                                 <Input data={state.password} handler={(event) => dispatch({type: "password", payload: event.target.value})} type="password" name="password" placeholder="Password"/>
                             </Form>
-                        </div>
+                        </Container>
                     </div>
                 </div>
             </div>

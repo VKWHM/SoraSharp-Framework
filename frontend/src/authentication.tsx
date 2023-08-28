@@ -29,10 +29,11 @@ export class Authentication {
     getCsrf(): Promise<void> {
         return axios.get<{csrftoken: string}>(`${window.location.protocol}//${window.location.hostname}:8000/api/get_csrf_token`).then(response => {
             axios.defaults.headers["X-CSRFToken"] = response.data.csrftoken;
-        });
+        }).catch(error => {
+                console.log(error);
+            });
     }
     async login(username: string, password: string) {
-        await this.getCsrf()
         const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password})
             .then(response => response.status)
             .catch(error => error.response.status)
@@ -48,7 +49,6 @@ export class Authentication {
     }
 
     async logout() {
-        await this.getCsrf()
         await axios.get(`${window.location.protocol}//${window.location.hostname}:8000/api/logout`);
         this.context.setAuthenticated(false);
     }

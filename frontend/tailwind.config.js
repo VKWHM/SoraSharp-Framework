@@ -17,13 +17,16 @@ module.exports = {
     extend: {
       colors: {
         // Main Colors
+        'white': '#f5f1f1',
         'primary': '#0093FF',
         'secondary': '#fde68a',
         'tertiary': '#f7f7f7',
-        'd-primary': '#00ab5e',
-        'd-secondary': '#002222',
-        'd-tertiary': '#152733',
-        'd-quaternary': '#003735',
+        'quinary': '#18bbc9',
+        'd-primary': '#969696',
+        'd-secondary': '#212226',
+        'd-tertiary': '#5F6673',
+        'd-quaternary': '#4A4F59',
+        'd-quinary': '#0af795',
       }
     },
   },

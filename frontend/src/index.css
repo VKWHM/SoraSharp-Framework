@@ -1,15 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Courgette&family=Crimson+Text:wght@700&family=Lilita+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
-  /*font-family: 'Abril Fatface', cursive;*/
-  /*font-family: 'Lilita One', cursive;*/
-  /*font-family: 'Courgette', cursive;*/
-  font-family: 'Crimson Text', serif;
   -moz-osx-font-smoothing: grayscale;
+  font-family: 'Lora', 'Open Sans', sans-serif;
 }
 
 code {
@@ -37,4 +34,23 @@ code {
   .my-d-shadow {
     box-shadow: rgba(0, 0, 0, 0.77) 0px 2px 8px 0px;
   }
+  /* start user table*/
+  .lister ul{
+    grid-template-columns: minmax(20px, 30px) minmax(120px, 1fr) repeat(2, minmax(80px, 1fr)) minmax(100px, 1fr);
+  }
+  .lister li {
+    @apply flex justify-center gap-2
+  }
+  .lister {
+    transition:all .5s ease-in-out;
+  }
+  .lister-height {
+    height: 110px;
+  }
+  /* end user table */
 }
+/*start popup*/
+.popup-content {
+  @apply relative w-full h-full flex justify-center items-center before:h-full before:w-full before:absolute before:top-0 before:left-0 before:bg-neutral-700 before:-z-50 before:opacity-60
+}
+/*end popup*/

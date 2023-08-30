@@ -26,15 +26,18 @@ export function RequireAuth({ children }: Props): JSX.Element{
 
 export class Authentication {
     constructor(private context: AuthContext ) {}
-    getCsrf(): Promise<void> {
+    static getCsrf(): Promise<void> {
         return axios.get<{csrftoken: string}>(`${window.location.protocol}//${window.location.hostname}:8000/api/get_csrf_token`).then(response => {
             axios.defaults.headers["X-CSRFToken"] = response.data.csrftoken;
         }).catch(error => {
                 console.log(error);
             });
     }
-    async login(username: string, password: string) {
-        const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password})
+    async login(username: string, password: string, csrf: boolean = false): Promise<boolean | undefined> {
+        if (csrf) await Authentication.getCsrf();
+        const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password}, {
+            withCredentials: true,
+        })
             .then(response => response.status)
             .catch(error => error.response.status)
         switch (code) {
@@ -43,6 +46,11 @@ export class Authentication {
                 return true;
             case 401:
                 return false;
+            case 403:
+                if (!csrf) {
+                    return this.login(username, password, true);
+                }
+                return undefined;
             default:
                 return undefined;
         }

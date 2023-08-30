@@ -22,9 +22,9 @@ module.exports = {
         'secondary': '#fde68a',
         'tertiary': '#f7f7f7',
         'quinary': '#18bbc9',
-        'd-primary': '#969696',
+        'd-primary': '#1fba7b',
         'd-secondary': '#212226',
-        'd-tertiary': '#5F6673',
+        'd-tertiary': '#BDBEBF',
         'd-quaternary': '#4A4F59',
         'd-quinary': '#0af795',
       }

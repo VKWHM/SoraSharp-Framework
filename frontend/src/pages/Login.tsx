@@ -84,17 +84,13 @@ export default function Login() {
         }
         const {username: {value: username}, password: {value: password}} = state;
         const status = await Auth.login(username, password);
-        if (status) {
-          navigate("/dashboard");
-        } else if (!status) {
+        if (!status) {
             setError("Invalid username or password");
             setTimeout(() => setError(""), 5000);
         } else {
             setError("Something went wrong")
             setTimeout(() => setError(""), 5000);
         }
-
-
     }
     return (
             <div className="dark:my-bg-darker my-bg-lighter flex justify-center items-center h-screen shadow drop-shadow-2xl shadow-black">

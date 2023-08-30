@@ -1,12 +1,14 @@
 import os
 
-from django.test import TestCase
 from django.apps import apps
-from . import PluginTestManager
+from django.test import TestCase
+
 from PluginManager.models import Plugin, PluginInfo
 from PluginManager.serializers import PluginInfoSerializer, PluginSerializer
 from SoraSharp import TYPE_AI_ALGORITHM
+
 from .. import PLUGINS_DIR
+from . import PluginTestManager
 
 
 class PluginSerializerTest(PluginTestManager, TestCase):

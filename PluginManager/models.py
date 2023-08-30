@@ -26,8 +26,6 @@ class Plugin(models.Model):
     python_path = models.CharField(max_length=100)
 
     def include_urls(self):
-        if not self.is_enable:
-            raise RuntimeError(f"The {self.information.name} plugin is not enabled.")
         urls = False
         try:
             # Standart For All Plugins. 'urls.py' file.

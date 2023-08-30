@@ -4,7 +4,7 @@ import time
 import warnings
 from collections import namedtuple
 from threading import Event
-from typing import Union, NamedTuple, Type
+from typing import NamedTuple, Type, Union
 
 from dronekit import LocationGlobalRelative, Vehicle
 

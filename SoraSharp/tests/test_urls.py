@@ -1,7 +1,9 @@
 from django.test import TestCase
-from django.urls import reverse, resolve
-from SoraSharp.views import SignIn, SignOut, get_csrf_token, UsersListCreateView, \
-    UserGetUpdateDeleteView, SelfUserGetUpdateView
+from django.urls import resolve, reverse
+
+from SoraSharp.views import (SelfUserGetUpdateView, SignIn, SignOut,
+                             UserGetUpdateDeleteView, UsersListCreateView,
+                             get_csrf_token)
 
 
 class UrlsTest(TestCase):

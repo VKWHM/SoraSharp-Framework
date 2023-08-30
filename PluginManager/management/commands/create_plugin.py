@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 
 from PluginManager import PLUGINS_DIR
 from PluginManager.types import PluginAppInfo
-from SoraSharp import TYPES, TYPE_DRONE_MISSION_CONTROLLER
+from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER, TYPES
 
 
 class Command(BaseCommand):

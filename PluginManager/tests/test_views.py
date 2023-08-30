@@ -2,15 +2,16 @@ import os
 
 from django.apps import apps
 from django.test import TestCase
-from rest_framework.test import APIClient
 from django.urls import reverse
 from rest_framework import status
+from rest_framework.test import APIClient
+
 from PluginManager.models import Plugin, PluginInfo
 from SoraSharp import TYPE_AI_ALGORITHM
 from SoraSharp.models import User
 
-from . import PluginTestManager
 from .. import PLUGINS_DIR
+from . import PluginTestManager
 
 
 class PluginManagerViewsTest(PluginTestManager, TestCase):

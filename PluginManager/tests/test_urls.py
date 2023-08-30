@@ -1,5 +1,6 @@
 from django.test import TestCase
 from django.urls import resolve
+
 from PluginManager.views import plugins_list_view, plugins_update_view
 
 

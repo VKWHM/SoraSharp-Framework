@@ -1,6 +1,7 @@
 from django.test import TestCase
+
 from SoraSharp.models import User
-from SoraSharp.serializers import UserSerializer, SelfUserSerializer
+from SoraSharp.serializers import SelfUserSerializer, UserSerializer
 
 
 class UserSerializerTest(TestCase):

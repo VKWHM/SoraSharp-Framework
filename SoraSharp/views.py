@@ -8,15 +8,16 @@ from django.contrib.auth import authenticate, login, logout
 from django.http import HttpRequest, JsonResponse
 from django.middleware.csrf import get_token
 from rest_framework import status
-from rest_framework.reverse import reverse
+from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.reverse import reverse
 from rest_framework.views import APIView
-from rest_framework.exceptions import NotFound
 
 from .models import User
-from .serializers import UserSerializer, SelfUserSerializer
-from .utils.decorators import PubliclyAccessibleMixin, SuperuserRequiredMixin, publicly_accessible
+from .serializers import SelfUserSerializer, UserSerializer
+from .utils.decorators import (PubliclyAccessibleMixin, SuperuserRequiredMixin,
+                               publicly_accessible)
 
 
 @publicly_accessible
@@ -44,18 +45,22 @@ class SignOut(PubliclyAccessibleMixin, APIView):
         return Response({"success": True}, status=status.HTTP_200_OK)
 
 
-class SelfUserGetUpdateView(APIView):
+class UsersListCreateView(SuperuserRequiredMixin, APIView):
     @staticmethod
     def get(request: Request) -> Response:
-        serializer = SelfUserSerializer(instance=request.user)
+        users = User.objects.all()
+        serializer = UserSerializer(users, many=True)
         return Response(serializer.data)
 
     @staticmethod
-    def put(request: Request) -> Response:
-        serializer = SelfUserSerializer(request.user, data=request.data, partial=True)
+    def post(request: Request) -> Response:
+        serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
+            user = serializer.save()
+            headers = {
+                "Location": reverse("main:get-update-delete-user", kwargs={"id": user.id}, request=request)
+            }
+            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -86,23 +91,20 @@ class UserGetUpdateDeleteView(SuperuserRequiredMixin, APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class UsersListCreateView(SuperuserRequiredMixin, APIView):
+class SelfUserGetUpdateView(APIView):
     @staticmethod
     def get(request: Request) -> Response:
-        users = User.objects.all()
-        serializer = UserSerializer(users, many=True)
+        serializer = SelfUserSerializer(instance=request.user)
         return Response(serializer.data)
 
     @staticmethod
-    def post(request: Request) -> Response:
-        serializer = UserSerializer(data=request.data)
+    def put(request: Request) -> Response:
+        serializer = SelfUserSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
-            user = serializer.save()
-            headers = {
-                "Location": reverse("main:get-update-delete-user", kwargs={"id": user.id}, request=request)
-            }
-            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+            serializer.save()
+            return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 # class UserRegister(SuperuserRequiredMixin, View):
 #     def get(self, request: HttpRequest):

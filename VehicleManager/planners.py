@@ -1,5 +1,5 @@
-from abc import ABCMeta, ABC
-from typing import List, NoReturn, Type, Dict, final
+from abc import ABC, ABCMeta
+from typing import Dict, List, NoReturn, Type, final
 
 from django.db.models import Model
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode

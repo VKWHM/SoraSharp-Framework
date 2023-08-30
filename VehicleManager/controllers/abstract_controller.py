@@ -1,6 +1,6 @@
 from abc import ABCMeta, abstractmethod
 from threading import Event
-from typing import Dict, Self, NoReturn, Type
+from typing import Dict, NoReturn, Self, Type
 
 from django.db.models import Model
 from dronekit import Vehicle, connect

@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-@wwg!92h_-z^60(xjop00v-s418wo_pbpue%9ixy-4j*7cpy%u
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 #
 # Application definition
 
@@ -113,7 +113,7 @@ LOGIN_URL = '/'
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Istanbul'
 
 USE_I18N = True
 
@@ -133,8 +133,12 @@ STATICFILES_DIRS = []
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 if DEBUG:
     INSTALLED_APPS = ['corsheaders', *INSTALLED_APPS]
+    CORS_ORIGIN_ALLOW_ALL = False
+    CORS_ORIGIN_WHITELIST = (
+           'http://localhost:3000',
+    )
+
     MIDDLEWARE = ['corsheaders.middleware.CorsMiddleware', *MIDDLEWARE]
-    CORS_ALLOW_ALL_ORIGINS = True
     CORS_ALLOW_HEADERS = [
         "content-type",
         "x-csrftoken",
@@ -154,11 +158,11 @@ if DEBUG:
     CORS_ALLOW_CREDENTIALS = True
     CORS_URLS_REGEX = r"^/api/.*$"
     CORS_ALLOWED_ORIGINS = [
-        "http://localhost:3000"
+        "http://localhost:3000",
     ]
 
     CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:3000"
+        "http://localhost:3000",
     ]
 
-    SECURE_CROSS_ORIGIN_OPENER_POLICY = False
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = True

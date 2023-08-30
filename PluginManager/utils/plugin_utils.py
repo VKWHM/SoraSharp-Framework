@@ -31,6 +31,6 @@ def track_plugins() -> Dict:
 def urls_loader() -> None:
     patterns = [
         re_path(r"^$", plugins_list_view, name="list-plugins"),
-        re_path(r"^(?P<id>\d+)$", plugins_update_view, name="update-plugin"),
+        re_path(r"^(?P<id>\d+)/?$", plugins_update_view, name="update-plugin"),
     ]
     urls.urlpatterns += patterns

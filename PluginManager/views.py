@@ -4,8 +4,8 @@ from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from PluginManager.serializers import PluginSerializer
 from PluginManager.models import Plugin
+from PluginManager.serializers import PluginSerializer
 from SoraSharp.utils.decorators import superuser_required
 
 

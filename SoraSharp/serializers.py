@@ -8,12 +8,12 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'nick_name', 'is_active', 'last_login', 'password', 'name']
+        fields = ('id', 'username', 'nick_name', 'password', 'name', 'is_superuser', 'is_active', 'last_login')
         extra_kwargs = {
             'password': {'write_only': True},
             'nick_name': {'write_only': True}
         }
-        read_only_fields = ('id', 'last_login', 'name')
+        read_only_fields = ('id', 'is_superuser', 'name', 'last_login')
 
     @staticmethod
     def get_name(obj):
@@ -41,12 +41,12 @@ class SelfUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['name', 'nick_name', 'last_login', 'password']
+        fields = ('id', 'name', 'nick_name', 'last_login', 'is_superuser', 'password')
         extra_kwargs = {
             'password': {'write_only': True},
             'nick_name': {'write_only': True}
         }
-        read_only_fields = ('last_login', 'name')
+        read_only_fields = ('id', 'last_login', 'name', 'is_superuser',)
 
     @staticmethod
     def get_name(obj):

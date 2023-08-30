@@ -1,7 +1,8 @@
 from django.urls import re_path
 
-from .views import  SignIn, SignOut, get_csrf_token, UsersListCreateView, \
-    UserGetUpdateDeleteView, SelfUserGetUpdateView
+from .views import (SelfUserGetUpdateView, SignIn, SignOut,
+                    UserGetUpdateDeleteView, UsersListCreateView,
+                    get_csrf_token)
 
 app_name = 'main'
 

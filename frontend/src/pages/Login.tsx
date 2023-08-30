@@ -1,12 +1,14 @@
 import {useNavigate} from "react-router-dom";
 import React, {useContext, useReducer} from 'react';
 import {Authentication} from "../authentication";
-import Input from "../components/elements/Input";
 import Form from "../components/elements/Form";
-import DarkModeToggle from "../components/DarkModeToggle";
+import DarkModeToggle, {darkModeContext} from "../components/DarkModeToggle";
 import {authContext} from "../authentication";
 import {Navigate} from "react-router";
 import Container from "../components/elements/Container";
+import {Input} from "@material-tailwind/react";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {faCircleUser, faKey, faUser} from "@fortawesome/free-solid-svg-icons";
 interface State {
     username: {
         value: string,
@@ -72,6 +74,7 @@ const reducer = (state: State, action: {type: string, payload: string})  => {
 }
 export default function Login() {
     const navigate = useNavigate();
+    const {darkMode} = useContext(darkModeContext);
     const {authenticated} = useContext(authContext);
     const Auth = new Authentication(useContext(authContext))
     const [state, dispatch] = useReducer(reducer, initialState);
@@ -96,7 +99,7 @@ export default function Login() {
             <div className="dark:my-bg-darker my-bg-lighter flex justify-center items-center h-screen shadow drop-shadow-2xl shadow-black">
                 <div className="w-full max-w-md mx-4">
                     <div className="flex">
-                        <Container>
+                        <Container className={`w-full`}>
                             <div className={"mb-2"}>
                                 <div className={"flex justify-between"}>
                                     <h3 className="text-2xl font-semibold">Login to your account</h3>
@@ -108,8 +111,8 @@ export default function Login() {
                             {error && <div className={"text-center mt-1 text-red-500"}>{error}</div>}
 
                             <Form button_text={"Login"} handler={submitHandler}>
-                                <Input data={state.username} handler={(event) => dispatch({type: "username", payload: event.target.value})} type="text" name="username" placeholder="Username"/>
-                                <Input data={state.password} handler={(event) => dispatch({type: "password", payload: event.target.value})} type="password" name="password" placeholder="Password"/>
+                                <Input crossOrigin={"Form"} type="text" name="username" label="Username" color={`${darkMode ? "white" : "blue"}`} icon={<FontAwesomeIcon icon={faCircleUser} />} {...state.username.error && {error: true}} value={state.username.value} onChange={(event) => dispatch({type: "username", payload: event.target.value})}/>
+                                <Input crossOrigin={"Form"} type="password" name="password" label="Password" color={`${darkMode ? "white" : "blue"}`} icon={<FontAwesomeIcon icon={faKey} />} {...state.password.error && {error: true}} value={state.password.value} onChange={(event) => dispatch({type: "password", payload: event.target.value})}/>
                             </Form>
                         </Container>
                     </div>

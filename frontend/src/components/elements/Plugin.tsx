@@ -1,13 +1,18 @@
 import {IPlugin, PTypes} from "../../types/Serializers";
-import React, {useRef, useState} from "react";
+import React, {useContext, useRef, useState} from "react";
 import axios from "axios";
 import {Authentication} from "../../authentication";
+import {Button, IconButton} from "@material-tailwind/react";
+import {darkModeContext} from "../DarkModeToggle";
+import {faPause, faEllipsis, faPlay} from "@fortawesome/free-solid-svg-icons";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
 type Props = {
     plugin: IPlugin,
 }
 
 export default function PluginRow({plugin}: Props) {
+    const {darkMode} = useContext(darkModeContext);
     const [status, setStatus] = useState<boolean>(plugin.is_enable);
     const [loading, setLoading] = useState<boolean>(false);
     const divRef = useRef<HTMLDivElement>(null);
@@ -41,7 +46,7 @@ export default function PluginRow({plugin}: Props) {
     return (
         <div className={`py-1 mx-1`}>
             <div ref={divRef} className={`shadow lister bg-neutral-200 dark:bg-neutral-700 rounded-xl h-[52px] overflow-hidden px-3`}>
-                <ul className={`flex flex-wrap justify-between items-center w-full py-3`}>
+                <ul className={`flex justify-between items-center w-full py-3`}>
                     <li className={``}>{plugin.information.name}</li>
                     <li >{plugin_icon}</li>
                     <li >{status ? (
@@ -50,26 +55,28 @@ export default function PluginRow({plugin}: Props) {
                         <span  className={`border border-rose-400 bg-rose-200 text-rose-800 dark:border-violet-800 dark:bg-violet-600 dark:text-violet-200 px-2 py-[3px] rounded-2xl`}>Disabled</span>
                     )}</li>
                     <li >
-                        <button onClick={more} className={`shadow rounded-lg bg-gray-300 dark:bg-neutral-400 p-[6px]`}>
-                            <svg ref={svgRef} className={`transition`} xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512"><path d="M8 256a56 56 0 1 1 112 0A56 56 0 1 1 8 256zm160 0a56 56 0 1 1 112 0 56 56 0 1 1 -112 0zm216-56a56 56 0 1 1 0 112 56 56 0 1 1 0-112z"/></svg>
-                        </button>
-                        <button onClick={changePluginStatus} className={`shadow rounded-lg bg-gray-300 dark:bg-neutral-400 p-[6px]`}>
+                        <IconButton onClick={more} ripple={false} className={`shadow`} size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
+                            <FontAwesomeIcon ref={svgRef} className={`transition text-gray-800 dark:text-gray-400`} icon={faEllipsis} />
+                        </IconButton>
+                        <IconButton onClick={changePluginStatus} className={`shadow`} size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
                             {loading ? (
-                                <svg className="animate-spin w-[14px] text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <svg className="animate-spin w-[14px] text-gray-800 dark:text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
                             ) : status ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512">
-                                        <path d="M464 256A208 208 0 1 0 48 256a208 208 0 1 0 416 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zm224-72V328c0 13.3-10.7 24-24 24s-24-10.7-24-24V184c0-13.3 10.7-24 24-24s24 10.7 24 24zm112 0V328c0 13.3-10.7 24-24 24s-24-10.7-24-24V184c0-13.3 10.7-24 24-24s24 10.7 24 24z"/>
-                                    </svg>
+                                    // <svg className="text-gray-800 dark:text-gray-400" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="none">
+                                    //     <path fill="currentColor" d="M464 256A208 208 0 1 0 48 256a208 208 0 1 0 416 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zm224-72V328c0 13.3-10.7 24-24 24s-24-10.7-24-24V184c0-13.3 10.7-24 24-24s24 10.7 24 24zm112 0V328c0 13.3-10.7 24-24 24s-24-10.7-24-24V184c0-13.3 10.7-24 24-24s24 10.7 24 24z"/>
+                                    // </svg>
+                                    <FontAwesomeIcon className="text-gray-800 dark:text-gray-400" icon={faPause} />
                                 ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512">
-                                        <path d="M464 256A208 208 0 1 0 48 256a208 208 0 1 0 416 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zM188.3 147.1c7.6-4.2 16.8-4.1 24.3 .5l144 88c7.1 4.4 11.5 12.1 11.5 20.5s-4.4 16.1-11.5 20.5l-144 88c-7.4 4.5-16.7 4.7-24.3 .5s-12.3-12.2-12.3-20.9V168c0-8.7 4.7-16.7 12.3-20.9z"/>
-                                    </svg>
+                                    // <svg className="text-gray-800 dark:text-gray-400" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="none">
+                                    //     <path fill="currentColor" d="M464 256A208 208 0 1 0 48 256a208 208 0 1 0 416 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zM188.3 147.1c7.6-4.2 16.8-4.1 24.3 .5l144 88c7.1 4.4 11.5 12.1 11.5 20.5s-4.4 16.1-11.5 20.5l-144 88c-7.4 4.5-16.7 4.7-24.3 .5s-12.3-12.2-12.3-20.9V168c0-8.7 4.7-16.7 12.3-20.9z"/>
+                                    // </svg>
+                                    <FontAwesomeIcon className="text-gray-800 dark:text-gray-400" icon={faPlay} />
                                 )
                             }
-                        </button>
+                        </IconButton>
                     </li>
                 </ul>
                 <div className={`mt-1 mx-4`}>

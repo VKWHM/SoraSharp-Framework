@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,7 +5,7 @@ body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: 'Lora', 'Open Sans', sans-serif;
+  /*@apply font-serif*/
 }
 
 code {
@@ -47,10 +46,10 @@ code {
   .lister-height {
     height: 110px;
   }
+  .popup-content {
+    @apply relative w-full h-full flex justify-center items-center before:h-full before:w-full before:absolute before:top-0 before:left-0 before:bg-neutral-700 before:-z-50 before:opacity-60
+  }
   /* end user table */
 }
 /*start popup*/
-.popup-content {
-  @apply relative w-full h-full flex justify-center items-center before:h-full before:w-full before:absolute before:top-0 before:left-0 before:bg-neutral-700 before:-z-50 before:opacity-60
-}
 /*end popup*/

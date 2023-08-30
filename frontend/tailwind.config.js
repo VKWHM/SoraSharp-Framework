@@ -1,5 +1,6 @@
-/** @type {import('tailwindcss').Config} */
-module.exports = {
+/** @type {(tailwindConfig: object) => object} */
+const withMT = require("@material-tailwind/react/utils/withMT")
+export default withMT({
   darkMode: "class",
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
@@ -14,7 +15,14 @@ module.exports = {
         '2xl': '6rem',
       },
     },
+    fontFamily: {
+      sans: ['Graphik', 'sans-serif'],
+      serif: ['Merriweather', 'serif'],
+    },
     extend: {
+      dropShadow: {
+        '3xl': "rgb(55, 55, 55) 0px 2px 8px 0px",
+      },
       colors: {
         // Main Colors
         'white': '#f5f1f1',
@@ -31,4 +39,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+});

@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {darkModeContext} from "./components/DarkModeToggle";
 import {authContext, RequireAuth} from "./authentication";
 import {BrowserRouter, Routes, Route} from "react-router-dom";
 import Login from "./pages/Login";
@@ -10,17 +11,20 @@ axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.withCredentials = true;
 function App() {
     const [authenticated, setAuthenticated] = useState<boolean>(Boolean(Number(sessionStorage.getItem("authenticated"))) ?? false);
+    const [darkMode, setDarkMode] = useState<boolean>(Boolean(Number(localStorage.getItem("dark_mode"))))
     useEffect(() => {
         sessionStorage.setItem("authenticated", Number(authenticated).toString());
     }, [authenticated])
   return (
       <BrowserRouter>
           <authContext.Provider value={{authenticated, setAuthenticated}} >
-          <Routes>
-                  <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>}/>
-                  <Route path="controll" element={<RequireAuth><h1>Vehicle Controller Page</h1></RequireAuth>} />
-                  <Route path="*" element={<Login />} />
-          </Routes>
+              <darkModeContext.Provider value={{darkMode, setDarkMode}}>
+                  <Routes>
+                      <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>}/>
+                      <Route path="controll" element={<RequireAuth><h1>Vehicle Controller Page</h1></RequireAuth>} />
+                      <Route path="*" element={<Login />} />
+                  </Routes>
+              </darkModeContext.Provider>
           </authContext.Provider>
       </BrowserRouter>
   );

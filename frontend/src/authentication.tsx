@@ -3,7 +3,7 @@ import {Navigate} from "react-router";
 import axios from "axios";
 type AuthContext = {
     authenticated: boolean
-    setAuthenticated: (auth: boolean) => void
+    setAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
 }
 export const authContext = createContext<AuthContext>({
     authenticated: false,

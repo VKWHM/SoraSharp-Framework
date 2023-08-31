@@ -25,7 +25,6 @@ export default function PluginRow({plugin}: Props) {
     const changePluginStatus = async (event: React.MouseEvent<HTMLButtonElement>) => {
         const target = event.target as HTMLButtonElement;
         setLoading(true);
-        await Authentication.getCsrf();
         await axios.put(`${window.location.protocol}//${window.location.hostname}:8000/api/plugins/${plugin.id}`, {is_enable: !status})
             .then(resposne => setStatus(resposne.data.is_enable))
             .catch(error => console.log(error.message))

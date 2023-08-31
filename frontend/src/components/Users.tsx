@@ -16,18 +16,15 @@ import {
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
 import {authContext, Authentication} from "../authentication";
-import axios, {AxiosResponse} from "axios";
+import axios, {AxiosResponse, isAxiosError} from "axios";
+import {useUsers} from "./Hooks";
 
-type Props = {
-    state: {
-        users: IUser[],
-        setUsers: React.Dispatch<React.SetStateAction<IUser[] | undefined>>,
-    }
-}
+export default function Users() {
+    const [users, setUsers] = useUsers();
 
-export default function Users({state: {users, setUsers}}: Props) {
     const {darkMode} = useContext(darkModeContext);
     const self = useContext(selfContext);
+
     const [user, setUser] = useState<IUser & { password2?: string }>({
         id: 0, is_active: false, is_superuser: false, last_login: "", name: "", nick_name: "", password: "", username: ""
     })
@@ -36,11 +33,7 @@ export default function Users({state: {users, setUsers}}: Props) {
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     return (
         <Card
-            className={`w-full row-span-4 shadow-[rgb(55,55,55)_0px_2px_8px_0px]`}>
-            <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
-                            usersState={{users, setUsers}}/>
-            <ConfirmDialog user={user} usersState={{users, setUsers}}
-                           state={{open: confirmOpen, setOpen: setConfirmOpen}}/>
+            className={`w-full row-span-4 ${!users && "opacity-60 cursor-progress"}`}>
             <CardHeader floated={false} shadow={false} className={`rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
@@ -71,117 +64,123 @@ export default function Users({state: {users, setUsers}}: Props) {
                     </div>
                 </div>
             </CardHeader>
-            <CardBody className={`overflow-scroll px-0`}>
-                <table className="w-full min-w-max table-auto text-center">
-                    <thead>
-                    <tr>
-                        {["Username", "Status", "Last Login", ""].map((head) => (
-                            <th
-                                key={head}
-                                className="border-y border-blue-gray-100 bg-blue-gray-50/50 p-3"
-                            >
-                                <Typography
-                                    variant="small"
-                                    color="blue-gray"
-                                    className="font-normal leading-none opacity-70"
+            <CardBody className={`overflow-scroll px-0 h-300`}>
+                {users && (
+                    <table className="w-full min-w-max table-auto text-center">
+                        <thead>
+                        <tr>
+                            {["Username", "Status", "Last Login", ""].map((head) => (
+                                <th
+                                    key={head}
+                                    className="border-y border-blue-gray-100 bg-blue-gray-50/50 p-3"
                                 >
-                                    {head}
-                                </Typography>
-                            </th>
-                        ))}
-                    </tr>
-                    </thead>
+                                    <Typography
+                                        variant="small"
+                                        color="blue-gray"
+                                        className="font-normal leading-none opacity-70"
+                                    >
+                                        {head}
+                                    </Typography>
+                                </th>
+                            ))}
+                        </tr>
+                        </thead>
 
-                    <tbody>
-                    {users.map(
-                        (u, index) => {
-                            const {id, name, username, is_active, is_superuser, last_login} = u;
-                            const date = typeof last_login === "string" ? new Date(last_login) : (last_login !== null) ? last_login as Date : new Date();
-                            const classes = "p-4 border-b border-blue-gray-50";
-                            return (
-                                <tr key={index} className={`even:bg-blue-gray-50/50`}>
-                                    <td className={classes}>
-                                        <div className="flex items-center gap-3 justify-center">
-                                            <div className="flex flex-col">
-                                                <Typography
-                                                    variant="small"
-                                                    color="blue-gray"
-                                                    className="font-normal"
-                                                >
-                                                    {name}
-                                                </Typography>
-                                                <Typography
-                                                    variant="small"
-                                                    color="blue-gray"
-                                                    className="font-normal opacity-70"
-                                                >
-                                                    {username}
-                                                </Typography>
+                        <tbody>
+                        {users.map(
+                            (u, index) => {
+                                const {id, name, username, is_active, is_superuser, last_login} = u;
+                                const date = typeof last_login === "string" ? new Date(last_login) : (last_login !== null) ? last_login as Date : new Date();
+                                const classes = "p-4 border-b border-blue-gray-50";
+                                return (
+                                    <tr key={index} className={`even:bg-blue-gray-50/50`}>
+                                        <td className={classes}>
+                                            <div className="flex items-center gap-3 justify-center">
+                                                <div className="flex flex-col">
+                                                    <Typography
+                                                        variant="small"
+                                                        color="blue-gray"
+                                                        className="font-normal"
+                                                    >
+                                                        {name}
+                                                    </Typography>
+                                                    <Typography
+                                                        variant="small"
+                                                        color="blue-gray"
+                                                        className="font-normal opacity-70"
+                                                    >
+                                                        {username}
+                                                    </Typography>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td className={classes}>
-                                        <div className="w-max flex gap-3 mx-auto">
-                                            {is_superuser && (
+                                        </td>
+                                        <td className={classes}>
+                                            <div className="w-max flex gap-3 mx-auto">
+                                                {is_superuser && (
+                                                    <Chip
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        value={'Super'}
+                                                        color="orange"
+                                                    />
+                                                )}
                                                 <Chip
                                                     variant="ghost"
                                                     size="sm"
-                                                    value={'Super'}
-                                                    color="orange"
+                                                    value={is_active ? "active" : "inactive"}
+                                                    color={is_active ? "green" : "blue-gray"}
                                                 />
-                                            )}
-                                            <Chip
-                                                variant="ghost"
-                                                size="sm"
-                                                value={is_active ? "active" : "inactive"}
-                                                color={is_active ? "green" : "blue-gray"}
-                                            />
-                                        </div>
-                                    </td>
-                                    <td className={classes}>
-                                        <Typography
-                                            variant="small"
-                                            color="blue-gray"
-                                            className="font-normal"
-                                        >
-                                            {date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'})}
-                                        </Typography>
-                                    </td>
-                                    <td className={classes}>
-                                        <Tooltip content={`Edit ${u.username}`}>
-                                            <IconButton onClick={() => {
-                                                setKey(prev => prev + 1);
-                                                setUser({...u});
-                                                setFormOpen(true);
-                                            }}
-                                                        className={`shadow`}
-                                                        size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
-                                                <FontAwesomeIcon
-                                                    className={`text-gray-800 dark:text-gray-400`}
-                                                    icon={faPenToSquare}/>
-                                            </IconButton>
-                                        </Tooltip>
-                                        {id !== self?.id && (
-                                            <Tooltip content={`Delete ${u.username}`}>
+                                            </div>
+                                        </td>
+                                        <td className={classes}>
+                                            <Typography
+                                                variant="small"
+                                                color="blue-gray"
+                                                className="font-normal"
+                                            >
+                                                {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Login"}
+                                            </Typography>
+                                        </td>
+                                        <td className={classes}>
+                                            <Tooltip content={`Edit ${u.username}`}>
                                                 <IconButton onClick={() => {
-                                                    setUser(u);
-                                                    setConfirmOpen(true);
+                                                    setKey(prev => prev + 1);
+                                                    setUser({...u});
+                                                    setFormOpen(true);
                                                 }}
                                                             className={`shadow`}
                                                             size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
                                                     <FontAwesomeIcon
-                                                        className={`text-gray-800 font-semibold dark:text-gray-400`}
-                                                        icon={faTrashCan}/>
+                                                        className={`text-gray-800 dark:text-gray-400`}
+                                                        icon={faPenToSquare}/>
                                                 </IconButton>
                                             </Tooltip>
-                                        )}
-                                    </td>
-                                </tr>
-                            );
-                        },
-                    )}
-                    </tbody>
-                </table>
+                                            {id !== self?.id && (
+                                                <Tooltip content={`Delete ${u.username}`}>
+                                                    <IconButton onClick={() => {
+                                                        setUser(u);
+                                                        setConfirmOpen(true);
+                                                    }}
+                                                                className={`shadow`}
+                                                                size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
+                                                        <FontAwesomeIcon
+                                                            className={`text-gray-800 font-semibold dark:text-gray-400`}
+                                                            icon={faTrashCan}/>
+                                                    </IconButton>
+                                                </Tooltip>
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            },
+                        )}
+                        <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
+                                        usersState={{users, setUsers}}/>
+                        <ConfirmDialog user={user} usersState={{users, setUsers}}
+                                       state={{open: confirmOpen, setOpen: setConfirmOpen}}/>
+                        </tbody>
+                    </table>
+                )}
             </CardBody>
         </Card>
     );
@@ -203,6 +202,7 @@ type DialogProps = {
 }
 
 export function DialogWithForm({userState: {user, setUser}, state, usersState: {users, setUsers}}: DialogProps) {
+    const {setAuthenticated} = useContext(authContext);
     const self = useContext(selfContext);
     const [submitStatus, setSubmitStatus] = useState({
         loading: false,
@@ -225,13 +225,13 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
             } else if (msg === undefined) {
                 counter--
             }
-            if (!counter) {
+            if (counter === 0) {
                 setSubmitStatus({...submitStatus, active: false});
-                setError({...error, username: ""})
                 return;
             }
         }
-        for (const key of ["username", "name"]) {
+        const keys = user.id !== 0 ? ["username", "name"] : ["username", "name", "password", "password2"];
+        for (const key of keys ) {
             // @ts-ignore
             if (!user[key]) {
                 setSubmitStatus({...submitStatus, active: false});
@@ -246,7 +246,6 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
     const submitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setSubmitStatus({active: false, loading: true})
-        await Authentication.getCsrf();
         user.nick_name = user.name;
         try {
             let response: AxiosResponse<IUser>;
@@ -265,11 +264,26 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
             } else if (response.status === 201) {
                 users.push(response.data);
                 setUsers([...users]);
+            } else if (response.status === 302) {
+                setAuthenticated(false);
             }
             setSubmitStatus({active: true, loading: false});
             setTimeout(handleOpen, 200);
         } catch (e) {
-            console.log(e);
+            console.log(e)
+            if (isAxiosError(e) && e.response) {
+                if (e.response.status === 400) {
+                    for (const key of Object.keys(e.response.data)) {
+                        // @ts-ignore
+                        error[key] = e.response.data[key][0];
+                        setError({...error});
+                        setSubmitStatus({active: false, loading: false});
+                        return;
+                    }
+                } else if (e.response.status === 403) {
+                    setAuthenticated(false);
+                }
+            }
         }
     }
     return (

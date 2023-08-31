@@ -1,7 +1,7 @@
 import React, {JSX, createContext, useContext} from 'react';
 import {Navigate} from "react-router";
 import axios from "axios";
-type AuthContext = {
+export type AuthContext = {
     authenticated: boolean
     setAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
 }

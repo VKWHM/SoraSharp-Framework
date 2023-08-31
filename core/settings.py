@@ -49,10 +49,10 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'SoraSharp.utils.middleware.ForceAuthenticationMiddleware',
-    'SoraSharp.utils.middleware.PasswordResetMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'SoraSharp.utils.middleware.ForceAuthenticationMiddleware',
+    'SoraSharp.utils.middleware.PasswordResetMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'

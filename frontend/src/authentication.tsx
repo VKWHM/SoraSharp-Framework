@@ -1,6 +1,7 @@
-import React, {JSX, createContext, useContext} from 'react';
+import React, {createContext, JSX, useContext} from 'react';
 import {Navigate} from "react-router";
 import axios from "axios";
+
 export type AuthContext = {
     authenticated: boolean
     setAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
@@ -26,15 +27,18 @@ export function RequireAuth({ children }: Props): JSX.Element{
 
 export class Authentication {
     constructor(private context: AuthContext ) {}
-    static getCsrf(): Promise<void> {
+    static getCsrf(): Promise<string> {
         return axios.get<{csrftoken: string}>(`${window.location.protocol}//${window.location.hostname}:8000/api/get_csrf_token`).then(response => {
-            axios.defaults.headers["X-CSRFToken"] = response.data.csrftoken;
+            return response.data.csrftoken;
         }).catch(error => {
-                console.log(error);
+            return ""
             });
     }
     async login(username: string, password: string, csrf: boolean = false): Promise<boolean | undefined> {
-        if (csrf) await Authentication.getCsrf();
+        if (csrf) {
+            axios.defaults.headers["X-CSRFToken"] = await Authentication.getCsrf();
+
+        }
         const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password}, {
             withCredentials: true,
         })

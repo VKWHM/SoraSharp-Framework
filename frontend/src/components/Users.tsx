@@ -17,7 +17,7 @@ import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
 import {authContext, Authentication} from "../authentication";
 import axios, {AxiosResponse, isAxiosError} from "axios";
-import {useUsers} from "./Hooks";
+import {useRequest, useUsers} from "./Hooks";
 
 export default function Users() {
     const [users, setUsers] = useUsers();
@@ -64,7 +64,7 @@ export default function Users() {
                     </div>
                 </div>
             </CardHeader>
-            <CardBody className={`overflow-scroll px-0 h-300`}>
+            <CardBody className={`overflow-scroll px-0 max-h-[300px]`}>
                 {users && (
                     <table className="w-full min-w-max table-auto text-center">
                         <thead>
@@ -202,6 +202,7 @@ type DialogProps = {
 }
 
 export function DialogWithForm({userState: {user, setUser}, state, usersState: {users, setUsers}}: DialogProps) {
+    const request = useRequest();
     const {setAuthenticated} = useContext(authContext);
     const self = useContext(selfContext);
     const [submitStatus, setSubmitStatus] = useState({
@@ -210,25 +211,16 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
     })
     type Error = { password: string | undefined; password2: string | undefined; nick_name: string | undefined; username: string | undefined }
     const [error, setError] = useState<Error>({
-        username: undefined,
-        password: undefined,
-        password2: undefined,
-        nick_name: undefined,
+        username: "",
+        password: "",
+        password2: "",
+        nick_name: "",
     });
+    const [first, setFirst] = useState(true);
     useEffect(() => {
-        const values = Object.values(error);
-        let counter = values.length;
-        for (const msg of values) {
-            if (msg) {
-                setSubmitStatus({...submitStatus, active: false});
-                return;
-            } else if (msg === undefined) {
-                counter--
-            }
-            if (counter === 0) {
-                setSubmitStatus({...submitStatus, active: false});
-                return;
-            }
+        if (first) {
+            setFirst(false);
+            return;
         }
         const keys = user.id !== 0 ? ["username", "name"] : ["username", "name", "password", "password2"];
         for (const key of keys ) {
@@ -250,9 +242,9 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
         try {
             let response: AxiosResponse<IUser>;
             if (user.id === 0) { // new user
-                response = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/users`, user);
+                response = await request.post(`/api/users`, user);
             } else {
-                response = await axios.put(`${window.location.protocol}//${window.location.hostname}:8000/api/users/${user.id}`, user);
+                response = await request.put(`/api/users/${user.id}`, user);
             }
             if (response.status === 200) {
                 setUsers([...users.map(u => {
@@ -264,13 +256,10 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
             } else if (response.status === 201) {
                 users.push(response.data);
                 setUsers([...users]);
-            } else if (response.status === 302) {
-                setAuthenticated(false);
             }
             setSubmitStatus({active: true, loading: false});
             setTimeout(handleOpen, 200);
         } catch (e) {
-            console.log(e)
             if (isAxiosError(e) && e.response) {
                 if (e.response.status === 400) {
                     for (const key of Object.keys(e.response.data)) {
@@ -280,8 +269,6 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                         setSubmitStatus({active: false, loading: false});
                         return;
                     }
-                } else if (e.response.status === 403) {
-                    setAuthenticated(false);
                 }
             }
         }
@@ -463,7 +450,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                     >
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
-                                                disabled={(user !== undefined && self?.id === user.id)}
+                                                disabled={(self?.id === user.id)}
                                                 defaultChecked={user?.is_active}
                                                 crossOrigin={`form`}
                                                 id="vertical-list-react"
@@ -494,7 +481,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
                                                 defaultChecked={true}
-                                                disabled={(user !== undefined && self?.id === user.id)}
+                                                disabled={(self?.id === user.id)}
                                                 crossOrigin={`form`}
                                                 id="vertical-list-svelte"
                                                 ripple={false}

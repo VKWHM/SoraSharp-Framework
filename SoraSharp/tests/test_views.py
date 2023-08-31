@@ -33,7 +33,7 @@ class AuthViewTests(TestCase):
 
     def test_self_user_get_update_view_get_unauthenticated(self):
         response = self.client.get(reverse('main:self-user'))
-        self.assertEqual(response.status_code, status.HTTP_302_FOUND)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_get_csrf_token(self):
         response = self.client.get(reverse('main:csrf_token'))

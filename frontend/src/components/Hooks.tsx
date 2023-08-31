@@ -30,7 +30,7 @@ export function usePlugins(): [IPlugin[] | undefined, React.Dispatch<React.SetSt
         request.get<IPlugin[]>(`/api/plugins`,)
             .then(response => {
                 setPlugins(response.data)
-            })
+            }).catch(error => console.log(error.message))
     }, []);
     return [plugins, setPlugins];
 }
@@ -43,7 +43,7 @@ export function useSelfUser(): [ISUser | undefined, React.Dispatch<React.SetStat
             .then(response => {
                 response.data.last_login = new Date(response.data.last_login);
                 setSelf(response.data);
-            })
+            }).catch(error => console.log(error.message));
     }, []);
     return [self, setSelf];
 }
@@ -58,7 +58,7 @@ export function useUsers(): [IUser[] | undefined, React.Dispatch<React.SetStateA
                     user.last_login = new Date(user.last_login);
                 }
                 setUsers(response.data);
-            })
+            }).catch(error => console.log(error.message))
     }, []);
     return [users, setUsers];
 }

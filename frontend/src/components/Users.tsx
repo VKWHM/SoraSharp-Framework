@@ -24,168 +24,176 @@ export default function Users() {
     const self = useContext(selfContext);
 
     const [user, setUser] = useState<IUser & { password2?: string }>({
-        id: 0, is_active: false, is_superuser: false, last_login: "", name: "", nick_name: "", password: "", username: ""
+        id: 0,
+        is_active: false,
+        is_superuser: false,
+        last_login: "",
+        name: "",
+        nick_name: "",
+        password: "",
+        username: ""
     })
     const [key, setKey] = useState(0);
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     return (
         <Card
-            className={`w-full row-span-4 ${!users && "opacity-60 cursor-progress"}`}>
+            className={`w-full row-span-4 dark:bg-d-secondary ${!users && "opacity-60 cursor-progress"} dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
             {users && (
                 <>
                     <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
-                                    usersState={{users, setUsers}}/>
+                                    usersState={{users, setUsers}} />
                     <ConfirmDialog user={user} usersState={{users, setUsers}}
-                                   state={{open: confirmOpen, setOpen: setConfirmOpen}}/>
+                                   state={{open: confirmOpen, setOpen: setConfirmOpen}} />
                 </>
             )}
-            <CardHeader floated={false} shadow={false} className={`rounded-none overflow-visible`}>
-                <div className={`mb-3 flex items-center justify-between gap-8`}>
-                    <div>
-                        <Typography variant="h5" color={`blue-gray`}>
+            <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`} >
+                <div className={`mb-3 flex items-center justify-between gap-8`} >
+                    <div >
+                        <Typography variant="h5" {...!darkMode && {color: "blue-gray"}}
+                                    className={`dark:text-d-quinary`} >
                             Users list
-                        </Typography>
-                        <Typography variant="small" color="gray" className="mt-1 font-normal">
+                        </Typography >
+                        <Typography variant="small" {...!darkMode && {color: "gray"}}
+                                    className="mt-1 font-normal dark:text-gray-400" >
                             See information about all members
-                        </Typography>
-                    </div>
-                    <div>
-                        <Button onClick={() => {
-                            setKey(prev => ++prev)
-                            setUser({
-                                id: 0,
-                                username: "",
-                                name: "",
-                                is_active: true,
-                                is_superuser: false,
-                                last_login: "",
-                            });
-                            setFormOpen(true);
-                        }}
-                                className="flex items-center gap-3" size="sm">
-                            <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus}/> <span
-                            className={`text-xs`}>Add member</span>
-                        </Button>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardBody className={`overflow-scroll px-0 max-h-[300px]`}>
-                    <table className="w-full min-w-max table-auto text-center">
-                        <thead>
-                        <tr>
-                            {["Username", "Status", "Last Login", ""].map((head) => (
-                                <th
-                                    key={head}
-                                    className="border-y border-blue-gray-100 bg-blue-gray-50/50 p-3"
+                        </Typography >
+                    </div >
+                    <div >
+                        <Button
+                            onClick={() => {
+                                setKey(prev => ++prev)
+                                setUser({
+                                    id: 0,
+                                    username: "",
+                                    name: "",
+                                    is_active: true,
+                                    is_superuser: false,
+                                    last_login: "",
+                                });
+                                setFormOpen(true);
+                            }}
+                            className="flex items-center gap-3 dark:bg-d-quaternary" size="sm" >
+                            <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus} /> <span
+                            className={`text-xs`} >Add member</span >
+                        </Button >
+                    </div >
+                </div >
+            </CardHeader >
+            <CardBody className={`overflow-scroll px-0 max-h-[300px]`} >
+                <table className="w-full min-w-max table-auto text-center" >
+                    <thead >
+                    <tr >
+                        {["Username", "Status", "Last Login", ""].map((head) => (
+                            <th
+                                key={head}
+                                className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
+                            >
+                                <Typography
+                                    variant="small"
+                                    {...!darkMode && {color: "blue-gray"}}
+                                    className="font-normal leading-none opacity-70 dark:text-white"
                                 >
-                                    <Typography
-                                        variant="small"
-                                        color="blue-gray"
-                                        className="font-normal leading-none opacity-70"
-                                    >
                                         {head}
-                                    </Typography>
-                                </th>
-                            ))}
-                        </tr>
-                        </thead>
+                                </Typography >
+                            </th >
+                        ))}
+                    </tr >
+                    </thead >
 
-                        <tbody>
-                        {useMemo(() => {
-                            if (!users) return;
-                            return users.map(
-                                (u, index) => {
-                                    const {id, name, username, is_active, is_superuser, last_login} = u;
-                                    const date = typeof last_login === "string" ? new Date(last_login) : (last_login !== null) ? last_login as Date : new Date();
-                                    const classes = "p-4 border-b border-blue-gray-50";
-                                    return (
-                                        <tr key={index} className={`even:bg-blue-gray-50/50`}>
-                                            <td className={classes}>
-                                                <div className="flex items-center gap-3 justify-center">
-                                                    <div className="flex flex-col">
-                                                        <Typography
-                                                            variant="small"
-                                                            color="blue-gray"
-                                                            className="font-normal"
-                                                        >
-                                                            {name}
-                                                        </Typography>
-                                                        <Typography
-                                                            variant="small"
-                                                            color="blue-gray"
-                                                            className="font-normal opacity-70"
-                                                        >
-                                                            {username}
-                                                        </Typography>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className={classes}>
-                                                <div className="w-max flex gap-3 mx-auto">
-                                                    {is_superuser && (
-                                                        <Chip
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            value={'Super'}
-                                                            color="orange"
-                                                        />
-                                                    )}
+                    <tbody >
+                    {useMemo(() => {
+                        if (!users) return;
+                        return users.map(
+                            (u, index) => {
+                                const {id, name, username, is_active, is_superuser, last_login} = u;
+                                const date = typeof last_login === "string" ? new Date(last_login) : (last_login !== null) ? last_login as Date : new Date();
+                                const classes = "p-4";
+                                return (
+                                    <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`} >
+                                        <td className={classes} >
+                                            <div className="flex items-center gap-3 justify-center" >
+                                                <div className="flex flex-col" >
+                                                    <Typography
+                                                        variant="small"
+                                                        {...!darkMode && {color: "blue-gray"}}
+                                                        className="font-normal dark:text-white" >
+                                                        {name}
+                                                    </Typography >
+                                                    <Typography
+                                                        variant="small"
+                                                        {...darkMode && {color: "blue-gray"}}
+                                                        className="font-normal opacity-70 text-white"
+                                                    >
+                                                        {username}
+                                                    </Typography >
+                                                </div >
+                                            </div >
+                                        </td >
+                                        <td className={classes} >
+                                            <div className="w-max flex gap-3 mx-auto" >
+                                                {is_superuser && (
                                                     <Chip
-                                                        variant="ghost"
+                                                        {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
                                                         size="sm"
-                                                        value={is_active ? "active" : "inactive"}
-                                                        color={is_active ? "green" : "blue-gray"}
+                                                        value={'Super'}
+                                                        color="orange"
                                                     />
-                                                </div>
-                                            </td>
-                                            <td className={classes}>
-                                                <Typography
-                                                    variant="small"
-                                                    color="blue-gray"
-                                                    className="font-normal"
-                                                >
-                                                    {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Login"}
-                                                </Typography>
-                                            </td>
-                                            <td className={classes}>
-                                                <Tooltip content={`Edit ${u.username}`}>
-                                                    <IconButton onClick={() => {
-                                                        setKey(prev => prev + 1);
-                                                        setUser({...u});
-                                                        setFormOpen(true);
-                                                    }}
-                                                                className={`shadow`}
-                                                                size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
-                                                        <FontAwesomeIcon
-                                                            className={`text-gray-800 dark:text-gray-400`}
-                                                            icon={faPenToSquare}/>
-                                                    </IconButton>
-                                                </Tooltip>
-                                                {id !== self?.id && (
-                                                    <Tooltip content={`Delete ${u.username}`}>
-                                                        <IconButton onClick={() => {
-                                                            setUser(u);
-                                                            setConfirmOpen(true);
-                                                        }}
-                                                                    className={`shadow`}
-                                                                    size={"sm"} {...darkMode ? {variant: "gradient"} : {variant: "text"}}>
-                                                            <FontAwesomeIcon
-                                                                className={`text-gray-800 font-semibold dark:text-gray-400`}
-                                                                icon={faTrashCan}/>
-                                                        </IconButton>
-                                                    </Tooltip>
                                                 )}
-                                            </td>
-                                        </tr>
-                                    );
-                                },
-                            )
-                        },[users])}
-                        </tbody>
-                    </table>
-            </CardBody>
-        </Card>
+                                                <Chip
+                                                    {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
+                                                    size="sm"
+                                                    value={is_active ? "active" : "inactive"}
+                                                    color={is_active ? "green" : "blue-gray"}
+                                                />
+                                            </div >
+                                        </td >
+                                        <td className={classes} >
+                                            <Typography
+                                                variant="small"
+                                                {...!darkMode && {color: "blue-gray"}}
+                                                className="font-normal dark:text-white" >
+                                                {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Login"}
+                                            </Typography >
+                                        </td >
+                                        <td className={`${classes} flex gap-2 justify-end`} >
+                                            <Tooltip content={`Edit ${u.username}`} >
+                                                <IconButton onClick={() => {
+                                                    setKey(prev => prev + 1);
+                                                    setUser({...u});
+                                                    setFormOpen(true);
+                                                }}
+                                                            className={`shadow dark:bg-d-quaternary`}
+                                                            size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                    <FontAwesomeIcon
+                                                        className={`text-gray-800 dark:text-gray-400`}
+                                                        icon={faPenToSquare} />
+                                                </IconButton >
+                                            </Tooltip >
+                                            {id !== self?.id && (
+                                                <Tooltip content={`Delete ${u.username}`} >
+                                                    <IconButton onClick={() => {
+                                                        setUser(u);
+                                                        setConfirmOpen(true);
+                                                    }}
+                                                                className={`shadow dark:bg-d-quaternary`}
+                                                                size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                        <FontAwesomeIcon
+                                                            className={`text-gray-800 font-semibold dark:text-gray-400`}
+                                                            icon={faTrashCan} />
+                                                    </IconButton >
+                                                </Tooltip >
+                                            )}
+                                        </td >
+                                    </tr >
+                                );
+                            },
+                        )
+                    }, [users, darkMode])}
+                    </tbody >
+                </table >
+            </CardBody >
+        </Card >
     );
 }
 
@@ -205,13 +213,19 @@ type DialogProps = {
 }
 
 export function DialogWithForm({userState: {user, setUser}, state, usersState: {users, setUsers}}: DialogProps) {
+    const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const self = useContext(selfContext);
     const [submitStatus, setSubmitStatus] = useState({
         loading: false,
         active: false,
     })
-    type Error = { password: string | undefined; password2: string | undefined; nick_name: string | undefined; username: string | undefined }
+    type Error = {
+        password: string | undefined;
+        password2: string | undefined;
+        nick_name: string | undefined;
+        username: string | undefined
+    }
     const [error, setError] = useState<Error>({
         username: "",
         password: "",
@@ -225,7 +239,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
             return;
         }
         const keys = user.id !== 0 ? ["username", "name"] : ["username", "name", "password", "password2"];
-        for (const key of keys ) {
+        for (const key of keys) {
             // @ts-ignore
             if (!user[key]) {
                 setSubmitStatus({...submitStatus, active: false});
@@ -283,21 +297,22 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                 handler={handleOpen}
                 className="bg-transparent shadow-none"
             >
-                <Card className="mx-auto w-full">
+                <Card className="mx-auto w-full" >
                     <CardHeader
                         variant="gradient"
                         color="blue"
-                        className="mb-4 grid h-28 place-items-center"
+                        className="mb-4 grid h-20 place-items-center "
                     >
-                        <Typography variant="h3" color="white">
+                        <Typography variant="h3" color="white" >
                             {user.id !== 0 ? `Edit User` : `Create User`}
-                        </Typography>
-                    </CardHeader>
-                    <form action="" onSubmit={submitHandler}>
-                        <CardBody className="flex gap-4">
-                            <div className="flex-1 flex flex-col gap-4">
-                                <div>
+                        </Typography >
+                    </CardHeader >
+                    <form action="" onSubmit={submitHandler} >
+                        <CardBody className="flex gap-4" >
+                            <div className="flex-1 flex flex-col gap-4" >
+                                <div >
                                     <Input crossOrigin={"form"}
+                                           color={`${darkMode ? "white" : "black"}`}
                                            label="Username"
                                            size="lg"
                                            name="username"
@@ -326,11 +341,12 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.username}
-                                        </Typography>
+                                        </Typography >
                                     )}
-                                </div>
-                                <div>
+                                </div >
+                                <div >
                                     <Input crossOrigin={"form"}
+                                           color={`${darkMode ? "white" : "black"}`}
                                            label="Nickname"
                                            size="lg"
                                            autoComplete="off"
@@ -358,12 +374,13 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.nick_name}
-                                        </Typography>
+                                        </Typography >
                                     )}
-                                </div>
-                                <div>
+                                </div >
+                                <div >
 
                                     <Input crossOrigin={"form"} label="Password" size="lg" type={`password`}
+                                           color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
                                                setUser({...user, password: event.target.value})
@@ -391,12 +408,13 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.password}
-                                        </Typography>
+                                        </Typography >
                                     )}
-                                </div>
-                                <div>
+                                </div >
+                                <div >
 
                                     <Input crossOrigin={"form"} label="Repeat Password" size="lg" type={`password`}
+                                           color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
                                                setUser({...user, password2: event.target.value})
@@ -414,9 +432,9 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                            }
                                            }
                                     />
-                                </div>
-                            </div>
-                            <List className={'flex-1'}>
+                                </div >
+                            </div >
+                            <List className={'flex-1'} >
                                 {/*    <ListItem className="p-0">*/}
                                 {/*        <label*/}
                                 {/*            htmlFor="vertical-list-vue"*/}
@@ -445,12 +463,12 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                 {/*            </div>*/}
                                 {/*        </label>*/}
                                 {/*    </ListItem>*/}
-                                <ListItem className="p-0">
+                                <ListItem className="p-0" >
                                     <label
                                         htmlFor="vertical-list-react"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix className="mr-3" >
                                             <Checkbox
                                                 disabled={(self?.id === user.id)}
                                                 defaultChecked={user?.is_active}
@@ -465,22 +483,23 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                                     setUser({...user, is_active: Boolean(event.target.checked)})
                                                 }}
                                             />
-                                        </ListItemPrefix>
-                                        <div>
-                                            <Typography color="blue-gray" className="font-medium">
+                                        </ListItemPrefix >
+                                        <div >
+                                            <Typography color="blue-gray" className="font-medium" >
                                                 User Active
-                                            </Typography>
-                                            <Typography variant="small" color="gray" className="font-normal opacity-70">
-                                                Enable this user&apos;s activity status. </Typography>
-                                        </div>
-                                    </label>
-                                </ListItem>
-                                <ListItem className="p-0">
+                                            </Typography >
+                                            <Typography variant="small" color="gray"
+                                                        className="font-normal opacity-70" >
+                                                Enable this user&apos;s activity status. </Typography >
+                                        </div >
+                                    </label >
+                                </ListItem >
+                                <ListItem className="p-0" >
                                     <label
                                         htmlFor="vertical-list-svelte"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix className="mr-3" >
                                             <Checkbox
                                                 defaultChecked={true}
                                                 disabled={(self?.id === user.id)}
@@ -492,37 +511,39 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                                     className: "p-0",
                                                 }}
                                             />
-                                        </ListItemPrefix>
-                                        <div>
-                                            <Typography color="blue-gray" className="font-medium">
+                                        </ListItemPrefix >
+                                        <div >
+                                            <Typography color="blue-gray" className="font-medium" >
                                                 Password Reset Required
-                                            </Typography>
-                                            <Typography variant="small" color="gray" className="font-normal opacity-70">
+                                            </Typography >
+                                            <Typography variant="small" color="gray"
+                                                        className="font-normal opacity-70" >
                                                 Require password reset upon first login.
-                                            </Typography>
-                                        </div>
-                                    </label>
-                                </ListItem>
-                            </List>
-                        </CardBody>
-                        <CardFooter className="pt-0">
-                            <Button type="submit" variant="gradient" fullWidth  className={`flex justify-center items-center gap-3`}
-                                    disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
+                                            </Typography >
+                                        </div >
+                                    </label >
+                                </ListItem >
+                            </List >
+                        </CardBody >
+                        <CardFooter className="pt-0" >
+                            <Button type="submit" variant="gradient" fullWidth
+                                    className={`flex justify-center items-center gap-3`}
+                                    disabled={!submitStatus.active} > {!submitStatus.loading ? "Submit" : (
                                 <>
                                     Loading <svg className="animate-spin  h-4 w-4 text-white"
-                                                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" >
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                            strokeWidth="4"></circle>
+                                            strokeWidth="4" ></circle >
                                     <path className="opacity-75" fill="currentColor"
-                                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
+                                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" ></path >
+                                </svg >
                                 </>
                             )}
-                            </Button>
-                        </CardFooter>
-                    </form>
-                </Card>
-            </Dialog>
+                            </Button >
+                        </CardFooter >
+                    </form >
+                </Card >
+            </Dialog >
         </>
     );
 }
@@ -559,25 +580,25 @@ function ConfirmDialog({user, usersState: {users, setUsers}, state: {open, setOp
             open={open}
             handler={handleOpen}
         >
-            <Card className="mx-auto w-full">
+            <Card className="mx-auto w-full" >
                 <CardHeader
                     variant="gradient"
                     color="red"
                     className="mb-4 grid h-24 place-items-center"
                 >
-                    <Typography variant="h4" color="white">
+                    <Typography variant="h4" color="white" >
                         User Deletion Confirm
-                    </Typography>
-                </CardHeader>
-                <DialogBody divider className={'text-center'}>
+                    </Typography >
+                </CardHeader >
+                <DialogBody divider className={'text-center'} >
                     Are you sure you want to delete user {user?.username}
-                </DialogBody>
-                <CardFooter className="pt-0">
-                    <Button variant="gradient" onClick={handleClick} fullWidth>
+                </DialogBody >
+                <CardFooter className="pt-0" >
+                    <Button variant="gradient" onClick={handleClick} fullWidth >
                         Delete
-                    </Button>
-                </CardFooter>
-            </Card>
-        </Dialog>
+                    </Button >
+                </CardFooter >
+            </Card >
+        </Dialog >
     );
 }

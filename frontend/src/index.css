@@ -23,9 +23,9 @@ code {
     background-size: cover;
   }
   .my-bg-darker {
-    background-image: url("/static/images/bg-dark.jpg");
-    background-repeat: repeat;
-    background-size: cover;
+    /*background-repeat: repeat;*/
+    /*background-size: cover;*/
+    background: linear-gradient(25deg, #364c54 25%, #323c48 50%, #11191c 95%);
   }
   .my-shadow {
     box-shadow: rgb(55, 55, 55) 0px 2px 8px 0px;

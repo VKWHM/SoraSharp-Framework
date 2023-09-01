@@ -29,7 +29,7 @@ export function usePlugins(): [IPlugin[] | undefined, React.Dispatch<React.SetSt
     useEffect(() => {
         request.get<IPlugin[]>(`/api/plugins`,)
             .then(response => {
-                setPlugins(response.data)
+                setPlugins(response.data);
             }).catch(error => console.log(error.message))
     }, []);
     return [plugins, setPlugins];

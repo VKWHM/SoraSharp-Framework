@@ -1,5 +1,6 @@
 /** @type {(tailwindConfig: object) => object} */
 const withMT = require("@material-tailwind/react/utils/withMT")
+// @ts-ignore
 export default withMT({
   darkMode: "class",
   content: [
@@ -30,11 +31,11 @@ export default withMT({
         'secondary': '#fde68a',
         'tertiary': '#f7f7f7',
         'quinary': '#18bbc9',
-        'd-primary': '#1fba7b',
-        'd-secondary': '#212226',
+        'd-primary': '#112D4E',
+        'd-secondary': '#1B262C',
         'd-tertiary': '#BDBEBF',
-        'd-quaternary': '#4A4F59',
-        'd-quinary': '#0af795',
+        'd-quaternary': '#3F4E4F',
+        'd-quinary': '#BBE1FA',
       }
     },
   },

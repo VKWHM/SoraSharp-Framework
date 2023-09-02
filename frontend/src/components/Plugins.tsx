@@ -36,7 +36,7 @@ export default function Plugins() {
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     return (
         <Card
-            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins && "opacity-60 cursor-progress"} dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
+            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
             {/*{plugins && (*/}
             {/*    <>*/}
             {/*        <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}*/}
@@ -71,14 +71,14 @@ export default function Plugins() {
                             // setFormOpen(true);
                             return;
                         }}
-                                className="flex items-center gap-3 dark:bg-d-quaternary" size="sm" >
+                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
                             <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus} /> <span
                             className={`text-xs`} >Add plugin</span >
                         </Button >
                     </div >
                 </div >
             </CardHeader >
-            <CardBody className={`overflow-scroll px-0 max-h-[300px]`} >
+            <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`} >
                 <table className="w-full min-w-max table-auto text-center" >
                     <thead >
                     <tr >
@@ -202,7 +202,7 @@ className="font-normal dark:text-white"                        >
             <td className={`${classes} flex gap-2 justify-end`} >
                 <Tooltip content={`${status ? "Disable" : "Enable"} ${information.name}`} >
                     <IconButton onClick={changePluginStatus}
-                                className={`shadow dark:bg-d-quaternary`}
+                                className={`shadow dark:bg-d-quaternary/70`}
                                 size={"sm"} {...!darkMode && {variant: "text"}}>
                         {loading ? (
                             <svg className="animate-spin w-[14px] text-gray-800 dark:text-gray-400"
@@ -226,7 +226,7 @@ className="font-normal dark:text-white"                        >
                         // setConfirmOpen(true);
                         return;
                     }}
-                                className={`shadow dark:bg-d-quaternary`}
+                                className={`shadow dark:bg-d-quaternary/70`}
                                 size={"sm"} {...!darkMode && {variant: "text"}}>
                         <FontAwesomeIcon
                             className={`text-gray-800 font-semibold dark:text-gray-400`}

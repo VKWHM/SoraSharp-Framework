@@ -103,7 +103,7 @@ export default function Login() {
                         <Container className={`w-full`}>
                             <div className={"mb-2"}>
                                 <div className={"flex justify-between"}>
-                                    <h3 className="text-2xl font-semibold">Login to your account</h3>
+                                    <h3 className="text-2xl font-semibold text-blue-gray-900">Login to your account</h3>
                                     <DarkModeToggle />
                                 </div>
                                 <p className="mt-1 text-gray-500">UAV Control Interface</p>

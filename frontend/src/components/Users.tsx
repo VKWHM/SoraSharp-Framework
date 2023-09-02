@@ -38,7 +38,7 @@ export default function Users() {
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     return (
         <Card
-            className={`w-full row-span-4 dark:bg-d-secondary ${!users && "opacity-60 cursor-progress"} dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
+            className={`w-full row-span-4 dark:bg-d-secondary ${!users && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
             {users && (
                 <>
                     <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
@@ -73,14 +73,14 @@ export default function Users() {
                                 });
                                 setFormOpen(true);
                             }}
-                            className="flex items-center gap-3 dark:bg-d-quaternary" size="sm" >
+                            className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
                             <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus} /> <span
                             className={`text-xs`} >Add member</span >
                         </Button >
                     </div >
                 </div >
             </CardHeader >
-            <CardBody className={`overflow-scroll px-0 max-h-[300px]`} >
+            <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`} >
                 <table className="w-full min-w-max table-auto text-center" >
                     <thead >
                     <tr >
@@ -163,7 +163,7 @@ export default function Users() {
                                                     setUser({...u});
                                                     setFormOpen(true);
                                                 }}
-                                                            className={`shadow dark:bg-d-quaternary`}
+                                                            className={`shadow dark:bg-d-quaternary/70`}
                                                             size={"sm"} {...!darkMode && {variant: "text"}}>
                                                     <FontAwesomeIcon
                                                         className={`text-gray-800 dark:text-gray-400`}
@@ -176,7 +176,7 @@ export default function Users() {
                                                         setUser(u);
                                                         setConfirmOpen(true);
                                                     }}
-                                                                className={`shadow dark:bg-d-quaternary`}
+                                                                className={`shadow dark:bg-d-quaternary/70`}
                                                                 size={"sm"} {...!darkMode && {variant: "text"}}>
                                                         <FontAwesomeIcon
                                                             className={`text-gray-800 font-semibold dark:text-gray-400`}
@@ -238,10 +238,12 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
             setFirst(false);
             return;
         }
-        const keys = user.id !== 0 ? ["username", "name"] : ["username", "name", "password", "password2"];
-        for (const key of keys) {
-            // @ts-ignore
-            if (!user[key]) {
+        if ((!user.username || !user.name) || ((user.id === 0 || user.password) && !user.password2)) {
+            setSubmitStatus({...submitStatus, active: false});
+            return;
+        }
+        for (const msg of Object.values(error)) {
+            if (msg) {
                 setSubmitStatus({...submitStatus, active: false});
                 return;
             }
@@ -297,10 +299,10 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                 handler={handleOpen}
                 className="bg-transparent shadow-none"
             >
-                <Card className="mx-auto w-full" >
+                <Card className="mx-auto w-full dark:bg-d-secondary" >
                     <CardHeader
                         variant="gradient"
-                        color="blue"
+                        color={`${!darkMode ? "blue" : "blue-gray"}`}
                         className="mb-4 grid h-20 place-items-center "
                     >
                         <Typography variant="h3" color="white" >
@@ -463,7 +465,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                 {/*            </div>*/}
                                 {/*        </label>*/}
                                 {/*    </ListItem>*/}
-                                <ListItem className="p-0" >
+                                <ListItem className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-react"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
@@ -485,16 +487,16 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                             />
                                         </ListItemPrefix >
                                         <div >
-                                            <Typography color="blue-gray" className="font-medium" >
+                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`} className="font-medium" >
                                                 User Active
                                             </Typography >
-                                            <Typography variant="small" color="gray"
+                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70" >
                                                 Enable this user&apos;s activity status. </Typography >
                                         </div >
                                     </label >
                                 </ListItem >
-                                <ListItem className="p-0" >
+                                <ListItem className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white" >
                                     <label
                                         htmlFor="vertical-list-svelte"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
@@ -513,10 +515,10 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                                             />
                                         </ListItemPrefix >
                                         <div >
-                                            <Typography color="blue-gray" className="font-medium" >
+                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`} className="font-medium" >
                                                 Password Reset Required
                                             </Typography >
-                                            <Typography variant="small" color="gray"
+                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70" >
                                                 Require password reset upon first login.
                                             </Typography >
@@ -526,8 +528,8 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                             </List >
                         </CardBody >
                         <CardFooter className="pt-0" >
-                            <Button type="submit" variant="gradient" fullWidth
-                                    className={`flex justify-center items-center gap-3`}
+                            <Button type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                                    className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active} > {!submitStatus.loading ? "Submit" : (
                                 <>
                                     Loading <svg className="animate-spin  h-4 w-4 text-white"
@@ -564,6 +566,7 @@ type ConfirmProps = {
 }
 
 function ConfirmDialog({user, usersState: {users, setUsers}, state: {open, setOpen}}: ConfirmProps) {
+    const {darkMode} = useContext(darkModeContext);
     const handleOpen = () => setOpen(!open)
     const request = useRequest();
     const handleClick = async () => {
@@ -579,22 +582,23 @@ function ConfirmDialog({user, usersState: {users, setUsers}, state: {open, setOp
             size="sm"
             open={open}
             handler={handleOpen}
+            className="bg-transparent shadow-none"
         >
-            <Card className="mx-auto w-full" >
+            <Card className="mx-auto w-full dark:bg-d-secondary">
                 <CardHeader
                     variant="gradient"
-                    color="red"
-                    className="mb-4 grid h-24 place-items-center"
+                    {...!darkMode && {color: "red"}}
+                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
                 >
                     <Typography variant="h4" color="white" >
                         User Deletion Confirm
                     </Typography >
                 </CardHeader >
-                <DialogBody divider className={'text-center'} >
+                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'} >
                     Are you sure you want to delete user {user?.username}
                 </DialogBody >
-                <CardFooter className="pt-0" >
-                    <Button variant="gradient" onClick={handleClick} fullWidth >
+                <CardFooter className="pt-3" >
+                    <Button {...!darkMode && {variant: "gradient"}} className={`dark:bg-d-quaternary/70`} onClick={handleClick} fullWidth >
                         Delete
                     </Button >
                 </CardFooter >

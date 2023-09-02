@@ -18,14 +18,15 @@ code {
     @apply border-gray-400;
   }
   .my-bg-lighter {
-    background-image: url("/static/images/bg-light.jpg");
-    background-repeat: repeat;
-    background-size: cover;
+    background: linear-gradient(-25deg, #CCCCCCFF, #EDEDEDFF , #f1f1f1, #EDEDEDFF, #CCCCCCFF);
+    /*background-image: url("/static/images/bg-light.jpg");*/
+    /*background-repeat: repeat;*/
+    /*background-size: cover;*/
   }
   .my-bg-darker {
     /*background-repeat: repeat;*/
     /*background-size: cover;*/
-    background: linear-gradient(25deg, #364c54 25%, #323c48 50%, #11191c 95%);
+    background: linear-gradient(-25deg, #3f5962 , #323c48 , #1e2d33, #364c54 , #323c48 );
   }
   .my-shadow {
     box-shadow: rgb(55, 55, 55) 0px 2px 8px 0px;

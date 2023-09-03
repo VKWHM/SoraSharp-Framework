@@ -9,8 +9,7 @@ export default withMT({
   theme: {
     container: {
       padding: {
-        DEFAULT: "1rem",
-        sm: '1rem',
+        DEFAULT: "15px",
         lg: '2rem',
         xl: '3rem',
         '2xl': '6rem',

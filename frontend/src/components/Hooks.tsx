@@ -1,4 +1,4 @@
-import {IPlugin, ISUser, IUser} from "../types/Serializers";
+import {IPlugin, ISUser, IUser, IVehicle} from "../types/Serializers";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
 import {authContext, Authentication} from "../authentication";
@@ -41,7 +41,6 @@ export function useSelfUser(): [ISUser | undefined, React.Dispatch<React.SetStat
     useEffect(() => {
         request.get<ISUser>(`/api/users/self`)
             .then(response => {
-                response.data.last_login = new Date(response.data.last_login);
                 setSelf(response.data);
             }).catch(error => console.log(error.message));
     }, []);
@@ -54,11 +53,20 @@ export function useUsers(): [IUser[] | undefined, React.Dispatch<React.SetStateA
     useEffect(() => {
         request.get<IUser[]>(`/api/users`)
             .then(response => {
-                for (const user of response.data) {
-                    user.last_login = new Date(user.last_login);
-                }
                 setUsers(response.data);
             }).catch(error => console.log(error.message))
     }, []);
     return [users, setUsers];
+}
+
+export function useVehicles(): [IVehicle[] | undefined, React.Dispatch<React.SetStateAction<IVehicle[] | undefined>>] {
+    const request = useRequest();
+    const [vehicles, setVehicles] = useState<IVehicle[]>();
+    useEffect(() => {
+        request.get<IVehicle[]>(`/api/vehicles`)
+            .then(response => {
+                setVehicles(response.data);
+            }).catch(error => console.log(error.message))
+    }, []);
+    return [vehicles, setVehicles];
 }

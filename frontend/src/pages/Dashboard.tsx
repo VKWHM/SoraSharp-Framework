@@ -11,6 +11,7 @@ import {Button} from "@material-tailwind/react";
 import Users from "../components/Users";
 import Plugins from "../components/Plugins";
 import {useRequest, useSelfUser} from "../components/Hooks";
+import Vehicles from "../components/Vehicles";
 
 export const selfContext = createContext<ISUser | undefined>(undefined);
 export default function Dashboard() {
@@ -41,28 +42,14 @@ export default function Dashboard() {
                                 </li >
                             </ul >
                             <span
-                                className={`w-fit px-3 dark:bg-d-secondary bg-tertiary  shadow-[2px_2px_30px_#c9c9c9]  dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] pt-1 mr-2 rounded-b-lg italic text-gray-500 dark:text-gray-300`} >Last login: {self?.last_login && self.last_login.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'})}</span >
+                                className={`w-fit px-3 dark:bg-d-secondary bg-tertiary  shadow-[2px_2px_30px_#c9c9c9]  dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] pt-1 mr-2 rounded-b-lg italic text-gray-500 dark:text-gray-300`} >Last login: {self?.last_login && new Date(self.last_login).toLocaleString('en-US', {timeZone: 'Europe/Istanbul'})}</span >
                         </div >
                     </div >
                     <div
                         className={`container mx-auto mt-4 grid grid-cols-1 gap-5 pb-[50px]`} >
                         <Users />
                         <Plugins />
-                        {/*<Container className={`row-span-4 ${!users && "opacity-50 cursor-progress"}`} >*/}
-                        {/*    <h2 className={`text-2xl pl-7 text-left dark:text-d-quinary text-quinary`} >Plugins</h2 >*/}
-                        {/*    <hr className={`my-3`} />*/}
-                        {/*    <div className={`overflow-y-scroll max-h-[300px] sm:h-[calc(100%-50px)]`} >*/}
-                        {/*        {plugins && plugins.map((plugin) => (*/}
-                        {/*            <PluginRow key={plugin.id} plugin={plugin} />*/}
-                        {/*        ))}*/}
-                        {/*    </div >*/}
-                        {/*</Container >*/}
-                        {/*<Container className={`row-span-4 ${!users && "opacity-50 cursor-progress"}`} >*/}
-                        {/*    <h2 className={`text-2xl pl-7 text-left dark:text-d-quinary text-quinary`} >Vehicles</h2 >*/}
-                        {/*    <hr className={`my-3`} />*/}
-                        {/*    <div className={`overflow-y-scroll max-h-[300px] sm:max-h-[calc(100%-50px)]`} >*/}
-                        {/*    </div >*/}
-                        {/*</Container >*/}
+                        <Vehicles />
                     </div >
                 </div >
             </div >

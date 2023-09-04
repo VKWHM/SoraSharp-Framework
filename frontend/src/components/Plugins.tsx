@@ -102,7 +102,7 @@ const Row = memo(function ({plugin}: RowProps) {
     const more = () => {
         svgRef.current?.classList.toggle('rotate-90');
         divRef.current?.classList.toggle("left-0");
-        divRef.current?.classList.toggle("-left-[800px]");
+        divRef.current?.classList.toggle("-left-[1100px]");
     }
     const changePluginStatus = async () => {
         setLoading(true);
@@ -208,7 +208,7 @@ const Row = memo(function ({plugin}: RowProps) {
                 </Tooltip>
             </td>
             <div ref={divRef}
-                 className={'transition-[left] duration-700 dark:text-gray-100 absolute top-0 -left-[800px] w-[calc(100%-140px)] h-full odd:bg-gray-200/80 dark:odd:bg-blue-gray-900/80 flex flex-col py-3 px-2 overflow-scroll gap-1'}>
+                 className={'transition-[left] duration-700 dark:text-gray-100 absolute top-0 -left-[1100px] w-[calc(100%-140px)] h-full odd:bg-gray-200/80 dark:odd:bg-blue-gray-900/80 flex flex-col py-3 px-2 overflow-scroll gap-1'}>
                 <span className={`text-sm text-left`} id={information.author}>
                     <span className={`font-bold`}>Author: </span>{information.author}
                 </span>

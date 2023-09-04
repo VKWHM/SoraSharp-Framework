@@ -4,7 +4,7 @@ export interface ISUser {
     name: string,
     nick_name?:string,
     password?: string,
-    last_login: Date | string,
+    last_login: null | string,
 }
 
 export interface IUser extends ISUser {
@@ -32,3 +32,23 @@ export interface IPlugin {
     information: IPInfo,
     type: "drone_mission_controller" | "drone_plugin" | "ai_algorithm", // Members of PTypes
 }
+
+export interface IVehicleTypes {
+    id: number,
+    name: string,
+}
+export interface IVehicle {
+    id: number,
+    name: string,
+    type: number,
+    connection_endpoint: string,
+    connection_baudrate: number,
+    use_camera: boolean,
+    use_servo: number[],
+    camera_endpoint: string,
+    last_takeoff: null | string,
+}
+
+export const VTypes = {
+    1: "Drone",
+} as const;

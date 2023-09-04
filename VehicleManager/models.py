@@ -13,7 +13,7 @@ class VehicleTypes(models.Model):
 
 class VehicleModel(models.Model):
     name = models.CharField(max_length=255)
-    type = models.ForeignKey(VehicleTypes, on_delete=models.CASCADE)
+    type = models.ForeignKey(VehicleTypes, related_name="type", on_delete=models.CASCADE)
     connection_endpoint = models.CharField(max_length=255)
     connection_baudrate = models.IntegerField()
     use_camera = models.BooleanField(default=False)

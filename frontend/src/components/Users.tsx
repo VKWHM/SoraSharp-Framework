@@ -107,7 +107,7 @@ export default function Users() {
                         return users.map(
                             (u, index) => {
                                 const {id, name, username, is_active, is_superuser, last_login} = u;
-                                const date = typeof last_login === "string" ? new Date(last_login) : (last_login !== null) ? last_login as Date : new Date();
+                                const date = last_login === null ? false : new Date(last_login);
                                 const classes = "p-4";
                                 return (
                                     <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`}>

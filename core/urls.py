@@ -21,6 +21,7 @@ from frontend.views import react_view
 urlpatterns = [
     re_path(r'^api/', include('SoraSharp.urls'), name="main"),
     re_path(r'^api/plugins/?', include('PluginManager.urls'), name="plugins"),
+    re_path(r'^api/vehicles/?', include('VehicleManager.urls'), name="vehicles"),
 ]
 
 urlpatterns += [

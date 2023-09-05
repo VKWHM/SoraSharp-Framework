@@ -44,7 +44,8 @@ export interface IVehicle {
     connection_endpoint: string,
     connection_baudrate: number,
     use_camera: boolean,
-    use_servo: number[],
+    use_servo: boolean,
+    servo_pins: number[],
     camera_endpoint: string,
     last_takeoff: null | string,
 }

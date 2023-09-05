@@ -24,7 +24,8 @@ class VehicleListCreateViewTest(TestCase):
             connection_endpoint="endpoint",
             connection_baudrate=9600,
             use_camera=True,
-            use_servo=[1, 2, 3],
+            use_servo=True,
+            servo_pins=[1, 2, 3],
             camera_endpoint="camera_endpoint",
             last_takeoff=None  # Replace with a valid date if needed
         )
@@ -66,8 +67,8 @@ class VehicleGetUpdateDeleteViewTest(TestCase):
             type=self.vehicle_type,
             connection_endpoint="endpoint",
             connection_baudrate=9600,
-            use_camera=True,
-            use_servo=[1, 2, 3],
+            use_servo=True,
+            servo_pins=[1, 2, 3],
             camera_endpoint="camera_endpoint",
             last_takeoff=None  # Replace with a valid date if needed
         )
@@ -86,7 +87,12 @@ class VehicleGetUpdateDeleteViewTest(TestCase):
         data = {
             'name': 'UpdatedVehicle',
             'connection_endpoint': 'UpdatedEndpoint',
-            'connection_baudrate': 115200
+            'connection_baudrate': 115200,
+            'use_camera': True,
+            'use_servo': True,
+            'servo_pins': [1, 2, 3],
+            'camera_endpoint': 'UpdatedCameraEndpoint',
+            'type': 1,
         }
         self.client.login(**self.superuser_credentials)
         response = self.client.put(url, data, format='json')

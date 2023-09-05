@@ -13,21 +13,28 @@ import {
     Typography
 } from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
+import {faCirclePlus, faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
 import {useRequest, useVehicles} from "./Hooks";
+import {AxiosResponse, isAxiosError} from "axios";
 
 export default function Vehicles() {
     const [vehicles, setVehicles] = useVehicles();
     const {darkMode} = useContext(darkModeContext);
-    const types: {[index: number]: JSX.Element} = {
+    const types: { [index: number]: JSX.Element } = {
         1: (
-            <svg className={`${darkMode ? "text-blue-gray-50" : "text-black"}`} width="17px" height="17px" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="48" height="48" fill="currentColor" fill-opacity="0.01"/>
-                <path d="M11 11L19 19M37 37L29 29" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M37 11L29 19M11 37L19 29" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                <rect x="19" y="19" width="10" height="10" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M37 18C38.3845 18 39.7379 17.5895 40.889 16.8203C42.0401 16.0511 42.9373 14.9579 43.4672 13.6788C43.997 12.3997 44.1356 10.9922 43.8655 9.63437C43.5954 8.2765 42.9287 7.02922 41.9498 6.05026C40.9708 5.07129 39.7235 4.4046 38.3656 4.13451C37.0078 3.86441 35.6003 4.00303 34.3212 4.53285C33.0421 5.06266 31.9489 5.95987 31.1797 7.11101C30.4105 8.26215 30 9.61553 30 11M37 30C38.3845 30 39.7379 30.4105 40.889 31.1797C42.0401 31.9489 42.9373 33.0421 43.4672 34.3212C43.997 35.6003 44.1356 37.0078 43.8655 38.3656C43.5954 39.7235 42.9287 40.9708 41.9498 41.9497C40.9708 42.9287 39.7235 43.5954 38.3656 43.8655C37.0078 44.1356 35.6003 43.997 34.3212 43.4672C33.0421 42.9373 31.9489 42.0401 31.1797 40.889C30.4105 39.7379 30 38.3845 30 37M11 18C9.61553 18 8.26216 17.5895 7.11101 16.8203C5.95987 16.0511 5.06266 14.9579 4.53285 13.6788C4.00303 12.3997 3.86441 10.9922 4.13451 9.63437C4.4046 8.2765 5.07129 7.02922 6.05026 6.05026C7.02922 5.07129 8.2765 4.4046 9.63437 4.13451C10.9922 3.86441 12.3997 4.00303 13.6788 4.53285C14.9579 5.06266 16.0511 5.95987 16.8203 7.11101C17.5895 8.26215 18 9.61553 18 11M11 30C9.61553 30 8.26216 30.4105 7.11101 31.1797C5.95987 31.9489 5.06266 33.0421 4.53285 34.3212C4.00303 35.6003 3.86441 37.0078 4.13451 38.3656C4.4046 39.7235 5.07129 40.9708 6.05026 41.9497C7.02922 42.9287 8.2765 43.5954 9.63437 43.8655C10.9922 44.1356 12.3997 43.997 13.6788 43.4672C14.9579 42.9373 16.0511 42.0401 16.8203 40.889C17.5895 39.7379 18 38.3845 18 37" stroke="currentColor" strokeWidth="4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <svg className={`${darkMode ? "text-blue-gray-50" : "text-black"}`} width="17px" height="17px"
+                 viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" >
+                <rect width="48" height="48" fill="currentColor" fillOpacity="0.01" />
+                <path d="M11 11L19 19M37 37L29 29" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+                      strokeLinejoin="round" />
+                <path d="M37 11L29 19M11 37L19 29" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+                      strokeLinejoin="round" />
+                <rect x="19" y="19" width="10" height="10" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+                      strokeLinejoin="round" />
+                <path
+                    d="M37 18C38.3845 18 39.7379 17.5895 40.889 16.8203C42.0401 16.0511 42.9373 14.9579 43.4672 13.6788C43.997 12.3997 44.1356 10.9922 43.8655 9.63437C43.5954 8.2765 42.9287 7.02922 41.9498 6.05026C40.9708 5.07129 39.7235 4.4046 38.3656 4.13451C37.0078 3.86441 35.6003 4.00303 34.3212 4.53285C33.0421 5.06266 31.9489 5.95987 31.1797 7.11101C30.4105 8.26215 30 9.61553 30 11M37 30C38.3845 30 39.7379 30.4105 40.889 31.1797C42.0401 31.9489 42.9373 33.0421 43.4672 34.3212C43.997 35.6003 44.1356 37.0078 43.8655 38.3656C43.5954 39.7235 42.9287 40.9708 41.9498 41.9497C40.9708 42.9287 39.7235 43.5954 38.3656 43.8655C37.0078 44.1356 35.6003 43.997 34.3212 43.4672C33.0421 42.9373 31.9489 42.0401 31.1797 40.889C30.4105 39.7379 30 38.3845 30 37M11 18C9.61553 18 8.26216 17.5895 7.11101 16.8203C5.95987 16.0511 5.06266 14.9579 4.53285 13.6788C4.00303 12.3997 3.86441 10.9922 4.13451 9.63437C4.4046 8.2765 5.07129 7.02922 6.05026 6.05026C7.02922 5.07129 8.2765 4.4046 9.63437 4.13451C10.9922 3.86441 12.3997 4.00303 13.6788 4.53285C14.9579 5.06266 16.0511 5.95987 16.8203 7.11101C17.5895 8.26215 18 9.61553 18 11M11 30C9.61553 30 8.26216 30.4105 7.11101 31.1797C5.95987 31.9489 5.06266 33.0421 4.53285 34.3212C4.00303 35.6003 3.86441 37.0078 4.13451 38.3656C4.4046 39.7235 5.07129 40.9708 6.05026 41.9497C7.02922 42.9287 8.2765 43.5954 9.63437 43.8655C10.9922 44.1356 12.3997 43.997 13.6788 43.4672C14.9579 42.9373 16.0511 42.0401 16.8203 40.889C17.5895 39.7379 18 38.3845 18 37"
+                    stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg >
         ),
     }
 
@@ -40,7 +47,8 @@ export default function Vehicles() {
         name: "",
         type: 0,
         use_camera: false,
-        use_servo: [],
+        use_servo: false,
+        servo_pins: []
     })
     const [key, setKey] = useState(0);
     const [formOpen, setFormOpen] = useState<boolean>(false);
@@ -50,7 +58,8 @@ export default function Vehicles() {
             className={`w-full row-span-4 dark:bg-d-secondary ${!vehicles && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
             {vehicles && (
                 <>
-                    <DialogWithForm key={key} state={{open:true, setOpen:setFormOpen}} vehiclesState={{vehicles, setVehicles}} vehicleState={{vehicle, setVehicle}} />
+                    <DialogWithForm key={key} state={{open: formOpen, setOpen: setFormOpen}}
+                                    vehiclesState={{vehicles, setVehicles}} vehicleState={{vehicle, setVehicle}} />
                     {/*<ConfirmDialog user={user} usersState={{users, setUsers}}*/}
                     {/*               state={{open: confirmOpen, setOpen: setConfirmOpen}}/>*/}
                 </>
@@ -69,20 +78,24 @@ export default function Vehicles() {
                     </div >
                     <div >
                         <Button
-                            // onClick={() => {
-                            //     setKey(prev => ++prev)
-                            //     setUser({
-                            //         id: 0,
-                            //         username: "",
-                            //         name: "",
-                            //         is_active: true,
-                            //         is_superuser: false,
-                            //         last_login: "",
-                            //     });
-                            //     setFormOpen(true);
-                            // }}
+                            onClick={() => {
+                                setKey(prev => ++prev)
+                                setVehicle({
+                                    camera_endpoint: "",
+                                    connection_baudrate: 0,
+                                    connection_endpoint: "",
+                                    id: 0,
+                                    last_takeoff: "",
+                                    name: "",
+                                    type: 0,
+                                    use_camera: false,
+                                    use_servo: false,
+                                    servo_pins: [],
+                                });
+                                setFormOpen(true);
+                            }}
                             className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
-                            <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus} /> <span
+                            <FontAwesomeIcon className="h-4 w-4" icon={faCirclePlus} /> <span
                             className={`text-xs`} >Add vehicle</span >
                         </Button >
                     </div >
@@ -175,7 +188,7 @@ export default function Vehicles() {
                                                         color="deep-purple"
                                                     />
                                                 )}
-                                                {use_servo.length !== 0 && (
+                                                {use_servo && (
                                                     <Chip
                                                         {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
                                                         size="sm"
@@ -183,7 +196,7 @@ export default function Vehicles() {
                                                         color="indigo"
                                                     />
                                                 )}
-                                                {!(use_camera || use_servo.length) && (
+                                                {!(use_camera || use_servo) && (
                                                     <Chip
                                                         {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
                                                         size="sm"
@@ -243,8 +256,8 @@ export default function Vehicles() {
 
 type DialogProps = {
     vehicleState: {
-        vehicle: (IVehicle & { has_servo?: boolean }),
-        setVehicle: React.Dispatch<React.SetStateAction<IVehicle>>,
+        vehicle: (IVehicle & {  servo?: string }),
+        setVehicle: React.Dispatch<React.SetStateAction<IVehicle & {  servo?: string }>>,
     }
     vehiclesState: {
         vehicles: IVehicle[],
@@ -256,83 +269,107 @@ type DialogProps = {
     },
 }
 
-export function DialogWithForm({vehicleState: {vehicle, setVehicle}, state: {open, setOpen}, vehiclesState}: DialogProps) {
+export function DialogWithForm({
+                                   vehicleState: {vehicle, setVehicle},
+                                   state: {open, setOpen},
+                                   vehiclesState: {vehicles, setVehicles},
+                               }: DialogProps) {
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const [submitStatus, setSubmitStatus] = useState({
         loading: false,
         active: false,
     })
-    // type Error = {
-    //     password: string | undefined;
-    //     password2: string | undefined;
-    //     nick_name: string | undefined;
-    //     username: string | undefined
-    // }
-    // const [error, setError] = useState<Error>({
-    //     username: "",
-    //     password: "",
-    //     password2: "",
-    //     nick_name: "",
-    // });
+    type Error = {
+        name: string | undefined;
+        connection_endpoint: string | undefined;
+        connection_baudrate: string | undefined;
+        camera_endpoint: string | undefined;
+        servo_pins: string | undefined;
+    }
+    const [error, setError] = useState<Error>({
+        connection_baudrate: undefined,
+        camera_endpoint: undefined,
+        connection_endpoint: undefined,
+        name: undefined,
+        servo_pins: undefined
+    });
     const [first, setFirst] = useState(true);
     useEffect(() => {
         if (first) {
+            if (vehicle.use_servo) {
+                vehicle.servo = vehicle.servo_pins.join(", ");
+            }
             setFirst(false);
             return;
         }
-        // if ((!user.username || !user.name) || ((user.id === 0 || user.password) && !user.password2)) {
-        //     setSubmitStatus({...submitStatus, active: false});
-        //     return;
-        // }
-        // for (const msg of Object.values(error)) {
-        //     if (msg) {
-        //         setSubmitStatus({...submitStatus, active: false});
-        //         return;
-        //     }
-        // }
-        // if (!submitStatus.loading) {
-        //     setSubmitStatus({...submitStatus, active: true});
-        // }
+        for (const msg of Object.values(error)) {
+            if (msg) {
+                setSubmitStatus({...submitStatus, active: false});
+                return;
+            }
+        }
+        if (!vehicle.name || !vehicle.connection_endpoint || !vehicle.connection_baudrate) {
+            setSubmitStatus({...submitStatus, active: false});
+            return;
+        }
+        if (!submitStatus.loading) {
+            setSubmitStatus({...submitStatus, active: true});
+        }
     }, [vehicle]);
     const handleOpen = () => setOpen(!open);
     const submitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        // setSubmitStatus({active: false, loading: true})
-        // user.nick_name = user.name;
-        // try {
-        //     let response: AxiosResponse<IUser>;
-        //     if (user.id === 0) { // new user
-        //         response = await request.post(`/api/users`, user);
-        //     } else {
-        //         response = await request.put(`/api/users/${user.id}`, user);
-        //     }
-        //     if (response.status === 200) {
-        //         setUsers([...users.map(u => {
-        //             if (u.id === response.data.id) {
-        //                 return response.data;
-        //             }
-        //             return u;
-        //         })]);
-        //     } else if (response.status === 201) {
-        //         users.push(response.data);
-        //         setUsers([...users]);
-        //     }
-        //     setSubmitStatus({active: true, loading: false});
-        //     setTimeout(handleOpen, 200);
-        // } catch (e) {
-        //     if (isAxiosError(e) && e.response) {
-        //         if (e.response.status === 400) {
-        //             for (const key of Object.keys(e.response.data)) {
-        //                 // @ts-ignore
-        //                 error[key] = e.response.data[key][0];
-        //             }
-        //             setError({...error});
-        //             setSubmitStatus({active: false, loading: false});
-        //             return;
-        //         }
-        //     }
-        // }
+        if ((vehicle.use_camera && !vehicle.camera_endpoint)) {
+            setError({...error, camera_endpoint: " "})
+            setSubmitStatus({...submitStatus, active: false});
+            return;
+
+        } else if (vehicle.use_servo) {
+            if (!vehicle.servo) {
+                setError({...error, servo_pins: " "})
+                setSubmitStatus({...submitStatus, active: false});
+                return;
+            } else {
+                vehicle.servo_pins = vehicle.servo.trim().length !== 1 ? vehicle.servo.split(",").map(pin => Number(pin.trim())) : [Number(vehicle.servo.trim())];
+            }
+        }
+        setSubmitStatus({active: false, loading: true})
+        try {
+            let response: AxiosResponse<IVehicle>;
+            if (vehicle.id === 0) { // new vehicle
+                response = await request.post(`/api/vehicles`, vehicle);
+            } else {
+                response = await request.put(`/api/vehicles/${vehicle.id}`, vehicle);
+            }
+            if (response.status === 200) {
+                setVehicles([...vehicles.map(v => {
+                    if (v.id === response.data.id) {
+                        return response.data;
+                    }
+                    return v;
+                })]);
+            } else if (response.status === 201) {
+                vehicles.push(response.data);
+                setVehicles([...vehicles]);
+            }
+            setSubmitStatus({active: true, loading: false});
+            setTimeout(handleOpen, 200);
+        } catch (e) {
+            if (isAxiosError(e) && e.response) {
+                if (e.response.status === 400) {
+                    for (const key of Object.keys(e.response.data)) {
+                        // @ts-ignore
+                        error[key] = e.response.data[key][0];
+                    }
+                    setError({...error});
+                    setSubmitStatus({active: false, loading: false});
+                    return;
+                }
+            }
+            setSubmitStatus({active: true, loading: false});
+            return;
+        }
     }
     return (
         <>
@@ -362,31 +399,31 @@ export function DialogWithForm({vehicleState: {vehicle, setVehicle}, state: {ope
                                            size="lg"
                                            autoComplete="off"
                                            value={vehicle.name}
-                                           // error={error.username !== undefined && error.username.length !== 0}
-                                           // onChange={(event) => {
-                                           //     setUser({...user, username: event.target.value})
-                                           //     if (!/^[\w.@+\-]+$/.test(event.target.value)) {
-                                           //         setError({
-                                           //             ...error,
-                                           //             username: "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.",
-                                           //         })
-                                           //     } else if (error.username?.length !== 0) {
-                                           //         setError({
-                                           //             ...error,
-                                           //             username: "",
-                                           //         })
-                                           //     }
-                                           // }
-                                           // }
+                                        error={error.name !== undefined && error.name.length !== 0}
+                                        onChange={(event) => {
+                                            setVehicle({...vehicle, name: event.target.value})
+                                            if (!/^[a-zA-Z0-9@.+\-_ ]+$/.test(event.target.value)) {
+                                                setError({
+                                                    ...error,
+                                                    name: "Required. 150 characters or fewer. Lowercase a-z, uppercase A-Z, numbers, and @/./+/-/_/space characters",
+                                                })
+                                            } else if (error.name?.length !== 0) {
+                                                setError({
+                                                    ...error,
+                                                    name: "",
+                                                })
+                                            }
+                                        }
+                                        }
 
                                     />
-                                    {/*{error.username !== undefined && error.username.length !== 0 && (*/}
-                                    {/*    <Typography*/}
-                                    {/*        className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"*/}
-                                    {/*    >*/}
-                                    {/*        {error.username}*/}
-                                    {/*    </Typography >*/}
-                                    {/*)}*/}
+                                    {error.name !== undefined && error.name.length !== 0 && (
+                                        <Typography
+                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                        >
+                                            {error.name}
+                                        </Typography >
+                                    )}
                                 </div >
                                 <div >
                                     <Input crossOrigin={"form"}
@@ -395,148 +432,119 @@ export function DialogWithForm({vehicleState: {vehicle, setVehicle}, state: {ope
                                            size="lg"
                                            autoComplete="off"
                                            value={vehicle.connection_endpoint}
-                                           // error={error.username !== undefined && error.username.length !== 0}
-                                           // onChange={(event) => {
-                                           //     setUser({...user, username: event.target.value})
-                                           //     if (!/^[\w.@+\-]+$/.test(event.target.value)) {
-                                           //         setError({
-                                           //             ...error,
-                                           //             username: "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.",
-                                           //         })
-                                           //     } else if (error.username?.length !== 0) {
-                                           //         setError({
-                                           //             ...error,
-                                           //             username: "",
-                                           //         })
-                                           //     }
-                                           // }
-                                           // }
-                                           //
+                                        error={error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0}
+                                        onChange={(event) => {
+                                            setVehicle({...vehicle, connection_endpoint: event.target.value})
+                                            if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/\w+|COM\d+)$/.test(event.target.value)) {
+                                                setError({
+                                                    ...error,
+                                                    connection_endpoint: "Required. such as an IP address and port (e.g., 192.168.1.25:14550), a Linux serial port (e.g., /dev/ttyUSB0), or a Windows serial port (e.g., COM10).",
+                                                })
+                                            } else if (error.connection_endpoint?.length !== 0) {
+                                                setError({
+                                                    ...error,
+                                                    connection_endpoint: "",
+                                                })
+                                            }
+                                        }
+                                        }
+                                        //
                                     />
-                                    {/*{error.username !== undefined && error.username.length !== 0 && (*/}
-                                    {/*    <Typography*/}
-                                    {/*        className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"*/}
-                                    {/*    >*/}
-                                    {/*        {error.username}*/}
-                                    {/*    </Typography >*/}
-                                    {/*)}*/}
+                                    {error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0 && (
+                                        <Typography
+                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                        >
+                                            {error.connection_endpoint}
+                                        </Typography >
+                                    )}
                                 </div >
                                 <div >
                                     <Select
                                         label="Connection Baudrate"
                                         size="lg"
-                                        defaultValue={vehicle.connection_baudrate}
-                                        // error={error.username !== undefined && error.username.length !== 0}
-                                        // onChange={(event) => {
-                                        //     setUser({...user, username: event.target.value})
-                                        //     if (!/^[\w.@+\-]+$/.test(event.target.value)) {
-                                        //         setError({
-                                        //             ...error,
-                                        //             username: "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.",
-                                        //         })
-                                        //     } else if (error.username?.length !== 0) {
-                                        //         setError({
-                                        //             ...error,
-                                        //             username: "",
-                                        //         })
-                                        //     }
-                                        // }
-                                        // }
-                                        //
+                                        error={error.connection_baudrate !== undefined && error.connection_baudrate.length !== 0}
+                                        {...vehicle.connection_baudrate && {value: vehicle.connection_baudrate.toString()}}
+                                        onChange={(value) => {
+                                            setVehicle({ ...vehicle, connection_baudrate: Number(value) })
+                                        }}
                                     >
-                                        <Option>4800</Option>
-                                        <Option>9600</Option>
-                                        <Option>19200</Option>
-                                        <Option>38400</Option>
-                                        <Option>57600</Option>
-                                        <Option>100000</Option>
-                                        <Option>111100</Option>
-                                        <Option>115200</Option>
-                                        <Option>230400</Option>
-                                        <Option>256000</Option>
-                                        <Option>460000</Option>
-                                        <Option>500000</Option>
-                                        <Option>921600</Option>
-                                        <Option>1500000</Option>
+                                        {[4800, 9600, 19200, 38400, 57600, 100000, 111100, 115200, 230400, 256000, 460000, 500000, 921600, 1500000].map(baudrate => (
+                                            <Option key={baudrate} value={baudrate.toString()}>{baudrate}</Option>
+                                        ))}
                                     </Select>
-                                    {/*{error.username !== undefined && error.username.length !== 0 && (*/}
-                                    {/*    <Typography*/}
-                                    {/*        className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"*/}
-                                    {/*    >*/}
-                                    {/*        {error.username}*/}
-                                    {/*    </Typography >*/}
-                                    {/*)}*/}
                                 </div >
                                 <div >
                                     <Input
-                                            disabled={!vehicle.use_camera}
-                                            crossOrigin={"form"}
-                                           color={`${darkMode ? "white" : "black"}`}
-                                           label="Camera Endpoint"
-                                           size="lg"
-                                           autoComplete="off"
-                                           value={`${vehicle.use_camera && vehicle.camera_endpoint}`}
-                                           // error={error.username !== undefined && error.username.length !== 0}
-                                           // onChange={(event) => {
-                                           //     setUser({...user, username: event.target.value})
-                                           //     if (!/^[\w.@+\-]+$/.test(event.target.value)) {
-                                           //         setError({
-                                           //             ...error,
-                                           //             username: "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.",
-                                           //         })
-                                           //     } else if (error.username?.length !== 0) {
-                                           //         setError({
-                                           //             ...error,
-                                           //             username: "",
-                                           //         })
-                                           //     }
-                                           // }
-                                           // }
-                                           //
+                                        disabled={!vehicle.use_camera}
+                                        crossOrigin={"form"}
+                                        color={`${darkMode ? "white" : "black"}`}
+                                        className={`${!vehicle.use_camera && "dark:bg-blue-gray-700/60 dark:text-white"}`}
+                                        label="Camera Endpoint"
+                                        size="lg"
+                                        autoComplete="off"
+                                        value={`${vehicle.use_camera ? vehicle.camera_endpoint : ""}`}
+                                        error={error.camera_endpoint !== undefined && error.camera_endpoint.length !== 0}
+                                        onChange={(event) => {
+                                            setVehicle({...vehicle, camera_endpoint : event.target.value})
+                                            if (!/^(?:(?:https?|ftp|rtsp|udp):\/\/)?\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(event.target.value)) {
+                                                setError({
+                                                    ...error,
+                                                    camera_endpoint: "Enter a valid camera endpoint: IP address (e.g., 192.168.1.100) or URL with an optional protocol (e.g., rtsp://, https://).",
+                                                })
+                                            } else if (error.camera_endpoint?.length !== 0) {
+                                                setError({
+                                                    ...error,
+                                                    camera_endpoint: "",
+                                                })
+                                            }
+                                        }
+                                        }
                                     />
-                                    {/*{error.username !== undefined && error.username.length !== 0 && (*/}
-                                    {/*    <Typography*/}
-                                    {/*        className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"*/}
-                                    {/*    >*/}
-                                    {/*        {error.username}*/}
-                                    {/*    </Typography >*/}
-                                    {/*)}*/}
+                                    {error.camera_endpoint !== undefined && error.camera_endpoint.length !== 0 && (
+                                        <Typography
+                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                        >
+                                            {error.camera_endpoint}
+                                        </Typography >
+                                    )}
                                 </div >
                                 <div >
                                     <Input crossOrigin={"form"}
-                                           disabled={vehicle.use_servo.length !== 0 || !vehicle.has_servo}
+                                           disabled={!vehicle.use_servo}
                                            color={`${darkMode ? "white" : "black"}`}
-                                           label="Connection Baudrate"
+                                           label="Servo Pins"
                                            size="lg"
                                            autoComplete="off"
-                                           value={vehicle.connection_baudrate}
-                                        // error={error.username !== undefined && error.username.length !== 0}
-                                        // onChange={(event) => {
-                                        //     setUser({...user, username: event.target.value})
-                                        //     if (!/^[\w.@+\-]+$/.test(event.target.value)) {
-                                        //         setError({
-                                        //             ...error,
-                                        //             username: "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.",
-                                        //         })
-                                        //     } else if (error.username?.length !== 0) {
-                                        //         setError({
-                                        //             ...error,
-                                        //             username: "",
-                                        //         })
-                                        //     }
-                                        // }
-                                        // }
+                                           value={vehicle.servo}
+                                           className={`${!vehicle.use_servo && "dark:bg-blue-gray-700/60 dark:text-white"}`}
+                                        error={error.servo_pins !== undefined && error.servo_pins.length !== 0}
+                                        onChange={(event) => {
+                                            setVehicle({...vehicle, servo: event.target.value})
+                                            if (!/^\d+(,\s*\d+)*$/.test(event.target.value)) {
+                                                setError({
+                                                    ...error,
+                                                    servo_pins: "Invalid servo pins format. Accepted formats include a list of one or more servo pins separated by commas (e.g., 0, 3, 5).",
+                                                })
+                                                return;
+                                            } else if (error.servo_pins?.length !== 0) {
+                                                setError({
+                                                    ...error,
+                                                    servo_pins: "",
+                                                })
+                                            }
+                                        }
+                                        }
                                         //
                                     />
-                                    {/*{error.username !== undefined && error.username.length !== 0 && (*/}
-                                    {/*    <Typography*/}
-                                    {/*        className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"*/}
-                                    {/*    >*/}
-                                    {/*        {error.username}*/}
-                                    {/*    </Typography >*/}
-                                    {/*)}*/}
+                                    {error.servo_pins !== undefined && error.servo_pins.length !== 0 && (
+                                        <Typography
+                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                        >
+                                            {error.servo_pins}
+                                        </Typography >
+                                    )}
                                 </div >
-                            </div>
+                            </div >
                             <List className={'flex-1'} >
                                 <ListItem
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white" >
@@ -554,9 +562,14 @@ export function DialogWithForm({vehicleState: {vehicle, setVehicle}, state: {ope
                                                 containerProps={{
                                                     className: "p-0",
                                                 }}
-                                                // onChange={event => {
-                                                //     setUser({...user, is_active: Boolean(event.target.checked)})
-                                                // }}
+                                                onChange={event => {
+                                                    const v = {...vehicle, use_camera: Boolean(event.target.checked)}
+                                                    if (!v.use_camera) {
+                                                        v.camera_endpoint = "";
+                                                        error.camera_endpoint = "";
+                                                    }
+                                                    setVehicle(v);
+                                                }}
                                             />
                                         </ListItemPrefix >
                                         <div >
@@ -579,13 +592,21 @@ export function DialogWithForm({vehicleState: {vehicle, setVehicle}, state: {ope
                                     >
                                         <ListItemPrefix className="mr-3" >
                                             <Checkbox
-                                                defaultChecked={vehicle.use_servo.length !== 0 || !vehicle.has_servo}
+                                                defaultChecked={vehicle.use_servo}
                                                 crossOrigin={`form`}
                                                 id="vertical-list-svelte"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
                                                 containerProps={{
                                                     className: "p-0",
+                                                }}
+                                                onChange={event => {
+                                                    const v = {...vehicle, use_servo: Boolean(event.target.checked)}
+                                                    if (!v.use_servo) {
+                                                        v.servo = "";
+                                                        error.servo_pins = "";
+                                                    }
+                                                    setVehicle(v)
                                                 }}
                                             />
                                         </ListItemPrefix >

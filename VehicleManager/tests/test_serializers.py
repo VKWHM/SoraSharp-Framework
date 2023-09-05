@@ -15,7 +15,8 @@ class VehicleModelSerializerTest(TestCase):
             connection_endpoint='Endpoint 1',
             connection_baudrate=9600,
             use_camera=True,
-            use_servo=[1, 2, 3],
+            use_servo=True,
+            servo_pins=[1, 2, 3],
             camera_endpoint='Camera Endpoint 1'
         )
 
@@ -30,7 +31,8 @@ class VehicleModelSerializerTest(TestCase):
             'connection_endpoint': 'Endpoint 1',
             'connection_baudrate': 9600,
             'use_camera': True,
-            'use_servo': [1, 2, 3],
+            'use_servo': True,
+            'servo_pins': [1, 2, 3],
             'camera_endpoint': 'Camera Endpoint 1',
             'last_takeoff': None  # Replace with a valid date if needed
         }

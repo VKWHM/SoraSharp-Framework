@@ -17,8 +17,9 @@ class VehicleModel(models.Model):
     connection_endpoint = models.CharField(max_length=255)
     connection_baudrate = models.IntegerField()
     use_camera = models.BooleanField(default=False)
-    use_servo = models.JSONField(default=list)
-    camera_endpoint = models.CharField(max_length=255, null=True)
+    use_servo = models.BooleanField(default=False)
+    servo_pins = models.JSONField(default=list, null=True, blank=True)
+    camera_endpoint = models.CharField(max_length=255, null=True, blank=True)
     last_takeoff = models.DateTimeField(null=True)
     last_home_coordinates = models.JSONField(null=True)
 

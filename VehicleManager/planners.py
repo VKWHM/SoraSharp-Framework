@@ -167,7 +167,7 @@ class DroneMissionRequirements(metaclass=ABCMeta):
                 raise MissionPreparingError("Battery level is not enough.")
         if not (self.servo is NotImplemented or self.servo is None):
             assert isinstance(self.servo, int), "Servo must be a boolean."
-            if self.servo != len(self.model.use_servo):
+            if not self.model.use_servo or self.servo != len(self.model.servo_pins):
                 raise MissionPreparingError("The vehicle does not have a servo or servo count is not enough.")
 
         if not (self.camera is NotImplemented or self.camera is None):

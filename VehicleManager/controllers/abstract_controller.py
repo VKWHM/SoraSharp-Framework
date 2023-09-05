@@ -39,7 +39,7 @@ class Controller(metaclass=ABCMeta):
 
         Args:
             connection_string (str): Connection string for the drone.
-            baudrate (int): Baudrate for the connection.
+            baud rate (int): Baud-rate for the connection.
             model (Model, optional): The model instance. Defaults to None.
         """
         self.model = model
@@ -55,8 +55,8 @@ class Controller(metaclass=ABCMeta):
             WaitEvents("gps_0", "Waiting for GPS fix...", Event()),
             WaitEvents("parameters", "Waiting for parameter download...", Event()),
         )
-        if len(self.model.use_servo):
-            self._servos_pin = {index: pin for index, pin in enumerate(sorted(self.model.use_servo))}
+        if self.model.use_servo:
+            self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
 
     def set_mission_plugin(self, plugin: Plugin) -> NoReturn:
         """

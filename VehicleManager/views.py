@@ -1,4 +1,5 @@
 from rest_framework import status
+from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.reverse import reverse
@@ -6,8 +7,23 @@ from rest_framework.views import APIView
 from rest_framework.request import Request
 
 from SoraSharp.utils.decorators import SuperuserRequiredMixin
+from VehicleManager.exceptions import VehicleConnectionError
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
+
+
+@api_view(["GET"])
+def connect_to_vehicle(request: Request, id: int):
+    try:
+        vehicle = VehicleModel.objects.get(id=id)
+        controller = vehicle.get_controller()
+        if not controller.connected:
+            controller.connect()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    except VehicleModel.DoesNotExist:
+        raise NotFound("Vehicle not found.")
+    except Exception as e:
+        raise VehicleConnectionError(e)
 
 
 class VehicleListCreateView(SuperuserRequiredMixin, APIView):
@@ -54,4 +70,3 @@ class VehicleGetUpdateDeleteView(SuperuserRequiredMixin, APIView):
         vehicles = self.get_vehicle(id)
         vehicles.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-

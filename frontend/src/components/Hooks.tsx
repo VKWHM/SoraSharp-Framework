@@ -2,6 +2,7 @@ import {IPlugin, ISUser, IUser, IVehicle} from "../types/Serializers";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
 import {authContext, Authentication} from "../authentication";
+import {useNavigate} from "react-router-dom";
 
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);
@@ -69,4 +70,15 @@ export function useVehicles(): [IVehicle[] | undefined, React.Dispatch<React.Set
             }).catch(error => console.log(error.message))
     }, []);
     return [vehicles, setVehicles];
+}
+export function useVehicle(id: number): [IVehicle | undefined, React.Dispatch<React.SetStateAction<IVehicle | undefined>>] {
+    const request = useRequest();
+    const [vehicle, setVehicle] = useState<IVehicle>();
+    useEffect(() => {
+        request.get<IVehicle>(`/api/vehicles/${id}`)
+            .then(response => {
+                setVehicle(response.data);
+            }).catch(error => console.log(error.message))
+    }, []);
+    return [vehicle, setVehicle];
 }

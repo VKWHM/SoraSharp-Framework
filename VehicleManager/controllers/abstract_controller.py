@@ -42,6 +42,9 @@ class Controller(metaclass=ABCMeta):
             baud rate (int): Baud-rate for the connection.
             model (Model, optional): The model instance. Defaults to None.
         """
+        if getattr(self, 'initialized', False):
+            return  # to prevent re-initialization
+        self.initialized = True
         self.model = model
         self.baudrate = baudrate
         self.connection_string = connection_string
@@ -76,17 +79,17 @@ class Controller(metaclass=ABCMeta):
         Connect to the vehicle.
         """
         self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
+        self.connected = True
         msg_listeners = filter(lambda m: m.startswith("_msg_"), dir(self))
         for listener in msg_listeners:
             attr_name = listener.replace("_msg_", "").replace("__", ".")
             self._vehicle.add_message_listener(attr_name, getattr(self, listener))
 
         self._register_attr_listeners()
-        for _, message, event in self._ready_flags:
-            print(message)
-            event.wait()
-        print("Vehicle is ready.")
-        self.connected = True
+        # for _, message, event in self._ready_flags:
+        #     print(message)
+        #     event.wait()
+        # print("Vehicle is ready.")
 
     def _msg_HEARTBEAT(self, vehicle, name, m):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:

@@ -25,14 +25,12 @@ class VehicleModel(models.Model):
 
     # noinspection PyTypeChecker
     def get_controller(self):
-        try:
-            module: ModuleType = importlib.import_module("VehicleManager.controllers")
-            if hasattr(module, self.type.controller):
-                controller = getattr(module, self.type.controller)
-                assert issubclass(controller, Controller)
-                return controller(model=self, connection_string=self.connection_endpoint,
-                                  baudrate=self.connection_baudrate)
-        except (ImportError, AttributeError):
-            pass
-        return None
+        module: ModuleType = importlib.import_module("VehicleManager.controllers")
+        if hasattr(module, self.type.controller):
+            controller = getattr(module, self.type.controller)
+            assert issubclass(controller, Controller)
+            return controller(model=self, connection_string=self.connection_endpoint,
+                              baudrate=self.connection_baudrate)
+        else:
+            raise AttributeError(f"Controller {self.type.controller} not found.")
 

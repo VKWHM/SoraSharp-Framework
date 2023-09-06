@@ -1,5 +1,6 @@
 import {IVehicle} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState, JSX} from "react";
+import {useNavigate} from "react-router-dom";
 import {darkModeContext} from "./DarkModeToggle";
 import {
     Button,
@@ -13,12 +14,18 @@ import {
     Typography, Radio
 } from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faCirclePlus, faPenToSquare, faTrashCan} from "@fortawesome/free-solid-svg-icons";
+import {
+    faCirclePlus,
+    faPause,
+    faPenToSquare,
+    faPlay,
+    faSatelliteDish,
+    faTrashCan
+} from "@fortawesome/free-solid-svg-icons";
 import {useRequest, useVehicles} from "./Hooks";
 import {AxiosResponse, isAxiosError} from "axios";
 
-function Types({id = 0, icon = false, text = false}: { id?: number, icon?: boolean, text?: boolean }) {
-    const {darkMode} = useContext(darkModeContext);
+function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, icon?: boolean, text?: boolean, darkMode: boolean }) {
     const typesName: { [index: number]: string } = {
         1: "Drone",
     }
@@ -62,9 +69,12 @@ function Types({id = 0, icon = false, text = false}: { id?: number, icon?: boole
 }
 
 export default function Vehicles() {
-    const [vehicles, setVehicles] = useVehicles();
     const {darkMode} = useContext(darkModeContext);
 
+
+    const [vehicles, setVehicles] = useVehicles();
+    const navigation = useNavigate();
+    const request = useRequest();
     const [vehicle, setVehicle] = useState<IVehicle>({
         camera_endpoint: "",
         connection_baudrate: 0,
@@ -80,6 +90,19 @@ export default function Vehicles() {
     const [key, setKey] = useState(0);
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+    const [loading, setLoading] = useState<number>(0);
+    const connectToVehicle = async (vehicle: IVehicle) => {
+        setLoading(vehicle.id);
+        try {
+            const response = await request.get(`/api/vehicles/${vehicle.id}/connect`);
+            if (response.status === 204) {
+                navigation(`/controll/${vehicle.id}`);
+            }
+        } catch (e) {
+            console.log(e);
+        }
+        setLoading(0);
+    }
     return (
         <Card
             className={`w-full row-span-4 dark:bg-d-secondary ${!vehicles && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
@@ -155,6 +178,7 @@ export default function Vehicles() {
                         return vehicles.map(
                             (vehicle, index) => {
                                 const {
+                                    id,
                                     name,
                                     type,
                                     connection_baudrate,
@@ -181,7 +205,7 @@ export default function Vehicles() {
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal opacity-70 dark:text-white flex flex-wrap justify-center gap-1"
                                                     >
-                                                        {Types({id: type, icon: true, text: false})}
+                                                        {Types({id: type, icon: true, text: false, darkMode})}
                                                     </Typography >
                                                 </div >
                                             </div >
@@ -242,6 +266,23 @@ export default function Vehicles() {
                                             </Typography >
                                         </td >
                                         <td className={`${classes} flex gap-2 justify-end`} >
+                                            <Tooltip content={`Connect to ${vehicle.name}`}>
+                                                <IconButton onClick={() => connectToVehicle(vehicle)}
+                                                            disabled={loading !== 0 && loading !== id}
+                                                            className={`shadow dark:bg-d-quaternary/70`}
+                                                            size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                    {loading === id ? (
+                                                        <svg className="animate-spin w-[14px] text-gray-800 dark:text-gray-400"
+                                                             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                                    strokeWidth="4"></circle>
+                                                            <path className="opacity-75" fill="currentColor"
+                                                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                        </svg>
+                                                    ) : (<FontAwesomeIcon className={`text-gray-800 dark:text-gray-400`} icon={faSatelliteDish} />)
+                                                    }
+                                                </IconButton>
+                                            </Tooltip>
                                             <Tooltip content={`Edit ${name}`} >
                                                 <IconButton onClick={() => {
                                                     setKey(prev => prev + 1);
@@ -653,7 +694,7 @@ export function DialogWithForm({
                                     </label >
                                 </ListItem >
                                 <List className="grid grid-cols-2" >
-                                    {(Types({icon: false, text: true}) as string[]).map((type: string , index: number) => (
+                                    {(Types({icon: false, text: true, darkMode}) as string[]).map((type: string , index: number) => (
                                         <ListItem key={index} className="p-0 auto-cols-fr">
                                             <label
                                                 htmlFor={`horizontal-list-${index}`}

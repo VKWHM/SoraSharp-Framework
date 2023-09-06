@@ -18,6 +18,7 @@ class VehicleModelSerializer(serializers.ModelSerializer):
         instance.connection_endpoint = validated_data.get('connection_endpoint', instance.connection_endpoint)
         instance.connection_baudrate = validated_data.get('connection_baudrate', instance.connection_baudrate)
         instance.use_servo = validated_data.get('use_servo', instance.use_servo)
+        instance.servo_pins = validated_data.get('servo_pins', instance.servo_pins)
         instance.use_camera = validated_data.get('use_camera', instance.use_camera)
         if instance.use_camera:
             instance.camera_endpoint = validated_data.get('camera_endpoint', instance.camera_endpoint)

@@ -1,4 +1,4 @@
-import {IUser, IVehicle} from "../types/Serializers";
+import {IVehicle} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState, JSX} from "react";
 import {darkModeContext} from "./DarkModeToggle";
 import {
@@ -10,17 +10,19 @@ import {
     Dialog, DialogBody,
     IconButton, Input, List, ListItem, ListItemPrefix, Select, Option,
     Tooltip,
-    Typography
+    Typography, Radio
 } from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faCirclePlus, faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
+import {faCirclePlus, faPenToSquare, faTrashCan} from "@fortawesome/free-solid-svg-icons";
 import {useRequest, useVehicles} from "./Hooks";
 import {AxiosResponse, isAxiosError} from "axios";
 
-export default function Vehicles() {
-    const [vehicles, setVehicles] = useVehicles();
+function Types({id = 0, icon = false, text = false}: { id?: number, icon?: boolean, text?: boolean }) {
     const {darkMode} = useContext(darkModeContext);
-    const types: { [index: number]: JSX.Element } = {
+    const typesName: { [index: number]: string } = {
+        1: "Drone",
+    }
+    const typesIcon: { [index: number]: JSX.Element } = {
         1: (
             <svg className={`${darkMode ? "text-blue-gray-50" : "text-black"}`} width="17px" height="17px"
                  viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" >
@@ -36,7 +38,32 @@ export default function Vehicles() {
                     stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             </svg >
         ),
+    } as const
+    if (id === 0) {
+        return icon && text
+            ? Object.entries(typesName).map(([key, value], index) => (
+                <React.Fragment key={index} >
+                    {typesIcon[Number(key)]} <span className={`text-xs`} >{value}</span >
+                </React.Fragment >
+            ))
+            : icon
+            ? Object.values(typesIcon).map((value) => (value))
+            : Object.values(typesName).map((value) => (value))
     }
+    return icon && text
+        ? (
+            <React.Fragment>
+                {typesIcon[id]} <span className={`text-xs`} >{typesName[id]}</span >
+            </React.Fragment >
+        )
+        : icon
+        ? (typesIcon[id])
+        : (typesName[id])
+}
+
+export default function Vehicles() {
+    const [vehicles, setVehicles] = useVehicles();
+    const {darkMode} = useContext(darkModeContext);
 
     const [vehicle, setVehicle] = useState<IVehicle>({
         camera_endpoint: "",
@@ -60,8 +87,8 @@ export default function Vehicles() {
                 <>
                     <DialogWithForm key={key} state={{open: formOpen, setOpen: setFormOpen}}
                                     vehiclesState={{vehicles, setVehicles}} vehicleState={{vehicle, setVehicle}} />
-                    {/*<ConfirmDialog user={user} usersState={{users, setUsers}}*/}
-                    {/*               state={{open: confirmOpen, setOpen: setConfirmOpen}}/>*/}
+                    <ConfirmDialog key={key} state={{open: confirmOpen, setOpen: setConfirmOpen}}
+                                    vehiclesState={{vehicles, setVehicles}}  vehicle={vehicle}/>
                 </>
             )}
             <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`} >
@@ -152,9 +179,9 @@ export default function Vehicles() {
                                                     <Typography
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal opacity-70 dark:text-white flex justify-center"
+                                                        className="font-normal opacity-70 dark:text-white flex flex-wrap justify-center gap-1"
                                                     >
-                                                        {types[type]}
+                                                        {Types({id: type, icon: true, text: false})}
                                                     </Typography >
                                                 </div >
                                             </div >
@@ -256,8 +283,8 @@ export default function Vehicles() {
 
 type DialogProps = {
     vehicleState: {
-        vehicle: (IVehicle & {  servo?: string }),
-        setVehicle: React.Dispatch<React.SetStateAction<IVehicle & {  servo?: string }>>,
+        vehicle: (IVehicle & { servo?: string }),
+        setVehicle: React.Dispatch<React.SetStateAction<IVehicle & { servo?: string }>>,
     }
     vehiclesState: {
         vehicles: IVehicle[],
@@ -298,7 +325,9 @@ export function DialogWithForm({
     useEffect(() => {
         if (first) {
             if (vehicle.use_servo) {
-                vehicle.servo = vehicle.servo_pins.join(", ");
+                console.log("ok")
+                setVehicle({...vehicle, servo: vehicle.servo_pins.join(",")})
+                console.log(vehicle.servo_pins.join(","))
             }
             setFirst(false);
             return;
@@ -371,6 +400,7 @@ export function DialogWithForm({
             return;
         }
     }
+    // @ts-ignore
     return (
         <>
             <Dialog
@@ -399,22 +429,22 @@ export function DialogWithForm({
                                            size="lg"
                                            autoComplete="off"
                                            value={vehicle.name}
-                                        error={error.name !== undefined && error.name.length !== 0}
-                                        onChange={(event) => {
-                                            setVehicle({...vehicle, name: event.target.value})
-                                            if (!/^[a-zA-Z0-9@.+\-_ ]+$/.test(event.target.value)) {
-                                                setError({
-                                                    ...error,
-                                                    name: "Required. 150 characters or fewer. Lowercase a-z, uppercase A-Z, numbers, and @/./+/-/_/space characters",
-                                                })
-                                            } else if (error.name?.length !== 0) {
-                                                setError({
-                                                    ...error,
-                                                    name: "",
-                                                })
-                                            }
-                                        }
-                                        }
+                                           error={error.name !== undefined && error.name.length !== 0}
+                                           onChange={(event) => {
+                                               setVehicle({...vehicle, name: event.target.value})
+                                               if (!/^[a-zA-Z0-9@.+\-_ ]+$/.test(event.target.value)) {
+                                                   setError({
+                                                       ...error,
+                                                       name: "Required. 150 characters or fewer. Lowercase a-z, uppercase A-Z, numbers, and @/./+/-/_/space characters",
+                                                   })
+                                               } else if (error.name?.length !== 0) {
+                                                   setError({
+                                                       ...error,
+                                                       name: "",
+                                                   })
+                                               }
+                                           }
+                                           }
 
                                     />
                                     {error.name !== undefined && error.name.length !== 0 && (
@@ -432,22 +462,22 @@ export function DialogWithForm({
                                            size="lg"
                                            autoComplete="off"
                                            value={vehicle.connection_endpoint}
-                                        error={error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0}
-                                        onChange={(event) => {
-                                            setVehicle({...vehicle, connection_endpoint: event.target.value})
-                                            if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/\w+|COM\d+)$/.test(event.target.value)) {
-                                                setError({
-                                                    ...error,
-                                                    connection_endpoint: "Required. such as an IP address and port (e.g., 192.168.1.25:14550), a Linux serial port (e.g., /dev/ttyUSB0), or a Windows serial port (e.g., COM10).",
-                                                })
-                                            } else if (error.connection_endpoint?.length !== 0) {
-                                                setError({
-                                                    ...error,
-                                                    connection_endpoint: "",
-                                                })
-                                            }
-                                        }
-                                        }
+                                           error={error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0}
+                                           onChange={(event) => {
+                                               setVehicle({...vehicle, connection_endpoint: event.target.value})
+                                               if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/\w+|COM\d+)$/.test(event.target.value)) {
+                                                   setError({
+                                                       ...error,
+                                                       connection_endpoint: "Required. such as an IP address and port (e.g., 192.168.1.25:14550), a Linux serial port (e.g., /dev/ttyUSB0), or a Windows serial port (e.g., COM10).",
+                                                   })
+                                               } else if (error.connection_endpoint?.length !== 0) {
+                                                   setError({
+                                                       ...error,
+                                                       connection_endpoint: "",
+                                                   })
+                                               }
+                                           }
+                                           }
                                         //
                                     />
                                     {error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0 && (
@@ -465,13 +495,13 @@ export function DialogWithForm({
                                         error={error.connection_baudrate !== undefined && error.connection_baudrate.length !== 0}
                                         {...vehicle.connection_baudrate && {value: vehicle.connection_baudrate.toString()}}
                                         onChange={(value) => {
-                                            setVehicle({ ...vehicle, connection_baudrate: Number(value) })
+                                            setVehicle({...vehicle, connection_baudrate: Number(value)})
                                         }}
                                     >
                                         {[4800, 9600, 19200, 38400, 57600, 100000, 111100, 115200, 230400, 256000, 460000, 500000, 921600, 1500000].map(baudrate => (
-                                            <Option key={baudrate} value={baudrate.toString()}>{baudrate}</Option>
+                                            <Option key={baudrate} value={baudrate.toString()} >{baudrate}</Option >
                                         ))}
-                                    </Select>
+                                    </Select >
                                 </div >
                                 <div >
                                     <Input
@@ -485,7 +515,7 @@ export function DialogWithForm({
                                         value={`${vehicle.use_camera ? vehicle.camera_endpoint : ""}`}
                                         error={error.camera_endpoint !== undefined && error.camera_endpoint.length !== 0}
                                         onChange={(event) => {
-                                            setVehicle({...vehicle, camera_endpoint : event.target.value})
+                                            setVehicle({...vehicle, camera_endpoint: event.target.value})
                                             if (!/^(?:(?:https?|ftp|rtsp|udp):\/\/)?\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(event.target.value)) {
                                                 setError({
                                                     ...error,
@@ -517,23 +547,23 @@ export function DialogWithForm({
                                            autoComplete="off"
                                            value={vehicle.servo}
                                            className={`${!vehicle.use_servo && "dark:bg-blue-gray-700/60 dark:text-white"}`}
-                                        error={error.servo_pins !== undefined && error.servo_pins.length !== 0}
-                                        onChange={(event) => {
-                                            setVehicle({...vehicle, servo: event.target.value})
-                                            if (!/^\d+(,\s*\d+)*$/.test(event.target.value)) {
-                                                setError({
-                                                    ...error,
-                                                    servo_pins: "Invalid servo pins format. Accepted formats include a list of one or more servo pins separated by commas (e.g., 0, 3, 5).",
-                                                })
-                                                return;
-                                            } else if (error.servo_pins?.length !== 0) {
-                                                setError({
-                                                    ...error,
-                                                    servo_pins: "",
-                                                })
-                                            }
-                                        }
-                                        }
+                                           error={error.servo_pins !== undefined && error.servo_pins.length !== 0}
+                                           onChange={(event) => {
+                                               setVehicle({...vehicle, servo: event.target.value})
+                                               if (!/^\d+(,\s*\d+)*$/.test(event.target.value)) {
+                                                   setError({
+                                                       ...error,
+                                                       servo_pins: "Invalid servo pins format. Accepted formats include a list of one or more servo pins separated by commas (e.g., 0, 3, 5).",
+                                                   })
+                                                   return;
+                                               } else if (error.servo_pins?.length !== 0) {
+                                                   setError({
+                                                       ...error,
+                                                       servo_pins: "",
+                                                   })
+                                               }
+                                           }
+                                           }
                                         //
                                     />
                                     {error.servo_pins !== undefined && error.servo_pins.length !== 0 && (
@@ -622,6 +652,37 @@ export function DialogWithForm({
                                         </div >
                                     </label >
                                 </ListItem >
+                                <List className="grid grid-cols-2" >
+                                    {(Types({icon: false, text: true}) as string[]).map((type: string , index: number) => (
+                                        <ListItem key={index} className="p-0 auto-cols-fr">
+                                            <label
+                                                htmlFor={`horizontal-list-${index}`}
+                                                className="flex w-full cursor-pointer items-center px-3 py-2"
+                                            >
+                                                <ListItemPrefix className="mr-3">
+                                                    <Radio
+                                                        defaultChecked={(vehicle.type === (index + 1))}
+                                                        crossOrigin={`form`}
+                                                        name="horizontal-list"
+                                                        id={`horizontal-list-${index}`}
+                                                        ripple={false}
+                                                        className="hover:before:opacity-0"
+                                                        containerProps={{
+                                                            className: "p-0",
+                                                        }}
+                                                        value={index + 1}
+                                                        onChange={event => {
+                                                            setVehicle({...vehicle, type: Number(event.target.value)})
+                                                        }}
+                                                    />
+                                                </ListItemPrefix>
+                                                <Typography color="blue-gray" className="font-medium">
+                                                    {type}
+                                                </Typography>
+                                            </label>
+                                        </ListItem>
+                                    ))}
+                                </List >
                             </List >
                         </CardBody >
                         <CardFooter className="pt-0" >
@@ -648,11 +709,11 @@ export function DialogWithForm({
 }
 
 type ConfirmProps = {
-    user: IUser | undefined,
-    usersState:
+    vehicle: IVehicle | undefined,
+    vehiclesState:
         {
-            users: IUser[],
-            setUsers: React.Dispatch<React.SetStateAction<IUser[] | undefined>>,
+            vehicles: IVehicle[],
+            setVehicles: React.Dispatch<React.SetStateAction<IVehicle[] | undefined>>,
         }
     state: {
         open: boolean,
@@ -662,14 +723,14 @@ type ConfirmProps = {
     },
 }
 
-function ConfirmDialog({user, usersState: {users, setUsers}, state: {open, setOpen}}: ConfirmProps) {
+function ConfirmDialog({vehicle, vehiclesState: {vehicles, setVehicles}, state: {open, setOpen}}: ConfirmProps) {
     const {darkMode} = useContext(darkModeContext);
     const handleOpen = () => setOpen(!open)
     const request = useRequest();
     const handleClick = async () => {
-        await request.delete(`/api/users/${user?.id}`).then((response) => {
+        await request.delete(`/api/vehicles/${vehicle?.id}`).then((response) => {
             if (response.status === 204) {
-                setUsers([...users.filter(u => u.id !== user?.id)]);
+                setVehicles([...vehicles.filter(v => v.id !== vehicle?.id)]);
             }
             handleOpen();
         });
@@ -688,11 +749,11 @@ function ConfirmDialog({user, usersState: {users, setUsers}, state: {open, setOp
                     className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
                 >
                     <Typography variant="h4" color="white" >
-                        User Deletion Confirm
+                        Vehicle Deletion Confirm
                     </Typography >
                 </CardHeader >
                 <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'} >
-                    Are you sure you want to delete user {user?.username}
+                    Are you sure you want to delete vehicle {vehicle?.name}
                 </DialogBody >
                 <CardFooter className="pt-3" >
                     <Button {...!darkMode && {variant: "gradient"}} className={`dark:bg-d-quaternary/70`}

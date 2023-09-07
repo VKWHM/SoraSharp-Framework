@@ -34,3 +34,6 @@ class VehicleModel(models.Model):
         else:
             raise AttributeError(f"Controller {self.type.controller} not found.")
 
+    def __str__(self):
+        return self.name
+

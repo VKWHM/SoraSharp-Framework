@@ -1,3 +1,4 @@
+import logging
 import time
 from threading import Event
 
@@ -14,6 +15,8 @@ from VehicleManager.utils import (AttributeListener, MissionCommand,
 
 from .abstract_controller import Controller
 
+logger = logging.getLogger(__name__)
+
 
 class DroneController(Controller):
 
@@ -24,6 +27,7 @@ class DroneController(Controller):
         for plugin in drone_plugins:
             module = plugin.get_module()
             self._register_module_attr_listeners(module)
+        logger.debug("Attribute listeners are registered.")
 
     def check_is_armable(self):
         """
@@ -39,6 +43,7 @@ class DroneController(Controller):
                 raise ArmingError("Waiting for GPS fix.")
             if not self._vehicle._ekf_predposhorizabs:
                 raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
+        logger.debug("Vehicle is armable.")
         return True
 
     def _send_global_velocity(self, velocity_x, velocity_y, velocity_z, duration):
@@ -187,16 +192,20 @@ class DroneController(Controller):
         self.model.save()
         try:
             if self._vehicle.system_status.state == "ACTIVE":
+                logger.info("Vehicle is already in the air.")
                 location = self._vehicle.location.global_relative_frame
                 location.alt = target_alt
                 self._vehicle.simple_goto(location)
+                logger.info(f"Vehicle is going to {location.alt} meters.")
             else:
+                logger.info(f"Vehicle is taking off to {target_alt} meters.")
                 self._vehicle.simple_takeoff(target_alt)
 
             attr_listener.callback = (lambda value: abs(value.alt - target_alt) <= .5)
             self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
 
             event.wait()
+            logger.info("Vehicle reached target altitude.")
 
             while (command := next(mission, None)) is not None:
                 event.clear()
@@ -206,6 +215,7 @@ class DroneController(Controller):
 
                         attr_listener.callback = (lambda value: get_distance_metres(value, location) <= 2)
                         self._vehicle.simple_goto(*command.arguments)
+                        logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
 
                         self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
                         event.wait()
@@ -218,12 +228,14 @@ class DroneController(Controller):
 
                         attr_listener.callback = (lambda value: abs(value - degree) <= 5)
                         self._condition_yaw(degree)
+                        logger.info(f"Vehicle is turning to {degree} degrees.")
 
                         self._vehicle.add_attribute_listener("heading", attr_listener)
                         event.wait()
 
                     case MissionCommand.SET_AIRSPEED:
                         self._vehicle.airspeed = command.arguments[0]
+                        logger.info(f"Vehicle airspeed is set to {self._vehicle.airspeed} m/s.")
 
                     case MissionCommand.SET_NED_VELOCITY:
                         is_global = command.arguments[-1]
@@ -231,18 +243,23 @@ class DroneController(Controller):
                             self._send_global_velocity(*command.arguments[:-1])
                         else:
                             self._send_ned_velocity(*command.arguments[:-1])
+                        logger.info(f"Vehicle is moving to {command.arguments[:-1]} m/s.")
 
                     case MissionCommand.SET_SERVO:
                         channel, pwm = command.arguments
                         self._set_servo(self._servos_pin[channel], pwm)
+                        logger.info(f"Servo {channel} is set to {pwm}.")
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]
                         self._vehicle.mode = mode
+                        logger.debug(f"Misson is terminated.")
+                        logger.info(f"Vehicle is switching to {mode} mode.")
                         break
 
             else:
                 self._vehicle.mode = "RTL"
+                logger.debug(f"Misson is completed. Vehicle is returning to launch.")
                 return
 
         except (KeyboardInterrupt, Exception) as e:
@@ -252,4 +269,3 @@ class DroneController(Controller):
                 elif isinstance(e, KeyboardInterrupt):
                     self._vehicle.mode = "RTL"
             raise MissionError(e)
-

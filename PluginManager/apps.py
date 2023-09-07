@@ -1,3 +1,4 @@
+import logging
 import os.path
 
 import yaml
@@ -6,6 +7,8 @@ from django.db.utils import OperationalError
 
 from . import PLUGINS_DIR
 from .utils.app_installer import check_migrations, install_app
+
+logger = logging.getLogger(__name__)
 
 
 class PluginmanagerConfig(AppConfig):
@@ -26,11 +29,12 @@ class PluginmanagerConfig(AppConfig):
                 plugin_infos = plugins.values_list('information', flat=True)
                 PluginInfo.objects.filter(id__in=plugin_infos).delete()
                 plugins.delete()
+                logger.info(f"Plugins {plugin_status['delete']} files is deleted")
 
             for plugin_python_path in plugin_status['register']:
                 try:
                     with open(os.path.join(PLUGINS_DIR, plugin_python_path.split(".")[-1], "plugin_details.yaml")) as f:
-                        plugin_detail  = yaml.safe_load(f.read())
+                        plugin_detail = yaml.safe_load(f.read())
                     plugin_info = PluginInfo(**plugin_detail['information'])
                     plugin = Plugin(
                         information=plugin_info,
@@ -41,7 +45,7 @@ class PluginmanagerConfig(AppConfig):
                     plugin_info.save()
                     plugin.save()
                 except Exception as e:
-                    print(f"Error: {e}. {plugin_python_path} is not registered")
+                    logger.error(f"Error: {e}. {plugin_python_path} is not registered")
                     continue
 
             install_plugins = Plugin.objects.filter(is_enable=True)

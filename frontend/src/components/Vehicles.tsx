@@ -268,7 +268,7 @@ export default function Vehicles() {
                                         <td className={`${classes} flex gap-2 justify-end`} >
                                             <Tooltip content={`Connect to ${vehicle.name}`}>
                                                 <IconButton onClick={() => connectToVehicle(vehicle)}
-                                                            disabled={loading !== 0 && loading !== id}
+                                                            disabled={loading !== 0}
                                                             className={`shadow dark:bg-d-quaternary/70`}
                                                             size={"sm"} {...!darkMode && {variant: "text"}}>
                                                     {loading === id ? (
@@ -314,7 +314,7 @@ export default function Vehicles() {
                                     ;
                             },
                         )
-                    }, [vehicles, darkMode])}
+                    }, [vehicles, darkMode, loading])}
                     </tbody >
                 </table >
             </CardBody >

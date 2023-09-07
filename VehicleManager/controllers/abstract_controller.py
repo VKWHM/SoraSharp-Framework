@@ -1,15 +1,18 @@
+import logging
 from abc import ABCMeta, abstractmethod
 from threading import Event
 from typing import Dict, NoReturn, Self, Type
 
 from django.db.models import Model
-from dronekit import Vehicle, connect
+from dronekit import Vehicle, connect, APIException
 from pymavlink import mavutil
 
 from PluginManager.models import Plugin
 from VehicleManager.exceptions import MissionPreparingError
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import WaitEvents
+
+logger = logging.getLogger(__name__)
 
 
 class Controller(metaclass=ABCMeta):
@@ -30,6 +33,7 @@ class Controller(metaclass=ABCMeta):
         if model.pk not in cls._instances.keys():
             kwargs["model_instance"] = model
             cls._instances[model.pk] = super().__new__(cls)
+            logger.debug(f"Controller for {model} is created.")
         return cls._instances[model.pk]
 
     # noinspection PyTypeChecker
@@ -73,19 +77,30 @@ class Controller(metaclass=ABCMeta):
         mission_module = getattr(plugin.get_module(), "mission")
         mission_module.Requirements(self._vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
+        logger.info(f"Mission plugin {plugin} is set.")
 
     def connect(self):
         """
         Connect to the vehicle.
         """
-        self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
-        self.connected = True
+        try:
+            self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
+            self.connected = True
+
+        except APIException as e:
+            self.connected = False
+            self._vehicle = None
+            logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
+            raise ConnectionError(f"Cannot connect to the vehicle {self.model}.")
+
+        logger.info(f"Vehicle {self._vehicle} is connected.")
         msg_listeners = filter(lambda m: m.startswith("_msg_"), dir(self))
         for listener in msg_listeners:
             attr_name = listener.replace("_msg_", "").replace("__", ".")
             self._vehicle.add_message_listener(attr_name, getattr(self, listener))
 
         self._register_attr_listeners()
+
         # for _, message, event in self._ready_flags:
         #     print(message)
         #     event.wait()

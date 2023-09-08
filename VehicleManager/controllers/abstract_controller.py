@@ -12,7 +12,7 @@ from VehicleManager.exceptions import MissionPreparingError
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import WaitEvents
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("VehicleManager")
 
 
 class Controller(metaclass=ABCMeta):
@@ -93,7 +93,7 @@ class Controller(metaclass=ABCMeta):
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
             raise ConnectionError(f"Cannot connect to the vehicle {self.model}.")
 
-        logger.info(f"Vehicle {self._vehicle} is connected.")
+        logger.info(f"Vehicle {self.model} is connected.")
         msg_listeners = filter(lambda m: m.startswith("_msg_"), dir(self))
         for listener in msg_listeners:
             attr_name = listener.replace("_msg_", "").replace("__", ".")

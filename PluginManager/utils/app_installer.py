@@ -14,7 +14,7 @@ from PluginManager import urls
 from SoraSharp.utils.static_files_installer import (append_to_statics,
                                                     remove_from_statics)
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("PluginManager")
 
 
 def create_and_apply_migrations(name: str) -> None:
@@ -66,8 +66,9 @@ def install_app(objects: QuerySet | List) -> None:
     python_paths = [plugin.python_path for plugin in objects]
     apps.populate(python_paths)
     apps.app_configs.update(temp_config)
-    settings.INSTALLED_APPS += python_paths
     for plugin in objects:
+        if plugin.python_path in settings.INSTALLED_APPS:
+            continue
         try:
             if not plugin.is_migrated:
                 create_and_apply_migrations(plugin.app_name)
@@ -78,6 +79,7 @@ def install_app(objects: QuerySet | List) -> None:
             plugin_urls = plugin.include_urls()
             if plugin_urls:
                 urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
+            settings.INSTALLED_APPS.append(plugin.python_path)
             logger.info(f"{plugin.app_name} is installed")
         except Exception as e:
             plugin.is_enable = False

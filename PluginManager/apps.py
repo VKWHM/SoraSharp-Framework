@@ -8,7 +8,7 @@ from django.db.utils import OperationalError
 from . import PLUGINS_DIR
 from .utils.app_installer import check_migrations, install_app
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("PluginManager")
 
 
 class PluginmanagerConfig(AppConfig):

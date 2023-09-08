@@ -15,7 +15,7 @@ from VehicleManager.utils import (AttributeListener, MissionCommand,
 
 from .abstract_controller import Controller
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("VehicleManager")
 
 
 class DroneController(Controller):

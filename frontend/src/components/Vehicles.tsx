@@ -284,7 +284,9 @@ export default function Vehicles() {
                                                 </IconButton>
                                             </Tooltip>
                                             <Tooltip content={`Edit ${name}`} >
-                                                <IconButton onClick={() => {
+                                                <IconButton
+                                                    disabled={loading === id}
+                                                    onClick={() => {
                                                     setKey(prev => prev + 1);
                                                     setVehicle(vehicle);
                                                     setFormOpen(true);
@@ -297,7 +299,9 @@ export default function Vehicles() {
                                                 </IconButton >
                                             </Tooltip >
                                             <Tooltip content={`Delete ${name}`} >
-                                                <IconButton onClick={() => {
+                                                <IconButton
+                                                    disabled={loading === id}
+                                                    onClick={() => {
                                                     setVehicle(vehicle);
                                                     setConfirmOpen(true);
                                                 }}

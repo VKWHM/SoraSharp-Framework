@@ -31,6 +31,7 @@ ALLOWED_HOSTS = ['*']
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -42,6 +43,15 @@ INSTALLED_APPS = [
     'PluginManager',
     'SoraSharp',
 ]
+
+ASGI_APPLICATION = 'core.asgi.application'
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    },
+}
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -74,7 +84,6 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'core.wsgi.application'
 
 
 # Database
@@ -175,9 +184,19 @@ LOGGING = {
     'loggers': {
         'django': {
             # Use the console and file logger
-            'handlers': ['console', 'file'],
+            'handlers': ['console'],
             'level': os.getenv('DJANGO_LOG_LEVEL', 'DEBUG'),
             'propagate': False,
+        },
+        'VehicleManager': {
+            # Use the console and file logger
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+        'PluginManager': {
+            # Use the console and file logger
+            'handlers': ['console'],
+            'level': 'INFO',
         },
     },
 }

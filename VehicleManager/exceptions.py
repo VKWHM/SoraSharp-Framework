@@ -12,6 +12,6 @@ class MissionPreparingError(Exception): pass
 
 
 class VehicleConnectionError(APIException):
-    status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+    status_code = status.HTTP_502_BAD_GATEWAY
     default_detail = "Could not connect to vehicle."
     default_code = "connection_error"

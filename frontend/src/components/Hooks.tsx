@@ -4,6 +4,29 @@ import React, {useContext, useEffect, useState} from "react";
 import {authContext, Authentication} from "../authentication";
 import {useNavigate} from "react-router-dom";
 
+export function useWebsocket(path: string) : [WebSocket | null, () => void] {
+    const [socket, setSocket] = useState<WebSocket | null>(null);
+    const [refresh, setRefresh] = useState<number>(0);
+
+    useEffect(() => {
+        const newSocket = new WebSocket(`ws://${window.location.hostname}:8000${path}?token=${sessionStorage.getItem("token")}`);
+        console.log(newSocket)
+        newSocket.addEventListener('open', (event) => {
+            setSocket(newSocket);
+        });
+
+        newSocket.addEventListener('close', (event) => {
+            setSocket(null);
+        });
+
+
+        return () => {
+            newSocket.close();
+        };
+    }, [refresh]);
+
+    return [socket, () => setRefresh(prev => prev + 1)];
+}
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);
     const request = axios.create();

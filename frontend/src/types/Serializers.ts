@@ -1,3 +1,5 @@
+import {floated} from "@material-tailwind/react/types/components/card";
+
 export interface ISUser {
     id: number,
     is_superuser: boolean,
@@ -53,3 +55,39 @@ export interface IVehicle {
 export const VTypes = {
     1: "Drone",
 } as const;
+
+export interface IBattery {
+    voltage: number,
+    current: number,
+    level: number,
+}
+
+export interface ILocation {
+    lat: number
+    lon: number
+    alt: number
+}
+
+export interface IGPS {
+    eph: number,
+    epv: number,
+    fix_type: number
+    satellites_visible: number
+}
+
+export interface IAttitude {
+    pitch: number
+    yaw: number
+    roll: number
+}
+
+export interface IVehicleStatus {
+    battery?: IBattery,
+    location?: ILocation,
+    gps_0?: IGPS,
+    attitude?: IAttitude,
+    mode?: string,
+    armed?: boolean,
+    airspeed?: number,
+    heading?: number,
+}

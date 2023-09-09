@@ -3,7 +3,7 @@ import time
 from threading import Event
 
 from django.utils import timezone
-from dronekit import LocationGlobalRelative, VehicleMode
+from dronekit import LocationGlobalRelative, VehicleMode, Battery, Attitude, GPSInfo, Vehicle
 from pymavlink import mavutil
 
 from PluginManager.models import Plugin
@@ -28,6 +28,18 @@ class DroneController(Controller):
             module = plugin.get_module()
             self._register_module_attr_listeners(module)
         logger.debug("Attribute listeners are registered.")
+
+    def _attr_location__global_relative_frame(self, vehicle: Vehicle, *args, **kwargs):
+        self.broadcast_vehicle_status({
+            'mode': vehicle.mode.name,
+            'armed': vehicle.armed,
+            'battery': vehicle.battery.__dict__,
+            'location': vehicle.location.global_relative_frame.__dict__,
+            'gps_0': vehicle.gps_0.__dict__,
+            'airspeed': vehicle.airspeed,
+            'heading': vehicle.heading,
+            'attitude': vehicle.attitude.__dict__,
+        })
 
     def check_is_armable(self):
         """

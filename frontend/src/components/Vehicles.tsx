@@ -94,8 +94,9 @@ export default function Vehicles() {
     const connectToVehicle = async (vehicle: IVehicle) => {
         setLoading(vehicle.id);
         try {
-            const response = await request.get(`/api/vehicles/${vehicle.id}/connect`);
-            if (response.status === 204) {
+            const response = await request.post<{token: string}>(`/api/vehicles/${vehicle.id}/connect`);
+            if (response.status === 200) {
+                window.sessionStorage.setItem('token', response.data.token)
                 navigation(`/controll/${vehicle.id}`);
             }
         } catch (e) {
@@ -370,9 +371,7 @@ export function DialogWithForm({
     useEffect(() => {
         if (first) {
             if (vehicle.use_servo) {
-                console.log("ok")
                 setVehicle({...vehicle, servo: vehicle.servo_pins.join(",")})
-                console.log(vehicle.servo_pins.join(","))
             }
             setFirst(false);
             return;

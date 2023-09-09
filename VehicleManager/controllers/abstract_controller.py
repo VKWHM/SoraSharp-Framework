@@ -3,12 +3,15 @@ from abc import ABCMeta, abstractmethod
 from threading import Event
 from typing import Dict, NoReturn, Self, Type
 
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.db.models import Model
 from dronekit import Vehicle, connect, APIException
 from pymavlink import mavutil
 
 from PluginManager.models import Plugin
-from VehicleManager.exceptions import MissionPreparingError
+from VehicleManager.consumers import DroneStatusConsumer
+from VehicleManager.exceptions import MissionPreparingError, VehicleConnectionError
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import WaitEvents
 
@@ -65,6 +68,15 @@ class Controller(metaclass=ABCMeta):
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
 
+    @async_to_sync
+    async def broadcast_vehicle_status(self, message: Dict):
+        if self.connected:
+            channel_layer = get_channel_layer()
+            await channel_layer.group_send(DroneStatusConsumer.GROUP_NAME + str(self.model.id),{
+                'type': 'send.status',
+                'text': message,
+            })
+
     def set_mission_plugin(self, plugin: Plugin) -> NoReturn:
         """
         Set the mission plugin for the controller.
@@ -91,13 +103,14 @@ class Controller(metaclass=ABCMeta):
             self.connected = False
             self._vehicle = None
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
-            raise ConnectionError(f"Cannot connect to the vehicle {self.model}.")
+            raise VehicleConnectionError(f"Cannot connect to the vehicle {self.model}.")
 
         logger.info(f"Vehicle {self.model} is connected.")
-        msg_listeners = filter(lambda m: m.startswith("_msg_"), dir(self))
-        for listener in msg_listeners:
-            attr_name = listener.replace("_msg_", "").replace("__", ".")
-            self._vehicle.add_message_listener(attr_name, getattr(self, listener))
+        for t in ["__msg_", "__attr_"]:
+            listeners = filter(lambda m: m.startswith(t), dir(self))
+            for listener in listeners:
+                attr_name = listener.replace(t, "").replace("__", ".")
+                self._vehicle.add_message_listener(attr_name, getattr(self, listener))
 
         self._register_attr_listeners()
 
@@ -106,38 +119,38 @@ class Controller(metaclass=ABCMeta):
         #     event.wait()
         # print("Vehicle is ready.")
 
-    def _msg_HEARTBEAT(self, vehicle, name, m):
+    def __msg_HEARTBEAT(self, vehicle, name, m):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:
             return
         for flag in self._ready_flags:
             match flag:
                 case (name, _, e) if name in ("armed", "mode"):
                     e.set(), e.set()
-        self._vehicle.remove_message_listener("armed", self._msg_HEARTBEAT)
+        self._vehicle.remove_message_listener("armed", self.__msg_HEARTBEAT)
 
-    def _attr_parameters(self, *args, **kwargs):
+    def __attr_parameters(self, *args, **kwargs):
         for flag in self._ready_flags:
             match flag:
                 case ("parameters", _, e):
                     e.set()
                     break
-        self._vehicle.remove_attribute_listener("parameters", self._attr_parameters)
+        self._vehicle.remove_attribute_listener("parameters", self.__attr_parameters)
 
-    def _attr_attitude(self, *args, **kwargs):
+    def __attr_attitude(self, *args, **kwargs):
         for flag in self._ready_flags:
             match flag:
                 case ("attitude", _, e):
                     e.set()
                     break
-        self._vehicle.remove_message_listener("attitude", self._attr_attitude)
+        self._vehicle.remove_message_listener("attitude", self.__attr_attitude)
 
-    def _attr_gps_0(self, *args, **kwargs):
+    def __attr_gps_0(self, *args, **kwargs):
         for flag in self._ready_flags:
             match flag:
                 case ("gps_0", _, e):
                     e.set()
                     break
-        self._vehicle.remove_message_listener("gps_0", self._attr_gps_0)
+        self._vehicle.remove_message_listener("gps_0", self.__attr_gps_0)
 
     @abstractmethod
     def _register_attr_listeners(self) -> None:

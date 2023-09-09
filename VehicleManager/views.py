@@ -1,4 +1,5 @@
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -6,24 +7,23 @@ from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 from rest_framework.request import Request
 
-from SoraSharp.utils.decorators import SuperuserRequiredMixin
-from VehicleManager.exceptions import VehicleConnectionError
+from SoraSharp.utils.decorators import SuperuserRequiredMixin, superuser_required
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
 
 
-@api_view(["GET"])
-def connect_to_vehicle(request: Request, id: int):
+@superuser_required
+@api_view(['POST'])
+def connect_to_vehicle(request: Request, id: int) -> Response:
     try:
         vehicle = VehicleModel.objects.get(id=id)
         controller = vehicle.get_controller()
         if not controller.connected:
             controller.connect()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        token, created = Token.objects.get_or_create(user=request.user)
+        return Response({'token': token.key})
     except VehicleModel.DoesNotExist:
         raise NotFound("Vehicle not found.")
-    except Exception as e:
-        raise VehicleConnectionError(e)
 
 
 class VehicleListCreateView(SuperuserRequiredMixin, APIView):

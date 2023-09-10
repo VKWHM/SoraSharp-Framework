@@ -21,12 +21,13 @@ def create_and_apply_migrations(name: str) -> None:
     with open(os.devnull, "w") as null_device:
         call_command('makemigrations', name, interactive=False, stdout=null_device)
         call_command('migrate', name, interactive=False, stdout=null_device)
+        logger.info(f"Migrations of {name} is applied.")
 
 
 def delete_migrations(plugins: QuerySet | List) -> None:
     for plugin in plugins:
-        if plugin.is_migrated:
-            call_command('makemigrations', plugin.app_name, '--empty')
+        if plugin.is_migrated and check_migrations(plugin.app_name):
+            call_command('migrate', plugin.app_name, 'zero')
 
 
 def check_migrations(name: str) -> bool:
@@ -54,16 +55,16 @@ def uninstall_app(objects) -> None:
                         urls.urlpatterns.remove(urls.urlpatterns[i])
             settings.INSTALLED_APPS.remove(plugin.python_path)
             apps.app_configs.pop(plugin.app_name)
-            logger.info(f"{plugin.app_name} is uninstalled")
+            logger.debug(f"{plugin.app_name} is uninstalled")
 
 
 def install_app(objects: QuerySet | List) -> None:
     if not isinstance(objects, QuerySet):
         objects = [objects]
-    apps.ready = apps.loading = False
-    temp_config = apps.app_configs
-    apps.app_configs = {}
+    apps.apps_ready = apps.models_ready = apps.loading = apps.ready = False
+    temp_config, apps.app_configs = apps.app_configs, {}
     python_paths = [plugin.python_path for plugin in objects]
+    apps.clear_cache()
     apps.populate(python_paths)
     apps.app_configs.update(temp_config)
     for plugin in objects:
@@ -80,7 +81,7 @@ def install_app(objects: QuerySet | List) -> None:
             if plugin_urls:
                 urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
             settings.INSTALLED_APPS.append(plugin.python_path)
-            logger.info(f"{plugin.app_name} is installed")
+            logger.debug(f"{plugin.app_name} is installed")
         except Exception as e:
             plugin.is_enable = False
             plugin.save()

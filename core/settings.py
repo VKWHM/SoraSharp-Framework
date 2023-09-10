@@ -41,8 +41,8 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     "frontend",
     'VehicleManager',
-    'PluginManager',
     'SoraSharp',
+    'PluginManager',
 ]
 
 ASGI_APPLICATION = 'core.asgi.application'

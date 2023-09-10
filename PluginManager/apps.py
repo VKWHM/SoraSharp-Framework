@@ -6,7 +6,7 @@ from django.apps import AppConfig
 from django.db.utils import OperationalError
 
 from . import PLUGINS_DIR
-from .utils.app_installer import check_migrations, install_app
+from .utils.app_installer import check_migrations, install_app, delete_migrations
 
 logger = logging.getLogger("PluginManager")
 
@@ -29,7 +29,7 @@ class PluginmanagerConfig(AppConfig):
                 plugin_infos = plugins.values_list('information', flat=True)
                 PluginInfo.objects.filter(id__in=plugin_infos).delete()
                 plugins.delete()
-                logger.info(f"Plugins {plugin_status['delete']} files is deleted")
+                logger.info(f"Plugins {', '.join(plugin_status['delete'])} files is deleted")
 
             for plugin_python_path in plugin_status['register']:
                 try:

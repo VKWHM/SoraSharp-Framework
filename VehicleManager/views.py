@@ -2,12 +2,13 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from rest_framework.views import APIView
-from rest_framework.request import Request
 
-from SoraSharp.utils.decorators import SuperuserRequiredMixin, superuser_required
+from SoraSharp.utils.decorators import (SuperuserRequiredMixin,
+                                        superuser_required)
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
 
@@ -20,8 +21,7 @@ def connect_to_vehicle(request: Request, id: int) -> Response:
         controller = vehicle.get_controller()
         if not controller.connected:
             controller.connect()
-        token, created = Token.objects.get_or_create(user=request.user)
-        return Response({'token': token.key})
+        return Response(status=status.HTTP_204_NO_CONTENT)
     except VehicleModel.DoesNotExist:
         raise NotFound("Vehicle not found.")
 

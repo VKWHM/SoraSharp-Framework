@@ -1,6 +1,7 @@
 from django.urls import re_path
 
-from VehicleManager.views import VehicleListCreateView, VehicleGetUpdateDeleteView, connect_to_vehicle
+from VehicleManager.views import (VehicleGetUpdateDeleteView,
+                                  VehicleListCreateView, connect_to_vehicle)
 
 app_name = "vehicles"
 

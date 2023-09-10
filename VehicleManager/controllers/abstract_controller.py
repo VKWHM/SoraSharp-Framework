@@ -6,12 +6,12 @@ from typing import Dict, NoReturn, Self, Type
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db.models import Model
-from dronekit import Vehicle, connect, APIException
+from dronekit import APIException, Vehicle, connect
 from pymavlink import mavutil
 
 from PluginManager.models import Plugin
-from VehicleManager.consumers import DroneStatusConsumer
-from VehicleManager.exceptions import MissionPreparingError, VehicleConnectionError
+from VehicleManager.exceptions import (MissionPreparingError,
+                                       VehicleConnectionError)
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import WaitEvents
 
@@ -55,7 +55,7 @@ class Controller(metaclass=ABCMeta):
         self.model = model
         self.baudrate = baudrate
         self.connection_string = connection_string
-        self._vehicle: Vehicle = None
+        self.vehicle: Vehicle = None
         self._mission_plan = None
         self.connected = False
         self._ready_flags = (
@@ -72,7 +72,7 @@ class Controller(metaclass=ABCMeta):
     async def broadcast_vehicle_status(self, message: Dict):
         if self.connected:
             channel_layer = get_channel_layer()
-            await channel_layer.group_send(DroneStatusConsumer.GROUP_NAME + str(self.model.id),{
+            await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
                 'type': 'send.status',
                 'text': message,
             })
@@ -87,7 +87,7 @@ class Controller(metaclass=ABCMeta):
         if not self.connected:
             raise MissionPreparingError("The vehicle is not connected.")
         mission_module = getattr(plugin.get_module(), "mission")
-        mission_module.Requirements(self._vehicle, self.model)
+        mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
         logger.info(f"Mission plugin {plugin} is set.")
 
@@ -96,12 +96,12 @@ class Controller(metaclass=ABCMeta):
         Connect to the vehicle.
         """
         try:
-            self._vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
+            self.vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
             self.connected = True
 
         except APIException as e:
             self.connected = False
-            self._vehicle = None
+            self.vehicle = None
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
             raise VehicleConnectionError(f"Cannot connect to the vehicle {self.model}.")
 
@@ -110,7 +110,7 @@ class Controller(metaclass=ABCMeta):
             listeners = filter(lambda m: m.startswith(t), dir(self))
             for listener in listeners:
                 attr_name = listener.replace(t, "").replace("__", ".")
-                self._vehicle.add_message_listener(attr_name, getattr(self, listener))
+                self.vehicle.add_message_listener(attr_name, getattr(self, listener))
 
         self._register_attr_listeners()
 
@@ -126,7 +126,7 @@ class Controller(metaclass=ABCMeta):
             match flag:
                 case (name, _, e) if name in ("armed", "mode"):
                     e.set(), e.set()
-        self._vehicle.remove_message_listener("armed", self.__msg_HEARTBEAT)
+        self.vehicle.remove_message_listener("armed", self.__msg_HEARTBEAT)
 
     def __attr_parameters(self, *args, **kwargs):
         for flag in self._ready_flags:
@@ -134,7 +134,7 @@ class Controller(metaclass=ABCMeta):
                 case ("parameters", _, e):
                     e.set()
                     break
-        self._vehicle.remove_attribute_listener("parameters", self.__attr_parameters)
+        self.vehicle.remove_attribute_listener("parameters", self.__attr_parameters)
 
     def __attr_attitude(self, *args, **kwargs):
         for flag in self._ready_flags:
@@ -142,7 +142,7 @@ class Controller(metaclass=ABCMeta):
                 case ("attitude", _, e):
                     e.set()
                     break
-        self._vehicle.remove_message_listener("attitude", self.__attr_attitude)
+        self.vehicle.remove_message_listener("attitude", self.__attr_attitude)
 
     def __attr_gps_0(self, *args, **kwargs):
         for flag in self._ready_flags:
@@ -150,7 +150,7 @@ class Controller(metaclass=ABCMeta):
                 case ("gps_0", _, e):
                     e.set()
                     break
-        self._vehicle.remove_message_listener("gps_0", self.__attr_gps_0)
+        self.vehicle.remove_message_listener("gps_0", self.__attr_gps_0)
 
     @abstractmethod
     def _register_attr_listeners(self) -> None:
@@ -166,4 +166,12 @@ class Controller(metaclass=ABCMeta):
         attr_listeners = filter(lambda m: m.startswith("_attr_"), dir(module))
         for listener in attr_listeners:
             attr_name = listener.replace("_attr_", "").replace("__", ".")
-            self._vehicle.add_attribute_listener(attr_name, getattr(self, listener))
+            self.vehicle.add_attribute_listener(attr_name, getattr(self, listener))
+
+    def disconnect(self):
+        if self.connected:
+            self.vehicle.close()
+            self.vehicle = None
+
+    def __del__(self):
+        self.disconnect()

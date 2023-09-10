@@ -87,7 +87,7 @@ export default function Vehicles() {
         use_servo: false,
         servo_pins: []
     })
-    const [key, setKey] = useState(0);
+    const [key, setKey] = useState(Math.random());
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     const [loading, setLoading] = useState<number>(0);
@@ -95,8 +95,7 @@ export default function Vehicles() {
         setLoading(vehicle.id);
         try {
             const response = await request.post<{token: string}>(`/api/vehicles/${vehicle.id}/connect`);
-            if (response.status === 200) {
-                window.sessionStorage.setItem('token', response.data.token)
+            if (response.status === 204) {
                 navigation(`/controll/${vehicle.id}`);
             }
         } catch (e) {
@@ -109,9 +108,9 @@ export default function Vehicles() {
             className={`w-full row-span-4 dark:bg-d-secondary ${!vehicles && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
             {vehicles && (
                 <>
-                    <DialogWithForm key={key} state={{open: formOpen, setOpen: setFormOpen}}
+                    <DialogWithForm key={"dialog" + key.toString()} state={{open: formOpen, setOpen: setFormOpen}}
                                     vehiclesState={{vehicles, setVehicles}} vehicleState={{vehicle, setVehicle}} />
-                    <ConfirmDialog key={key} state={{open: confirmOpen, setOpen: setConfirmOpen}}
+                    <ConfirmDialog key={"confirm" + key.toString()} state={{open: confirmOpen, setOpen: setConfirmOpen}}
                                     vehiclesState={{vehicles, setVehicles}}  vehicle={vehicle}/>
                 </>
             )}

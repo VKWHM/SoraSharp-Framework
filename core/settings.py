@@ -38,7 +38,6 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'rest_framework.authtoken',
     "frontend",
     'VehicleManager',
     'SoraSharp',
@@ -177,10 +176,6 @@ LOGGING = {
         },
     },
     # Define the root logger's settings
-    'root': {
-        # Use the console and file logger
-        'handlers': ['console'],
-    },
     # Define the django log module's settings
     'loggers': {
         'django': {

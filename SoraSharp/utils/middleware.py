@@ -1,7 +1,8 @@
 from typing import Callable, List
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
+from django.http import (HttpRequest, HttpResponse, HttpResponseForbidden,
+                         HttpResponseRedirect)
 from django.shortcuts import redirect, reverse
 from django.utils.deprecation import MiddlewareMixin
 

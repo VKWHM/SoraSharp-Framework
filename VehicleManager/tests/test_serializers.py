@@ -1,6 +1,7 @@
 from django.test import TestCase
-from VehicleManager.models import VehicleTypes, VehicleModel
-from VehicleManager.serializers import  VehicleModelSerializer
+
+from VehicleManager.models import VehicleModel, VehicleTypes
+from VehicleManager.serializers import VehicleModelSerializer
 
 
 class VehicleModelSerializerTest(TestCase):

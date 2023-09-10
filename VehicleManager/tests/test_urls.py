@@ -1,6 +1,8 @@
 from django.test import TestCase
-from django.urls import reverse, resolve
-from VehicleManager.views import VehicleListCreateView, VehicleGetUpdateDeleteView
+from django.urls import resolve, reverse
+
+from VehicleManager.views import (VehicleGetUpdateDeleteView,
+                                  VehicleListCreateView)
 
 
 class VehicleURLTest(TestCase):

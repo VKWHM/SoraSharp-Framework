@@ -3,7 +3,8 @@ import time
 from threading import Event
 
 from django.utils import timezone
-from dronekit import LocationGlobalRelative, VehicleMode, Battery, Attitude, GPSInfo, Vehicle
+from dronekit import (Attitude, Battery, GPSInfo, LocationGlobalRelative,
+                      Vehicle, VehicleMode)
 from pymavlink import mavutil
 
 from PluginManager.models import Plugin
@@ -48,12 +49,12 @@ class DroneController(Controller):
         Raises:
             ArmingError: If the vehicle is not armable due to safety checks.
         """
-        if not self._vehicle.is_armable:
-            if self._vehicle.mode == "INITIALISING":
+        if not self.vehicle.is_armable:
+            if self.vehicle.mode == "INITIALISING":
                 raise ArmingError("Safety switch is not in the correct position.")
-            if self._vehicle.gps_0.fix_type is not None and self._vehicle.gps_0.fix_type > 1:
+            if self.vehicle.gps_0.fix_type is not None and self.vehicle.gps_0.fix_type > 1:
                 raise ArmingError("Waiting for GPS fix.")
-            if not self._vehicle._ekf_predposhorizabs:
+            if not self.vehicle._ekf_predposhorizabs:
                 raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
         logger.debug("Vehicle is armable.")
         return True
@@ -74,7 +75,7 @@ class DroneController(Controller):
         See the above link for information on the type_mask (0=enable, 1=ignore).
         At time of writing, acceleration and yaw bits are ignored.
         """
-        msg = self._vehicle.message_factory.set_position_target_global_int_encode(
+        msg = self.vehicle.message_factory.set_position_target_global_int_encode(
             0,  # time_boot_ms (not used)
             0, 0,  # target system, target component
             mavutil.mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,  # frame
@@ -91,7 +92,7 @@ class DroneController(Controller):
 
         # send command to vehicle on 1 Hz cycle
         for x in range(0, duration):
-            self._vehicle.send_mavlink(msg)
+            self.vehicle.send_mavlink(msg)
             time.sleep(1)
 
     def _send_ned_velocity(self, velocity_x, velocity_y, velocity_z, duration):
@@ -111,7 +112,7 @@ class DroneController(Controller):
         See the above link for information on the type_mask (0=enable, 1=ignore).
         At time of writing, acceleration and yaw bits are ignored.
         """
-        msg = self._vehicle.message_factory.set_position_target_local_ned_encode(
+        msg = self.vehicle.message_factory.set_position_target_local_ned_encode(
             0,  # time_boot_ms (not used)
             0, 0,  # target system, target component
             mavutil.mavlink.MAV_FRAME_LOCAL_NED,  # frame
@@ -123,7 +124,7 @@ class DroneController(Controller):
 
         # send command to vehicle on 1 Hz cycle
         for x in range(0, duration):
-            self._vehicle.send_mavlink(msg)
+            self.vehicle.send_mavlink(msg)
             time.sleep(1)
 
     def _condition_yaw(self, heading, relative=False):
@@ -145,7 +146,7 @@ class DroneController(Controller):
         else:
             is_relative = 0  # yaw is an absolute angle
         # create the CONDITION_YAW command using command_long_encode()
-        msg = self._vehicle.message_factory.command_long_encode(
+        msg = self.vehicle.message_factory.command_long_encode(
             0, 0,  # target system, target component
             mavutil.mavlink.MAV_CMD_CONDITION_YAW,  # command
             0,  # confirmation
@@ -155,12 +156,12 @@ class DroneController(Controller):
             is_relative,  # param 4, relative offset 1, absolute angle 0
             0, 0, 0)  # param 5 ~ 7 not used
         # send command to vehicle
-        self._vehicle.send_mavlink(msg)
+        self.vehicle.send_mavlink(msg)
 
     def _set_servo(self, channel, pwm_value):
 
         # Construct the MAVLink command to set servo output
-        msg = self._vehicle.message_factory.command_long_encode(
+        msg = self.vehicle.message_factory.command_long_encode(
             0, 0,  # target system, target component
             mavutil.mavlink.MAV_CMD_DO_SET_SERVO,  # command
             0,  # confirmation
@@ -169,7 +170,7 @@ class DroneController(Controller):
             0, 0, 0, 0, 0)  # unused parameters
 
         # Send the MAVLink command
-        self._vehicle.send_mavlink(msg)
+        self.vehicle.send_mavlink(msg)
 
     def start_mission(self):
         """
@@ -178,17 +179,17 @@ class DroneController(Controller):
         Raises:
             MissionError: If any error occurs during mission execution.
         """
-        if self._vehicle.mode != "GUIDED":
+        if self.vehicle.mode != "GUIDED":
             raise MissionError("The vehicle must be in GUIDED mode.")
 
-        if not self._vehicle.armed:
+        if not self.vehicle.armed:
             raise MissionError("The vehicle must be armed.")
 
         if self._mission_plan is None:
             raise MissionError("The mission planner must be provided.")
 
         assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
-        mission: DroneMissionPlanner = self._mission_plan(self._vehicle)
+        mission: DroneMissionPlanner = self._mission_plan(self.vehicle)
 
         event = Event()
         attr_listener = AttributeListener(event)
@@ -199,22 +200,22 @@ class DroneController(Controller):
             raise MissionError("First Command should be take off.")
         target_alt = command.arguments[0]
         self.model.last_takeoff = timezone.now()
-        location: LocationGlobalRelative = self._vehicle.location.global_relative_frame
+        location: LocationGlobalRelative = self.vehicle.location.global_relative_frame
         self.model.last_home_coordinates = (location.lat, location.lon, target_alt)
         self.model.save()
         try:
-            if self._vehicle.system_status.state == "ACTIVE":
+            if self.vehicle.system_status.state == "ACTIVE":
                 logger.info("Vehicle is already in the air.")
-                location = self._vehicle.location.global_relative_frame
+                location = self.vehicle.location.global_relative_frame
                 location.alt = target_alt
-                self._vehicle.simple_goto(location)
+                self.vehicle.simple_goto(location)
                 logger.info(f"Vehicle is going to {location.alt} meters.")
             else:
                 logger.info(f"Vehicle is taking off to {target_alt} meters.")
-                self._vehicle.simple_takeoff(target_alt)
+                self.vehicle.simple_takeoff(target_alt)
 
             attr_listener.callback = (lambda value: abs(value.alt - target_alt) <= .5)
-            self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
+            self.vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
 
             event.wait()
             logger.info("Vehicle reached target altitude.")
@@ -226,28 +227,28 @@ class DroneController(Controller):
                         location: LocationGlobalRelative = command.arguments[0]
 
                         attr_listener.callback = (lambda value: get_distance_metres(value, location) <= 2)
-                        self._vehicle.simple_goto(*command.arguments)
+                        self.vehicle.simple_goto(*command.arguments)
                         logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
 
-                        self._vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
+                        self.vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
                         event.wait()
 
                     case MissionCommand.SET_YAW:
                         degree, relative = command.arguments
                         if relative:
-                            degree += self._vehicle.heading
+                            degree += self.vehicle.heading
                             degree %= 360
 
                         attr_listener.callback = (lambda value: abs(value - degree) <= 5)
                         self._condition_yaw(degree)
                         logger.info(f"Vehicle is turning to {degree} degrees.")
 
-                        self._vehicle.add_attribute_listener("heading", attr_listener)
+                        self.vehicle.add_attribute_listener("heading", attr_listener)
                         event.wait()
 
                     case MissionCommand.SET_AIRSPEED:
-                        self._vehicle.airspeed = command.arguments[0]
-                        logger.info(f"Vehicle airspeed is set to {self._vehicle.airspeed} m/s.")
+                        self.vehicle.airspeed = command.arguments[0]
+                        logger.info(f"Vehicle airspeed is set to {self.vehicle.airspeed} m/s.")
 
                     case MissionCommand.SET_NED_VELOCITY:
                         is_global = command.arguments[-1]
@@ -264,20 +265,20 @@ class DroneController(Controller):
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]
-                        self._vehicle.mode = mode
+                        self.vehicle.mode = mode
                         logger.debug(f"Misson is terminated.")
                         logger.info(f"Vehicle is switching to {mode} mode.")
                         break
 
             else:
-                self._vehicle.mode = "RTL"
+                self.vehicle.mode = "RTL"
                 logger.debug(f"Misson is completed. Vehicle is returning to launch.")
                 return
 
         except (KeyboardInterrupt, Exception) as e:
-            if self._vehicle.system_status.state in ("ACTIVE", "EMERGENCY", "CRITICAL"):
-                if self._vehicle.mode != "LAND":
-                    self._vehicle.mode = "RTL"
+            if self.vehicle.system_status.state in ("ACTIVE", "EMERGENCY", "CRITICAL"):
+                if self.vehicle.mode != "LAND":
+                    self.vehicle.mode = "RTL"
                 elif isinstance(e, KeyboardInterrupt):
-                    self._vehicle.mode = "RTL"
+                    self.vehicle.mode = "RTL"
             raise MissionError(e)

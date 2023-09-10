@@ -9,8 +9,7 @@ export function useWebsocket(path: string) : [WebSocket | null, () => void] {
     const [refresh, setRefresh] = useState<number>(0);
 
     useEffect(() => {
-        const newSocket = new WebSocket(`ws://${window.location.hostname}:8000${path}?token=${sessionStorage.getItem("token")}`);
-        console.log(newSocket)
+        const newSocket = new WebSocket(`ws://${window.location.hostname}:8000${path}`);
         newSocket.addEventListener('open', (event) => {
             setSocket(newSocket);
         });

@@ -122,7 +122,7 @@ const Row = memo(function ({plugin}: RowProps) {
             plugin_type = (<><FontAwesomeIcon icon={faScrewdriverWrench} beatFade/> Helper</>);
             break
         case PTypes.AI_ALGORITHM:
-            plugin_type = (<><FontAwesomeIcon icon={faMicrochip} flip={"both"}/> Mission</>);
+            plugin_type = (<><FontAwesomeIcon icon={faMicrochip} bounce /> AI Algorithm</>);
             break;
     }
     return (

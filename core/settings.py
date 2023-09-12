@@ -177,22 +177,16 @@ LOGGING = {
     },
     # Define the root logger's settings
     # Define the django log module's settings
+    'root': {
+        'level': "INFO",
+        'handlers': ['console'],
+    },
     'loggers': {
         'django': {
             # Use the console and file logger
             'handlers': ['console'],
             'level': os.getenv('DJANGO_LOG_LEVEL', 'DEBUG'),
             'propagate': False,
-        },
-        'VehicleManager': {
-            # Use the console and file logger
-            'handlers': ['console'],
-            'level': 'INFO',
-        },
-        'PluginManager': {
-            # Use the console and file logger
-            'handlers': ['console'],
-            'level': 'INFO',
         },
     },
 }

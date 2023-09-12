@@ -1,5 +1,6 @@
+import logging
+
 from rest_framework import status
-from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
@@ -7,10 +8,60 @@ from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 
+from PluginManager.models import Plugin
+from SoraSharp import MISSION_TYPES
 from SoraSharp.utils.decorators import (SuperuserRequiredMixin,
                                         superuser_required)
+from VehicleManager.exceptions import ArmingError, MissionPreparingError, MissionError
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
+
+logger = logging.getLogger("VehicleManager")
+
+
+@api_view(['POST'])
+def vehicle_controlling(request: Request, id: int) -> Response:
+    try:
+        vehicle = VehicleModel.objects.get(id=id)
+    except VehicleModel.DoesNotExist:
+        raise NotFound("Vehicle not found.")
+    controller = vehicle.get_controller()
+    if not controller.connected:
+        msg = "The vehicle is not connected."
+        logger.warning(f"({request.user.username}) {msg}")
+        return Response({"detail": msg}, status=status.HTTP_403_FORBIDDEN)
+    if controller.isStarted:
+        msg = "The vehicle has already started mission. You can't send command to it."
+        logger.warning(f"({request.user.username}) {msg}")
+        return Response({"detail": msg}, status=status.HTTP_403_FORBIDDEN)
+    try:
+        match request.data:
+            case {"command": "is_armable"}:
+                controller.check_is_armable()
+                return Response(status=status.HTTP_202_ACCEPTED)
+            case {"command": "arm"}:
+                controller.arm_vehicle()
+                return Response(status=status.HTTP_202_ACCEPTED)
+            case {"command": "change_mode", "mode": mode} if mode in list(controller.vehicle._mapping_mode.keys()):
+                controller.vehicle.mode = mode
+            case {"command": "set_mission", "id": mission_id} if isinstance(mission_id, int):
+                plugin = Plugin.objects.get(id=mission_id, type__in=MISSION_TYPES, is_enable=True)
+                controller.set_mission_plugin(plugin)
+                return Response(status=status.HTTP_202_ACCEPTED)
+            case {"command": "start_mission"}:
+                controller.start_mission()
+                return Response(status=status.HTTP_202_ACCEPTED)
+            case _:
+                return Response({"detail": "Invalid Command."}, status=status.HTTP_400_BAD_REQUEST)
+    except (MissionPreparingError, ArmingError) as e:
+        controller.logger(str(e), level=logging.WARNING)
+        return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+    except MissionError as e:
+        controller.logger(str(e), level=logging.ERROR)
+        return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+
+    except Plugin.DoesNotExist:
+        raise NotFound("Plugin mission not enabled or not incompatible.")
 
 
 @superuser_required

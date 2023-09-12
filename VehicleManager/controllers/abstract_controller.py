@@ -1,7 +1,8 @@
+import asyncio
 import logging
 from abc import ABCMeta, abstractmethod
-from threading import Event
-from typing import Dict, NoReturn, Self, Type
+from threading import Event, Thread
+from typing import Dict, NoReturn, Self, Type, Union
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -10,8 +11,9 @@ from dronekit import APIException, Vehicle, connect
 from pymavlink import mavutil
 
 from PluginManager.models import Plugin
+from SoraSharp import MISSION_TYPES
 from VehicleManager.exceptions import (MissionPreparingError,
-                                       VehicleConnectionError)
+                                       VehicleConnectionError, ArmingError)
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import WaitEvents
 
@@ -20,6 +22,7 @@ logger = logging.getLogger("VehicleManager")
 
 class Controller(metaclass=ABCMeta):
     _instances: Dict[int, Self] = {}
+    type: Union[*MISSION_TYPES] = NotImplemented
 
     def __new__(cls, model: Model, *args, **kwargs):
         """
@@ -52,14 +55,16 @@ class Controller(metaclass=ABCMeta):
         if getattr(self, 'initialized', False):
             return  # to prevent re-initialization
         self.initialized = True
+        self._status = {}
         self.model = model
         self.baudrate = baudrate
         self.connection_string = connection_string
         self.vehicle: Vehicle = None
         self._mission_plan = None
+        self._start_event = Event()
         self.connected = False
         self._ready_flags = (
-            WaitEvents("armed", "Waiting for the vehicle to become armed...", Event()),
+            WaitEvents("armed", "Waiting for the vehicle to become armable...", Event()),
             WaitEvents("mode", "Waiting for the vehicle to enter a mode...", Event()),
             WaitEvents("attitude", "Waiting for attitude information...", Event()),
             WaitEvents("gps_0", "Waiting for GPS fix...", Event()),
@@ -68,14 +73,68 @@ class Controller(metaclass=ABCMeta):
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
 
+    @property
+    def isStarted(self):
+        return self._start_event.is_set()
+
     @async_to_sync
-    async def broadcast_vehicle_status(self, message: Dict):
-        if self.connected:
+    async def logger(self, message, level=logging.INFO):
+        channel_layer = get_channel_layer()
+        await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+            'type': 'send.log',
+            'text': {
+                "msg": message,
+                "level": level,
+            },
+        })
+        msg = f" ({self.model.name}) {message}"
+        match level:
+            case logging.DEBUG:
+                logger.debug(msg)
+            case logging.INFO:
+                logger.info(msg)
+            case logging.WARNING:
+                logger.warning(msg)
+            case logging.ERROR:
+                logger.error(msg)
+            case logging.CRITICAL:
+                logger.critical(msg)
+
+    async def broadcast_vehicle_status(self):
+        while self.connected:
             channel_layer = get_channel_layer()
             await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
                 'type': 'send.status',
-                'text': message,
+                'text': self._status,
             })
+            await asyncio.sleep(.4)
+
+    def check_is_armable(self) -> Union[bool | NoReturn]:
+        """
+        Check if the vehicle is armable.
+
+        Raises:
+            ArmingError: If the vehicle is not armable due to safety checks.
+        """
+        for _, message, event in self._ready_flags:
+            if not event.is_set():
+                self.logger(message)
+                event.wait()
+        if not self.vehicle.is_armable:
+            if self.vehicle.mode == "INITIALISING":
+                raise ArmingError("Safety switch is not in the correct position.")
+            if self.vehicle.gps_0.fix_type is not None and self.vehicle.gps_0.fix_type > 1:
+                raise ArmingError("Waiting for GPS fix.")
+            if not self.vehicle._ekf_predposhorizabs:
+                raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
+        self.logger("Vehicle is armable.", level=logging.DEBUG)
+        return True
+
+    def arm_vehicle(self) -> Union[bool | NoReturn]:
+        if self.check_is_armable():
+            self.logger("Arming Vehicle...")
+            self.vehicle.arm(wait=False)
+            return True
 
     def set_mission_plugin(self, plugin: Plugin) -> NoReturn:
         """
@@ -86,10 +145,16 @@ class Controller(metaclass=ABCMeta):
         """
         if not self.connected:
             raise MissionPreparingError("The vehicle is not connected.")
+        if plugin.type != self.type:
+            raise MissionPreparingError("The type of Mission is not compatible with Vehicle.")
         mission_module = getattr(plugin.get_module(), "mission")
         mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
-        logger.info(f"Mission plugin {plugin} is set.")
+        self.logger(f"Mission plugin {plugin} is set.")
+
+    @property
+    def has_mission(self):
+        return self._mission_plan is not None
 
     def connect(self):
         """
@@ -98,6 +163,7 @@ class Controller(metaclass=ABCMeta):
         try:
             self.vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
             self.connected = True
+            Thread(target=asyncio.run, args=(self.broadcast_vehicle_status(),)).start()
 
         except APIException as e:
             self.connected = False
@@ -106,26 +172,29 @@ class Controller(metaclass=ABCMeta):
             raise VehicleConnectionError(f"Cannot connect to the vehicle {self.model}.")
 
         logger.info(f"Vehicle {self.model} is connected.")
-        for t in ["__msg_", "__attr_"]:
+        for t in ["_Controller__msg_", "_Controller__attr_"]:
             listeners = filter(lambda m: m.startswith(t), dir(self))
             for listener in listeners:
-                attr_name = listener.replace(t, "").replace("__", ".")
-                self.vehicle.add_message_listener(attr_name, getattr(self, listener))
+                name = listener.replace(t, "").replace("__", ".")
+                if "msg" in t:
+                    self.vehicle.add_message_listener(name, getattr(self, listener))
+                else:
+                    self.vehicle.add_attribute_listener(name, getattr(self, listener))
 
         self._register_attr_listeners()
-
-        # for _, message, event in self._ready_flags:
-        #     print(message)
-        #     event.wait()
-        # print("Vehicle is ready.")
 
     def __msg_HEARTBEAT(self, vehicle, name, m):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:
             return
         for flag in self._ready_flags:
             match flag:
-                case (name, _, e) if name in ("armed", "mode"):
-                    e.set(), e.set()
+                case ("armed", _, e):
+                    e.set()
+                    self._status.update({"armed": vehicle.armed})
+                case ("mode", _, e):
+                    e.set()
+                    self._status.update({"mode": vehicle.mode.name})
+
         self.vehicle.remove_message_listener("armed", self.__msg_HEARTBEAT)
 
     def __attr_parameters(self, *args, **kwargs):

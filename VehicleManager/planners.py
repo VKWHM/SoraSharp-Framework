@@ -1,28 +1,32 @@
-from abc import ABC, ABCMeta
+import logging
+from abc import ABCMeta
 from typing import Dict, List, NoReturn, Type, final
 
 from django.db.models import Model
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
-from VehicleManager.exceptions import MissionPreparingError
+from VehicleManager.exceptions import MissionError, MissionPreparingError
 from VehicleManager.utils import MissionCommand
 
 
 class DroneMissionPlanner(metaclass=ABCMeta):
 
-    def __init__(self, vehicle):
-        self._vehicle: Vehicle = vehicle
-        self._funcs: List[str] = [func_name for func_name in dir(self) if func_name.startswith("step_")]
-        if not len(self._funcs):
-            raise MissionPreparingError("Any mission function not found.")
-        self._funcs.sort(reverse=True)
+    def __init__(self, vehicle, logger):
+        self.__vehicle: Vehicle = vehicle
+        self.logger = logger
+        self.__funcs: List[str] = [func_name for func_name in dir(self) if func_name.startswith("step_")]
+        self.__steps = len(self.__funcs)
+        if not len(self.__funcs):
+            raise MissionError("Any mission function not found.")
+        self.__funcs.sort(reverse=True)
 
     def __next__(self) -> MissionCommand:
         try:
-            func = getattr(self, self._funcs.pop())
+            func = getattr(self, self.__funcs.pop())
         except IndexError:
             raise StopIteration
-        result = func(self._vehicle)
+        self.logger(f"Calling step {self.__steps - len(self.__funcs)} function...", level=logging.DEBUG)
+        result = func(self.__vehicle)
         assert isinstance(result, MissionCommand)
         return result
 

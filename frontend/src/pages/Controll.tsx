@@ -5,7 +5,7 @@ import {useEffect, useReducer} from "react";
 import {Button, Select, Option} from "@material-tailwind/react";
 
 type Action = {
-    type: "status" | "modes",
+    type: "status" | "modes" | "log",
     payload: any,
 }
 
@@ -21,6 +21,8 @@ function reducer(state: IVehicle, action: Action): IVehicle {
             return {...state, status: Object.assign({}, state.status, action.payload)}
         case "modes":
             return {...state, modes: action.payload}
+        case "log":
+            console.log(action.payload.msg)
         default:
             return state
     }

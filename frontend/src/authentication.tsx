@@ -43,7 +43,7 @@ export class Authentication {
             withCredentials: true,
         })
             .then(response => response.status)
-            .catch(error => error.response.status)
+            .catch(error => error.response?.status)
         switch (code) {
             case 200:
                 this.context.setAuthenticated(true);

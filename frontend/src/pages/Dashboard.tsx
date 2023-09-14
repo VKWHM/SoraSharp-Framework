@@ -2,15 +2,13 @@ import React, {createContext, useContext} from 'react';
 import {useNavigate} from "react-router-dom";
 import DarkModeToggle, {darkModeContext} from "../components/DarkModeToggle";
 import {authContext, Authentication} from "../authentication";
-import Container from "../components/elements/Container";
 import {ISUser} from "../types/Serializers";
-import PluginRow from "../components/elements/Plugin";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faRightFromBracket} from "@fortawesome/free-solid-svg-icons";
 import {Button} from "@material-tailwind/react";
 import Users from "../components/Users";
 import Plugins from "../components/Plugins";
-import {useRequest, useSelfUser} from "../components/Hooks";
+import {useSelfUser} from "../components/Hooks";
 import Vehicles from "../components/Vehicles";
 
 export const selfContext = createContext<ISUser | undefined>(undefined);
@@ -18,7 +16,7 @@ export default function Dashboard() {
     const Auth = new Authentication(useContext(authContext));
     const {darkMode} = useContext(darkModeContext);
     const navigate = useNavigate();
-    const [self, setSelf] = useSelfUser();
+    const [self] = useSelfUser();
     return (
         <selfContext.Provider value={self} >
             <div className={`dark:my-bg-darker dark:text-white my-bg-lighter h-screen relative`} >

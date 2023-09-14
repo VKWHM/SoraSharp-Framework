@@ -1,4 +1,3 @@
-import {floated} from "@material-tailwind/react/types/components/card";
 
 export interface ISUser {
     id: number,

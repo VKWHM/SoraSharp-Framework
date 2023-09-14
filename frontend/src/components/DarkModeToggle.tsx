@@ -1,7 +1,5 @@
-import React, {useState, useEffect, createContext, useContext} from 'react';
+import React, {useEffect, createContext, useContext} from 'react';
 import {IconButton} from "@material-tailwind/react";
-import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faMoon} from "@fortawesome/free-solid-svg-icons";
 
 type DarkModeContext = {
     darkMode: boolean,
@@ -13,7 +11,6 @@ export const darkModeContext = createContext<DarkModeContext>({
     setDarkMode: () => {return},
 });
 const DarkModeToggle = () => {
-    const defaultDarkMode = Number(localStorage.getItem("dark_mode"));
     const {darkMode, setDarkMode} = useContext(darkModeContext);
 
     useEffect(() => {

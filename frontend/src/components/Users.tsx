@@ -189,7 +189,7 @@ export default function Users() {
                                 );
                             },
                         )
-                    }, [users, darkMode])}
+                    }, [users, darkMode, self])}
                     </tbody>
                 </table>
             </CardBody>

@@ -31,7 +31,7 @@ export function useRequest() {
     const request = axios.create();
     request.interceptors.request.use(async (config) => {
         config.url = `${window.location.protocol}//${window.location.hostname}:8000${config.url}`;
-        if (authenticated) {
+        if (authenticated && config.method !== "get") {
             config.headers["X-CSRFToken"] = await Authentication.getCsrf();
         }
         return config;

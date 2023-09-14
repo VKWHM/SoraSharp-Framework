@@ -1,4 +1,3 @@
-import {useNavigate} from "react-router-dom";
 import React, {useContext, useReducer} from 'react';
 import {Authentication} from "../authentication";
 import Form from "../components/elements/Form";
@@ -8,8 +7,7 @@ import {Navigate} from "react-router";
 import Container from "../components/elements/Container";
 import {Input} from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faCircleUser, faKey, faUser} from "@fortawesome/free-solid-svg-icons";
-import {useRequest} from "../components/Hooks";
+import {faCircleUser, faKey} from "@fortawesome/free-solid-svg-icons";
 interface State {
     username: {
         value: string,
@@ -74,21 +72,20 @@ const reducer = (state: State, action: {type: string, payload: string})  => {
     }
 }
 export default function Login() {
-    const navigate = useNavigate();
     const {darkMode} = useContext(darkModeContext);
     const {authenticated} = useContext(authContext);
     const Auth = new Authentication(useContext(authContext))
     const [state, dispatch] = useReducer(reducer, initialState);
     const [error, setError] = React.useState<string>("");
     if (authenticated) return <Navigate to={"/dashboard"}/>
-    const submitHandler = async (event: React.ChangeEvent<HTMLFormElement>) => {
+    const submitHandler = async () => {
         if (!(state.username.value && state.password.value)) {
             dispatch({type: "validate", payload: ""})
             return
         }
         const {username: {value: username}, password: {value: password}} = state;
         const status = await Auth.login(username, password);
-        if (!status) {
+        if (status === false) {
             setError("Invalid username or password");
             setTimeout(() => setError(""), 5000);
         } else {

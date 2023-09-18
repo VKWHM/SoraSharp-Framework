@@ -193,9 +193,10 @@ LOGGING = {
 
 if DEBUG:
     INSTALLED_APPS = ['corsheaders', *INSTALLED_APPS]
-    CORS_ORIGIN_ALLOW_ALL = False
+    CORS_ORIGIN_ALLOW_ALL = True
     CORS_ORIGIN_WHITELIST = (
            'http://localhost:3000',
+           'http://localhost:8000',
     )
 
     MIDDLEWARE = ['corsheaders.middleware.CorsMiddleware', *MIDDLEWARE]
@@ -216,13 +217,13 @@ if DEBUG:
         "PUT",
     )
     CORS_ALLOW_CREDENTIALS = True
-    CORS_URLS_REGEX = r"^/api/.*$"
+    CORS_URLS_REGEX = r"^/(api|static)/.*$"
     CORS_ALLOWED_ORIGINS = [
         "http://localhost:3000",
+        "http://localhost:8000",
     ]
-
     CSRF_TRUSTED_ORIGINS = [
         "http://localhost:3000",
+        "http://localhost:8000",
     ]
-
     SECURE_CROSS_ORIGIN_OPENER_POLICY = True

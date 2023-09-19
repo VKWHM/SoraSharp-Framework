@@ -55,6 +55,7 @@ class Controller(metaclass=ABCMeta):
         if getattr(self, 'initialized', False):
             return  # to prevent re-initialization
         self.initialized = True
+        self.__heartbeat_level = 0
         self._status = {}
         self.model = model
         self.baudrate = baudrate
@@ -62,7 +63,9 @@ class Controller(metaclass=ABCMeta):
         self.vehicle: Vehicle = None
         self._mission_plan = None
         self._start_event = Event()
-        self.connected = False
+        self._connection_event = Event()
+        self._connection_event.set()
+        self._connected = False
         self._ready_flags = (
             WaitEvents("armed", "Waiting for the vehicle to become armable...", Event()),
             WaitEvents("mode", "Waiting for the vehicle to enter a mode...", Event()),
@@ -72,6 +75,18 @@ class Controller(metaclass=ABCMeta):
         )
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
+
+    @property
+    def connected(self):
+        if not self._connection_event.is_set():
+            self._connection_event.wait()
+        return self._connected
+
+    @connected.setter
+    def connected(self, value):
+        if not self._connection_event.is_set():
+            self._connection_event.set()
+        self._connected = value
 
     @property
     def isStarted(self):
@@ -101,13 +116,38 @@ class Controller(metaclass=ABCMeta):
                 logger.critical(msg)
 
     async def broadcast_vehicle_status(self):
-        while self.connected:
-            channel_layer = get_channel_layer()
+        counter = 0
+        channel_layer = get_channel_layer()
+        while self._connected:
             await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
                 'type': 'send.status',
                 'text': self._status,
             })
+
+            try:
+                if counter % 2 == 0 and self.check_is_armable():
+                    await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+                        'type': 'send.ready.state',
+                        'text': {
+                            "level": 2,
+                            "msg": "Ready to fly",
+                        },
+                    })
+            except ArmingError as e:
+                await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+                    'type': 'send.ready_state',
+                    'text': {
+                        "level": 1,  # Waiting for ready
+                        "msg": str(e)
+                    },
+                })
+
+            counter += 1
             await asyncio.sleep(.4)
+        else:
+            await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+                'type': 'terminate',
+            })
 
     def check_is_armable(self) -> Union[bool | NoReturn]:
         """
@@ -118,8 +158,7 @@ class Controller(metaclass=ABCMeta):
         """
         for _, message, event in self._ready_flags:
             if not event.is_set():
-                self.logger(message)
-                event.wait()
+                raise ArmingError(message)
         if not self.vehicle.is_armable:
             if self.vehicle.mode == "INITIALISING":
                 raise ArmingError("Safety switch is not in the correct position.")
@@ -127,7 +166,6 @@ class Controller(metaclass=ABCMeta):
                 raise ArmingError("Waiting for GPS fix.")
             if not self.vehicle._ekf_predposhorizabs:
                 raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
-        self.logger("Vehicle is armable.", level=logging.DEBUG)
         return True
 
     def arm_vehicle(self) -> Union[bool | NoReturn]:
@@ -143,7 +181,7 @@ class Controller(metaclass=ABCMeta):
         Args:
             plugin (Plugin): The mission plugin.
         """
-        if not self.connected:
+        if not self._connected:
             raise MissionPreparingError("The vehicle is not connected.")
         if plugin.type != self.type:
             raise MissionPreparingError("The type of Mission is not compatible with Vehicle.")
@@ -161,6 +199,7 @@ class Controller(metaclass=ABCMeta):
         Connect to the vehicle.
         """
         try:
+            self._connection_event.clear()
             self.vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
             self.connected = True
             Thread(target=asyncio.run, args=(self.broadcast_vehicle_status(),)).start()
@@ -169,7 +208,7 @@ class Controller(metaclass=ABCMeta):
             self.connected = False
             self.vehicle = None
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
-            raise VehicleConnectionError(f"Cannot connect to the vehicle {self.model}.")
+            raise VehicleConnectionError(str(e))
 
         logger.info(f"Vehicle {self.model} is connected.")
         for t in ["_Controller__msg_", "_Controller__attr_"]:
@@ -221,6 +260,20 @@ class Controller(metaclass=ABCMeta):
                     break
         self.vehicle.remove_message_listener("gps_0", self.__attr_gps_0)
 
+    def __attr_last_heartbeat(self, vehicle, attr_name, value):
+        if value >= 29:
+            if self._connected:
+                self.logger("No heartbeat in 30 seconds, aborting...", level=logging.ERROR)
+                self.connected = False
+        elif value >= 5:
+            if self.__heartbeat_level < 1:
+                self.logger("No heartbeat in 5 seconds.", level=logging.WARNING)
+                self.__heartbeat_level += 1
+        elif value >= 1:
+            if self.__heartbeat_level > 0:
+                self.logger("Communication restored.")
+                self.__heartbeat_level = 0
+
     @abstractmethod
     def _register_attr_listeners(self) -> None:
         pass
@@ -238,9 +291,13 @@ class Controller(metaclass=ABCMeta):
             self.vehicle.add_attribute_listener(attr_name, getattr(self, listener))
 
     def disconnect(self):
-        if self.connected:
+        """
+        Disconnect from the vehicle.
+        """
+        if self._connected:
             self.vehicle.close()
-            self.vehicle = None
+            self.logger("Connection terminated.")
+            self.connected = False
 
     def __del__(self):
         self.disconnect()

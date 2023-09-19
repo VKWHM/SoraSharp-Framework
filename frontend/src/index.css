@@ -2,55 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 body {
-  margin: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  /*@apply font-serif*/
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /*@apply font-serif*/
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
 
 @layer base {
-  hr {
-    @apply border-gray-400;
-  }
-  .my-bg-lighter {
-    background: linear-gradient(-25deg, #CCCCCCFF, #EDEDEDFF , #f1f1f1, #EDEDEDFF, #CCCCCCFF);
-    /*background-image: url("/static/images/bg-light.jpg");*/
-    /*background-repeat: repeat;*/
-    /*background-size: cover;*/
-  }
-  .my-bg-darker {
-    /*background-repeat: repeat;*/
-    /*background-size: cover;*/
-    background: linear-gradient(-25deg, #3f5962 , #323c48 , #1e2d33, #364c54 , #323c48 );
-  }
-  .my-shadow {
-    box-shadow: rgb(55, 55, 55) 0px 2px 8px 0px;
-  }
-  .my-d-shadow {
-    box-shadow: rgba(0, 0, 0, 0.77) 0px 2px 8px 0px;
-  }
-  /* start user table*/
-  .lister ul{
-    grid-template-columns: minmax(20px, 30px) minmax(120px, 1fr) repeat(2, minmax(80px, 1fr)) minmax(100px, 1fr);
-  }
-  .lister li {
-    @apply flex justify-center gap-2
-  }
-  .lister {
-    transition:all .5s ease-in-out;
-  }
-  .lister-height {
-    height: 110px;
-  }
-  .popup-content {
-    @apply relative w-full h-full flex justify-center items-center before:h-full before:w-full before:absolute before:top-0 before:left-0 before:bg-neutral-700 before:-z-50 before:opacity-60
-  }
-  /* end user table */
+    hr {
+        @apply border-gray-400;
+    }
+
+    .my-bg-lighter {
+        background: linear-gradient(-25deg, #CCCCCCFF, #EDEDEDFF, #f1f1f1, #EDEDEDFF, #CCCCCCFF);
+        /*background-image: url("/static/images/bg-light.jpg");*/
+        /*background-repeat: repeat;*/
+        /*background-size: cover;*/
+    }
+
+    .my-bg-darker {
+        /*background-repeat: repeat;*/
+        /*background-size: cover;*/
+        background: linear-gradient(-25deg, #3f5962, #323c48, #1e2d33, #364c54, #323c48);
+    }
+
+    .my-shadow {
+        box-shadow: rgb(55, 55, 55) 0px 2px 8px 0px;
+    }
+
+    .my-d-shadow {
+        box-shadow: rgba(0, 0, 0, 0.77) 0px 2px 8px 0px;
+    }
+
+    /* start user table*/
+    .lister ul {
+        grid-template-columns: minmax(20px, 30px) minmax(120px, 1fr) repeat(2, minmax(80px, 1fr)) minmax(100px, 1fr);
+    }
+
+    .lister li {
+        @apply flex justify-center gap-2
+    }
+
+    .lister {
+        transition: all .5s ease-in-out;
+    }
+
+    .lister-height {
+        height: 110px;
+    }
+
+    /*.popup-content {*/
+    /*  @apply relative w-full h-full flex justify-center items-center before:h-full before:w-full before:absolute before:top-0 before:left-0 before:bg-neutral-700 before:-z-50 before:opacity-60*/
+    /*}*/
+    /* end user table */
+    @keyframes wave {
+        0% {
+            background-position: 0% 0%;
+        }
+        50% {
+            background-position: 20% 20%;
+        }
+        100% {
+            background-position: 0% 0%;
+        }
+    }
+
+    .animate-green-wave {
+        background: linear-gradient(60deg, transparent 25%, rgba(0, 255, 0, 0.8) 25%, rgba(0, 255, 0, 0.8) 50%, transparent 50%, transparent 75%, rgba(0, 255, 0, 0.8) 75%, rgba(0, 255, 0, 0.8) 100%);
+        background-size: 200% 100%;
+        animation: wave 5s linear infinite;
+    }
+
+    .animate-yellow-wave {
+        background: linear-gradient(60deg, transparent 25%, rgba(255, 255, 0, 0.8) 25%, rgba(255, 255, 0, 0.8) 50%, transparent 50%, transparent 75%, rgba(255, 255, 0, 0.8) 75%, rgba(255, 255, 0, 0.8) 100%);
+        background-size: 200% 100%;
+        animation: wave 5s linear infinite;
+    }
+
+
+    .animate-red-wave {
+        background: linear-gradient(60deg, transparent 25%, rgba(255, 0, 0, 0.8) 25%, rgba(255, 0, 0, 0.8) 50%, transparent 50%, transparent 75%, rgba(255, 0, 0, 0.8) 75%, rgba(255, 0, 0, 0.8) 100%);
+        background-size: 200% 100%;
+        animation: wave 5s linear infinite;
+    }
+
+
 }
+
 /*start popup*/
 /*end popup*/

@@ -40,6 +40,12 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
     async def disconnect(self, close_code):
         await self.channel_layer.group_discard(self.GROUP_NAME, self.channel_name)
 
+    async def send_ready_state(self, event):
+        await self.send_json(content={
+            "type": "ready_state",
+            "payload": event['text'],
+        })
+
     async def send_log(self, event):
         await self.send_json(content={
             "type": "log",
@@ -51,3 +57,6 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
             "type": "status",
             "payload": event['text'],
         })
+
+    async def terminate(self, *args, **kwargs):
+        await self.close()

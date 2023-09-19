@@ -22,7 +22,7 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
 
         this.state = {
             isResizeEnabled: true,
-            currentBreakpoint: 'lg', // Default breakpoint
+            currentBreakpoint: 'lg',
         };
     }
 
@@ -47,7 +47,7 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
 
     componentDidMount() {
         window.addEventListener('resize', this.handleResize);
-        this.handleResize(); // Initial call to set the correct breakpoint
+        this.handleResize();
     }
 
     componentWillUnmount() {
@@ -63,9 +63,9 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
 
         return (
             <div className="grid-container">
-                <button onClick={this.toggleResize}>
-                    {isResizeEnabled ? 'Disable Resize' : 'Enable Resize'}
-                </button>
+                {/*<button onClick={this.toggleResize}>*/}
+                {/*    {isResizeEnabled ? 'Disable Resize' : 'Enable Resize'}*/}
+                {/*</button>*/}
                 <GridLayout
                     className="layout mx-0"
                     cols={cols[currentBreakpoint]}
@@ -81,11 +81,10 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
                             data-grid={{
                                 x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
                                 y: Math.floor(index / itemsPerRow),
-                                w: cols[currentBreakpoint] / itemsPerRow, // Width is 1/3 of the current column size
-                                h: cols[currentBreakpoint] / itemsPerRow, // Height is 1/3 of the current column size
-                                // static: !isResizeEnabled,
+                                w: cols[currentBreakpoint] / itemsPerRow,
+                                h: cols[currentBreakpoint] / itemsPerRow,
                             }}
-                            className={`w-full row-span-4 dark:bg-d-secondary  shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] overflow-scroll`}>
+                            className={`w-full dark:bg-d-secondary  shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] overflow-scroll`}>
                             {child}
                         </Card>
                     ))}

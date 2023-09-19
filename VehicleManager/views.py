@@ -12,6 +12,7 @@ from PluginManager.models import Plugin
 from SoraSharp import MISSION_TYPES
 from SoraSharp.utils.decorators import (SuperuserRequiredMixin,
                                         superuser_required)
+from VehicleManager.controllers import Controller
 from VehicleManager.exceptions import ArmingError, MissionPreparingError, MissionError
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
@@ -64,17 +65,28 @@ def vehicle_controlling(request: Request, id: int) -> Response:
         raise NotFound("Plugin mission not enabled or not incompatible.")
 
 
-@superuser_required
-@api_view(['POST'])
-def connect_to_vehicle(request: Request, id: int) -> Response:
-    try:
-        vehicle = VehicleModel.objects.get(id=id)
+class VehicleConnectionCreateDeleteView(SuperuserRequiredMixin, APIView):
+    @staticmethod
+    def get_vehicle(id_: int) -> VehicleModel:
+        try:
+            return VehicleModel.objects.get(id=id_)
+        except VehicleModel.DoesNotExist:
+            raise NotFound("Vehicle not found.")
+
+    def post(self, request: Request, id: int) -> Response:
+        vehicle = self.get_vehicle(id)
         controller = vehicle.get_controller()
         if not controller.connected:
             controller.connect()
         return Response(status=status.HTTP_204_NO_CONTENT)
-    except VehicleModel.DoesNotExist:
-        raise NotFound("Vehicle not found.")
+
+    def delete(self, request: Request, id: int) -> Response:
+        vehicle = self.get_vehicle(id)
+        controller = vehicle.get_controller()
+        if controller.connected:
+            controller.disconnect()
+            controller.initialized = False
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class VehicleListCreateView(SuperuserRequiredMixin, APIView):
@@ -103,7 +115,7 @@ class VehicleGetUpdateDeleteView(SuperuserRequiredMixin, APIView):
         try:
             return VehicleModel.objects.get(id=id_)
         except VehicleModel.DoesNotExist:
-            raise NotFound("User not found.")
+            raise NotFound("Vehicle not found.")
 
     def get(self, request: Request, id: int) -> Response:
         vehicles = self.get_vehicle(id)

@@ -12,6 +12,6 @@ class MissionPreparingError(Exception): pass
 
 
 class VehicleConnectionError(APIException):
-    status_code = status.HTTP_502_BAD_GATEWAY
+    status_code = status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS
     default_detail = "Could not connect to vehicle."
     default_code = "connection_error"

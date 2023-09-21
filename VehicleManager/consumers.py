@@ -1,5 +1,7 @@
+from json import JSONDecodeError
 from typing import Union
 
+from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
@@ -8,7 +10,6 @@ from VehicleManager.models import VehicleModel
 
 
 class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
-    GROUP_NAME = "vehicle_status_group_"
 
     def __init__(self, *args, **kwargs):
         super().__init__(args, kwargs)
@@ -27,22 +28,39 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
         await self.get_controller(vehicle_id)
         if user is not None and user.is_authenticated and self.controller is not None:
             if self.controller.connected:
-                await self.channel_layer.group_add(self.GROUP_NAME + str(vehicle_id), self.channel_name)
+                await self.channel_layer.group_add(self.controller.group_name, self.channel_name)
                 await self.accept()
-                await self.send_json({
-                    "type": "modes",
-                    "payload": list(self.controller.vehicle._mode_mapping.keys()),
-                })
                 return
 
         await self.close()
 
     async def disconnect(self, close_code):
-        await self.channel_layer.group_discard(self.GROUP_NAME, self.channel_name)
+        await self.channel_layer.group_discard(self.controller.group_name, self.channel_name)
+
+    async def receive(self, text_data=None, *args, **kwargs):
+        try:
+            content = await self.decode_json(text_data)
+        except JSONDecodeError:
+            return
+        match content:
+            case {"get": "modes"}:
+                modes = self.controller.available_modes
+                if modes is not None:
+                    await self.send_json({
+                        "type": "modes",
+                        "payload": modes,
+                    })
 
     async def send_ready_state(self, event):
         await self.send_json(content={
             "type": "ready_state",
+            "payload": event['text'],
+        })
+
+    async def send_modes(self, event):
+        print(event['text'])
+        await self.send_json(content={
+            "type": "modes",
             "payload": event['text'],
         })
 

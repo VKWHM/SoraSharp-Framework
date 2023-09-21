@@ -1,7 +1,7 @@
 import React, {useContext} from 'react';
 import {FormProps} from "../../types/Elements";
 import {Button} from "@material-tailwind/react";
-import {darkModeContext} from "../DarkModeToggle";
+import {darkModeContext} from "./DarkModeToggle";
 
 interface Props extends FormProps {
     button_text: string;

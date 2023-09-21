@@ -1,0 +1,44 @@
+import React, {memo, useContext} from "react";
+import {darkModeContext} from "../DarkModeToggle";
+import {Button, Input, MenuHandler, MenuItem, MenuList, Menu, Typography} from "@material-tailwind/react";
+import {useRequest} from "../../Hooks";
+import {useParams} from "react-router-dom";
+
+type Props = {
+    mode: string | undefined,
+    modes: string[] | undefined,
+}
+export default memo(function Mode({mode, modes}: Props) {
+    const {id} = useParams();
+    const {darkMode} = useContext(darkModeContext);
+    const request = useRequest();
+    const changeMode = async (mode: string) => {
+        await request.post(`/api/vehicles/${id}/command`, {command: "change_mode", mode})
+    }
+    return (
+        <Menu>
+            <MenuHandler>
+                <Button
+                    disabled={!mode || !modes}
+                    variant={'filled'}
+                    color={darkMode ? 'teal' : 'green'}
+                    size={'sm'}
+                >
+                    {mode ? mode : "Mode"}</Button>
+            </MenuHandler>
+            <MenuList className={'max-h-56 dark:bg-d-secondary dark:border-d-secondary'}>
+                {modes && modes.map(m => (
+                    <MenuItem key={m}
+                              onClick={() => changeMode(m)}
+                              className={'hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white'}>
+                        <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                    variant={'small'}
+                                    className="font-medium">
+                            {m}
+                        </Typography>
+                    </MenuItem>
+                ))}
+            </MenuList>
+        </Menu>
+    );
+})

@@ -1,7 +1,7 @@
 import {IVehicle} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState, JSX} from "react";
 import {useNavigate} from "react-router-dom";
-import {darkModeContext} from "./DarkModeToggle";
+import {darkModeContext} from "./elements/DarkModeToggle";
 import {
     Button,
     Card,

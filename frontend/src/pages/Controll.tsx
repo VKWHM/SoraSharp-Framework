@@ -15,11 +15,15 @@ import {
     Tooltip,
     Typography
 } from "@material-tailwind/react";
-import DarkModeToggle, {darkModeContext} from "../components/DarkModeToggle";
+import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
 import Page from "../components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faBackward, faRightFromBracket, faSatelliteDish} from "@fortawesome/free-solid-svg-icons";
-import {faRectangleXmark} from "@fortawesome/free-regular-svg-icons";
+import {faRightFromBracket} from "@fortawesome/free-solid-svg-icons";
+import GPS from "../components/elements/vehicle_status/GPS";
+import Battery from "../components/elements/vehicle_status/Battery";
+import Mode from "../components/elements/vehicle_status/Mode";
+import Arm from "../components/elements/vehicle_status/Arm";
+import Alt from "../components/elements/vehicle_status/Altitude";
 
 
 type Action = {
@@ -27,7 +31,7 @@ type Action = {
     payload: any,
 }
 
-const enum ReadyStatus {
+export const enum ReadyStatus {
     NOT_CONNECTED = 0,
     WAITING_TO_BE_READY,
     READY,
@@ -35,7 +39,7 @@ const enum ReadyStatus {
 
 interface IVehicle {
     connected: boolean,
-    status?: IVehicleStatus,
+    status: IVehicleStatus,
     modes?: string[],
     ready_state: {
         level: ReadyStatus,
@@ -48,23 +52,51 @@ const initialStatus: IVehicle = {
     ready_state: {
         level: ReadyStatus.NOT_CONNECTED,
         msg: "Not connected yet"
-    }
+    },
+    status: {},
 
 }
+function areValuesEqual(objA: Record<any, any>, objB: Record<any, any>, fixedKeys: Array<any>) {
+  for (const key of fixedKeys) {
+    if (objA[key] !== objB[key]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 
 function reducer(state: IVehicle, action: Action): IVehicle {
     switch (action.type) {
         case "status":
-            const newState = {...state, status: Object.assign({}, state.status, action.payload)}
-            if (newState.status.armed && newState.status.location.alt >= 1) {
-                newState.ready_state.level = ReadyStatus.READY
-                newState.ready_state.msg = "Flying"
+            for (const [k,v] of Object.entries(action.payload)) {
+                const keys = Object.keys(action.payload[k])
+                // @ts-ignore
+                if (state.status[k] === undefined) {
+                    // @ts-ignore
+                    state.status[k] = action.payload[k]
+                    // @ts-ignore
+                } else if (keys.length !== 0 && !areValuesEqual(state.status[k], action.payload[k], keys)) {
+                    // @ts-ignore
+                    state.status[k] = action.payload[k]
+                    // @ts-ignore
+                } else if (keys.length === 0 && state.status[k] != action.payload[k]) {
+                    // @ts-ignore
+                    state.status[k] = action.payload[k]
+                }
             }
-            return newState;
+            if (state.status.armed && (state.status.location && state.status.location.alt >= 1)) {
+                state.ready_state.level = ReadyStatus.READY
+                state.ready_state.msg = "Flying"
+            }
+            return {...state};
         case "modes":
             return {...state, modes: action.payload}
         case "ready_state":
             if (action.payload.msg !== state.ready_state.msg) {
+                if (action.payload.level === ReadyStatus.NOT_CONNECTED) {
+                    state.status = {};
+                }
                 return {...state, ready_state: action.payload};
             }
             return state;
@@ -77,22 +109,41 @@ function reducer(state: IVehicle, action: Action): IVehicle {
 
 export default function Controll() {
     const {id} = useParams();
+    const [info] = useVehicle(Number(id));
+    const [plugins] = usePlugins();
+
     const {darkMode} = useContext(darkModeContext);
     const navigate = useNavigate();
     const request = useRequest();
     const [socket, reconnect] = useWebsocket(`/ws/vehicles/${id}/status`);
-    const [info] = useVehicle(Number(id));
-    const [plugins] = usePlugins();
-    const [vehicle, dispatch] = useReducer(reducer, initialStatus);
+
+
     const [loading, setLoading] = useState<boolean>(false);
     const [open, setOpen] = useState<boolean>(false);
 
+    const [vehicle, dispatch] = useReducer(reducer, initialStatus);
     // const [component_loading, err, Component] = useRemoteComponent(`${window.location.protocol}//${window.location.hostname}:8000/static/frontend/js/main.js`);
-
     const breakpoints = {lg: 1200, md: 996, sm: 768, xs: 480};
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 120, md: 100, sm: 80, xs: 60};
 
+
+    const modes = {
+        interval: undefined,
+        start: () => {
+            // @ts-ignore
+            modes.interval = setInterval(modes.fetch_modes, 2000);
+        },
+        fetch_modes: () => {
+            socket!.send(JSON.stringify({get: "modes"}))
+            if (vehicle.modes !== undefined) {
+                modes.stop()
+            }
+        },
+        stop: () => {
+            clearInterval(modes.interval);
+        }
+    }
     let ready_status_color: string;
     switch (vehicle.ready_state.level) {
         case ReadyStatus.READY:
@@ -107,6 +158,7 @@ export default function Controll() {
     }
     useEffect(() => {
         if (socket !== null) {
+            modes.start()
             socket.addEventListener("close", () => {
                 dispatch({
                     type: "ready_state", payload: {
@@ -114,6 +166,7 @@ export default function Controll() {
                         msg: "Communication Lost"
                     }
                 })
+                modes.stop()
             })
             socket.addEventListener("message", (event) => {
                 dispatch(JSON.parse(event.data));
@@ -127,18 +180,26 @@ export default function Controll() {
                 className={`px-5 py-3 w-[calc(100%+15px)] fixed z-20 dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
                 <div
                     className={`absolute w-2/3 h-full top-0 left-0 bg-gradient-to-r via-transparent ${ready_status_color}`}></div>
-                <div className={'flex justify-between items-center z-10'}>
-                    <div>
+                <div className={'flex justify-between items-center z-10 gap-5'}>
+                    <div className={'flex-1 flex justify-between items-center'}>
                         <div>
                             <Typography variant="h4" {...!darkMode && {color: "blue-gray"}}
                                         className={`dark:text-gray-300`}>
                                 {info?.name}
                             </Typography>
+                            <Typography variant="small" {...!darkMode && {color: "blue-gray"}}
+                                        className="font-normal dark:text-gray-300">
+                                {vehicle.ready_state.msg}
+                            </Typography>
                         </div>
-                        <Typography variant="small" {...!darkMode && {color: "blue-gray"}}
-                                    className="font-normal dark:text-gray-300">
-                            {vehicle.ready_state.msg}
-                        </Typography>
+                        <div className={'flex justify-start items-center gap-3'}>
+
+                            <Battery battery={vehicle.status?.battery} />
+                            <GPS gps={vehicle.status?.gps_0} />
+                            <Alt alt={vehicle.status?.location?.alt}/>
+                            <Mode mode={vehicle.status?.mode} modes={vehicle.modes}/>
+                            <Arm armed={vehicle.status?.armed} ready_state={vehicle.ready_state.level}/>
+                        </div>
                     </div>
                     <div className={`flex gap-2 justify-end mr-3`}>
                         <DarkModeToggle/>

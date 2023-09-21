@@ -1,8 +1,10 @@
 import asyncio
 import logging
+import time
 from abc import ABCMeta, abstractmethod
+from collections import defaultdict
 from threading import Event, Thread
-from typing import Dict, NoReturn, Self, Type, Union
+from typing import Dict, NoReturn, Self, Type, Union, Callable
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -38,9 +40,9 @@ class Controller(metaclass=ABCMeta):
         """
         if model.pk not in cls._instances.keys():
             kwargs["model_instance"] = model
-            cls._instances[model.pk] = super().__new__(cls)
+            cls._instances[int(model.pk)] = super().__new__(cls)
             logger.debug(f"Controller for {model} is created.")
-        return cls._instances[model.pk]
+        return cls._instances[int(model.pk)]
 
     # noinspection PyTypeChecker
     def __init__(self, connection_string: str, baudrate: int, model: Model = None):
@@ -56,11 +58,13 @@ class Controller(metaclass=ABCMeta):
             return  # to prevent re-initialization
         self.initialized = True
         self.__heartbeat_level = 0
-        self._status = {}
+        self._status = defaultdict(dict)
+        self._channel_layer = get_channel_layer()
         self.model = model
         self.baudrate = baudrate
         self.connection_string = connection_string
         self.vehicle: Vehicle = None
+        self.available_modes = None
         self._mission_plan = None
         self._start_event = Event()
         self._connection_event = Event()
@@ -92,17 +96,20 @@ class Controller(metaclass=ABCMeta):
     def isStarted(self):
         return self._start_event.is_set()
 
+    @property
+    def group_name(self):
+        return 'vehicle_status_group' + str(self.model.id)
+
     @async_to_sync
     async def logger(self, message, level=logging.INFO):
-        channel_layer = get_channel_layer()
-        await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+        await self._channel_layer.group_send(self.group_name, {
             'type': 'send.log',
             'text': {
                 "msg": message,
                 "level": level,
             },
         })
-        msg = f" ({self.model.name}) {message}"
+        msg = f"({self.model.name}) {message}"
         match level:
             case logging.DEBUG:
                 logger.debug(msg)
@@ -117,16 +124,15 @@ class Controller(metaclass=ABCMeta):
 
     async def broadcast_vehicle_status(self):
         counter = 0
-        channel_layer = get_channel_layer()
         while self._connected:
-            await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+            await self._channel_layer.group_send(self.group_name, {
                 'type': 'send.status',
                 'text': self._status,
             })
 
             try:
                 if counter % 2 == 0 and self.check_is_armable():
-                    await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+                    await self._channel_layer.group_send(self.group_name, {
                         'type': 'send.ready.state',
                         'text': {
                             "level": 2,
@@ -134,7 +140,7 @@ class Controller(metaclass=ABCMeta):
                         },
                     })
             except ArmingError as e:
-                await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+                await self._channel_layer.group_send(self.group_name, {
                     'type': 'send.ready_state',
                     'text': {
                         "level": 1,  # Waiting for ready
@@ -145,7 +151,7 @@ class Controller(metaclass=ABCMeta):
             counter += 1
             await asyncio.sleep(.4)
         else:
-            await channel_layer.group_send("vehicle_status_group_" + str(self.model.id), {
+            await self._channel_layer.group_send(self.group_name, {
                 'type': 'terminate',
             })
 
@@ -185,6 +191,11 @@ class Controller(metaclass=ABCMeta):
             raise MissionPreparingError("The vehicle is not connected.")
         if plugin.type != self.type:
             raise MissionPreparingError("The type of Mission is not compatible with Vehicle.")
+        for flag in self._ready_flags:
+            match flag:
+                case ("parameters", msg, event) if not event.is_set:
+                    self.logger(f"Require parameters for setting mission. {msg}")
+                    event.wait()
         mission_module = getattr(plugin.get_module(), "mission")
         mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
@@ -220,7 +231,7 @@ class Controller(metaclass=ABCMeta):
                 else:
                     self.vehicle.add_attribute_listener(name, getattr(self, listener))
 
-        self._register_attr_listeners()
+        self._register_listeners()
 
     def __msg_HEARTBEAT(self, vehicle, name, m):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:
@@ -232,9 +243,14 @@ class Controller(metaclass=ABCMeta):
                     self._status.update({"armed": vehicle.armed})
                 case ("mode", _, e):
                     e.set()
+                    self.available_modes = list(vehicle._mode_mapping.keys())
+                    async_to_sync(self._channel_layer.group_send(self.group_name, {
+                        "type": "send.modes",
+                        "text": self.available_modes,
+                    }))
                     self._status.update({"mode": vehicle.mode.name})
 
-        self.vehicle.remove_message_listener("armed", self.__msg_HEARTBEAT)
+        self.vehicle.remove_message_listener("HEARTBEAT", self.__msg_HEARTBEAT)
 
     def __attr_parameters(self, *args, **kwargs):
         for flag in self._ready_flags:
@@ -275,20 +291,27 @@ class Controller(metaclass=ABCMeta):
                 self.__heartbeat_level = 0
 
     @abstractmethod
-    def _register_attr_listeners(self) -> None:
+    def _register_listeners(self) -> None:
         pass
 
-    def _register_module_attr_listeners(self, module) -> None:
+    def _register_object_listeners(self, module) -> None:
         """
         Register attribute listeners from a module.
 
         Args:
             module: The module containing attribute listeners.
         """
-        attr_listeners = filter(lambda m: m.startswith("_attr_"), dir(module))
-        for listener in attr_listeners:
-            attr_name = listener.replace("_attr_", "").replace("__", ".")
-            self.vehicle.add_attribute_listener(attr_name, getattr(self, listener))
+        for prefix in ['_attr_', '_msg_', '_parameter_']:
+            listeners = filter(lambda m: m.startswith(prefix), dir(module))
+            for listener in listeners:
+                name = listener.replace(prefix, "").replace("__", ".")
+                match prefix:
+                    case '_attr_':
+                        self.vehicle.add_attribute_listener(name, getattr(self, listener))
+                    case '_msg_':
+                        self.vehicle.add_message_listener(name, getattr(self, listener))
+                    case '_parameter_':
+                        self.vehicle.parameters.add_attribute_listener(name.upper(), getattr(self, listener))
 
     def disconnect(self):
         """
@@ -301,3 +324,57 @@ class Controller(metaclass=ABCMeta):
 
     def __del__(self):
         self.disconnect()
+
+    class StatusListener:
+        MESSAGE_LISTENER = 0
+        ATTRIBUTE_LISTENER = 1
+
+        cancel: bool = NotImplemented
+
+        def __init__(self, vehicle: Vehicle):
+            """
+            Initialize the StatusListener.
+
+            """
+
+            self.cancel = False
+            self.event = Event()
+            self.__vehicle = vehicle
+            self.__callback = None
+            self.__sleep_duration = None
+            self.__type = None
+
+        def register(self, name: str, callback: Callable, duration: int = 1,
+                     type_: Union[ATTRIBUTE_LISTENER, MESSAGE_LISTENER] = ATTRIBUTE_LISTENER):
+            self.__callback = callback
+            self.__sleep_duration = duration
+            self.__type = type_
+            self.__add_listener(name)
+            self.event.clear()
+
+        def __call__(self, vehicle: Vehicle, name: str, value):
+            if self.__callback is None:
+                raise NotImplementedError("The Callback Function is not Implemented.")
+
+            if self.cancel:
+                self.__remove_listener(name)
+                self.event.set()
+
+            if self.__callback(value):
+                self.__remove_listener(name)
+                time.sleep(self.__sleep_duration)
+                self.event.set()
+
+        def __remove_listener(self, name: str):
+            match self.__type:
+                case self.ATTRIBUTE_LISTENER:
+                    self.__vehicle.remove_attribute_listener(name, self)
+                case self.MESSAGE_LISTENER:
+                    self.__vehicle.remove_message_listener(name, self)
+
+        def __add_listener(self, name: str):
+            match self.__type:
+                case self.ATTRIBUTE_LISTENER:
+                    self.__vehicle.add_attribute_listener(name, self)
+                case self.MESSAGE_LISTENER:
+                    self.__vehicle.add_message_listener(name, self)

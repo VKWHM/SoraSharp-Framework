@@ -59,6 +59,7 @@ export interface IBattery {
     voltage: number,
     current: number,
     level: number,
+    capacity: number | undefined,
 }
 
 export interface ILocation {

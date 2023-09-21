@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {darkModeContext} from "./components/DarkModeToggle";
+import {darkModeContext} from "./components/elements/DarkModeToggle";
 import {authContext, RequireAuth} from "./authentication";
 import {BrowserRouter, Routes, Route} from "react-router-dom";
 import Login from "./pages/Login";

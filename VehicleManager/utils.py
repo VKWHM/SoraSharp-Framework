@@ -1,12 +1,11 @@
 import math
 import re
-import time
 import warnings
 from collections import namedtuple
 from threading import Event
 from typing import NamedTuple, Type, Union
 
-from dronekit import LocationGlobalRelative, Vehicle
+from dronekit import LocationGlobalRelative
 
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=FutureWarning)
@@ -44,28 +43,6 @@ class GPSLocation(LocationGlobalRelative):
 
     def export(self):
         return [self.lat, self.lon, self.alt]
-
-
-class AttributeListener:
-    def __init__(self, event: Event, sleep_duration: int = 1):
-        """
-        Initialize the AttributeListener.
-
-        Args:
-            event (Event): Event object to signal completion.
-            sleep_duration (int, optional): Duration to sleep before setting the event. Defaults to 1.
-        """
-        self.callback = None
-        self.event = event
-        self.sleep_duration = sleep_duration
-
-    def __call__(self, vehicle: Vehicle, attr_name: str, value):
-        if self.callback is None:
-            raise NotImplementedError("The Callback Function is not Implemented.")
-        if self.callback(value):
-            vehicle.remove_attribute_listener(attr_name, self)
-            time.sleep(self.sleep_duration)
-            self.event.set()
 
 
 class MissionCommand(namedtuple("MissionCommand", ("name", "arguments"))):

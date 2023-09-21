@@ -1,17 +1,15 @@
 import logging
 import time
-from threading import Event
 
 from django.utils import timezone
 from dronekit import (LocationGlobalRelative,
                       Vehicle, VehicleMode, Battery, GPSInfo, Attitude)
 from pymavlink import mavutil
 
-from PluginManager.models import Plugin
-from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER, TYPE_DRONE_PLUGIN
+from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER
 from VehicleManager.exceptions import MissionError
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.utils import (AttributeListener, MissionCommand,
+from VehicleManager.utils import (MissionCommand,
                                   get_distance_metres)
 
 from .abstract_controller import Controller
@@ -43,8 +41,11 @@ class DroneController(Controller):
         })
 
     def _attr_battery(self, vehicle: Vehicle, attr_name, value: Battery):
-        self._status.update({
-            'battery': value.__dict__,
+        self._status['battery'].update(value.__dict__)
+
+    def _parameter_batt_capacity(self, vehicle: Vehicle, parameter_name, value: float):
+        self._status['battery'].update({
+            "capacity": value,
         })
 
     def _attr_armed(self, vehicle: Vehicle, attr_name, value: bool):
@@ -62,14 +63,14 @@ class DroneController(Controller):
             'location': value.__dict__,
         })
 
-    def _register_attr_listeners(self):
-        self._register_module_attr_listeners(self)
-        drone_plugins = Plugin.objects.filter(is_enable=True,
-                                              type__in=[TYPE_DRONE_PLUGIN, TYPE_DRONE_MISSION_CONTROLLER])
-        for plugin in drone_plugins:
-            module = plugin.get_module()
-            self._register_module_attr_listeners(module)
-        logger.debug("Attribute listeners are registered.")
+    def _register_listeners(self):
+        self._register_object_listeners(self)
+        # drone_plugins = Plugin.objects.filter(is_enable=True,
+        #                                       type__in=[TYPE_DRONE_PLUGIN, TYPE_DRONE_MISSION_CONTROLLER])
+        # for plugin in drone_plugins:
+        #     module = plugin.get_module()
+        #     self._register_object_listeners(module)
+        logger.debug("listeners are registered.")
 
     def _send_global_velocity(self, velocity_x, velocity_y, velocity_z, duration):
         """
@@ -206,8 +207,7 @@ class DroneController(Controller):
         assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
         mission: DroneMissionPlanner = self._mission_plan(self.vehicle, self.logger)
 
-        event = Event()
-        attr_listener = AttributeListener(event)
+        listener = self.StatusListener(self.vehicle)
         command = next(mission, None)
         if command is None:
             raise MissionError("The Plan don't has any step functions.")
@@ -230,24 +230,21 @@ class DroneController(Controller):
                 self.logger(f"Vehicle is taking off to {target_alt} meters.")
                 self.vehicle.simple_takeoff(target_alt)
 
-            attr_listener.callback = (lambda value: abs(value.alt - target_alt) <= .5)
-            self.vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
+            listener.register("location.global_relative_frame", (lambda value: abs(value.alt - target_alt) <= .5))
+            listener.event.wait()
 
-            event.wait()
             self.logger("Vehicle reached target altitude.")
 
             while (command := next(mission, None)) is not None:
-                event.clear()
                 match command.name:
                     case MissionCommand.GOTO_WAYPOINT:
                         location: LocationGlobalRelative = command.arguments[0]
 
-                        attr_listener.callback = (lambda value: get_distance_metres(value, location) <= 2)
                         self.vehicle.simple_goto(*command.arguments)
+                        listener.register("location.global_relative_frame",
+                                          (lambda value: get_distance_metres(value, location) <= 2))
                         self.logger(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
-
-                        self.vehicle.add_attribute_listener("location.global_relative_frame", attr_listener)
-                        event.wait()
+                        listener.event.wait()
 
                     case MissionCommand.SET_YAW:
                         degree, relative = command.arguments
@@ -255,12 +252,10 @@ class DroneController(Controller):
                             degree += self.vehicle.heading
                             degree %= 360
 
-                        attr_listener.callback = (lambda value: abs(value - degree) <= 5)
                         self._condition_yaw(degree)
+                        listener.register("heading", (lambda value: abs(value - degree) <= 5))
                         self.logger(f"Vehicle is turning to {degree} degrees.")
-
-                        self.vehicle.add_attribute_listener("heading", attr_listener)
-                        event.wait()
+                        listener.event.wait()
 
                     case MissionCommand.SET_AIRSPEED:
                         self.vehicle.airspeed = command.arguments[0]

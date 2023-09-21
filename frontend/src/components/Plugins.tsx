@@ -1,6 +1,6 @@
 import {IPlugin, PTypes} from "../types/Serializers";
 import React, {memo, useContext, useRef, useState} from "react";
-import {darkModeContext} from "./DarkModeToggle";
+import {darkModeContext} from "./elements/DarkModeToggle";
 import {
     Button,
     Card,

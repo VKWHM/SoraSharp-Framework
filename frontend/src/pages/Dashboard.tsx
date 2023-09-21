@@ -1,6 +1,6 @@
 import React, {createContext, useContext} from 'react';
 import {useNavigate} from "react-router-dom";
-import DarkModeToggle, {darkModeContext} from "../components/DarkModeToggle";
+import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
 import {authContext, Authentication} from "../authentication";
 import {ISUser} from "../types/Serializers";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";

@@ -1,7 +1,7 @@
 import React, {useContext, useReducer} from 'react';
 import {Authentication} from "../authentication";
 import Form from "../components/elements/Form";
-import DarkModeToggle, {darkModeContext} from "../components/DarkModeToggle";
+import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
 import {authContext} from "../authentication";
 import {Navigate} from "react-router";
 import Container from "../components/elements/Container";

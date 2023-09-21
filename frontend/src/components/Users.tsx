@@ -1,7 +1,7 @@
 import {IUser} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState} from "react";
 import {selfContext} from "../pages/Dashboard";
-import {darkModeContext} from "./DarkModeToggle";
+import {darkModeContext} from "./elements/DarkModeToggle";
 import {
     Button,
     Card,

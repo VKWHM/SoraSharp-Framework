@@ -1,0 +1,55 @@
+import {memo, useContext, useEffect, useRef, useState} from "react";
+import {darkModeContext} from "../DarkModeToggle";
+
+export enum Levels  {
+    DEBUG = 10,
+    INFO = 20,
+    WARNING = 30 ,
+    ERROR = 40 ,
+    CRITICAL = 50 ,
+}
+
+
+type Props = {
+    logs: Set<{
+        message: string,
+        level: Levels
+    }>
+}
+
+
+export default memo(function Logs({logs}: Props) {
+    const {darkMode} = useContext(darkModeContext);
+    const ref = useRef<HTMLDivElement>(null);
+    const logColors = darkMode ? {
+        10: "text-gray-500",
+        20: "text-blue-600",
+        30: "text-yellow-700",
+        40: "text-deep-orange-700",
+        50: "text-red-800",
+    } : {
+        10: "text-gray-700",
+        20: "text-blue-700",
+        30: "text-yellow-900",
+        40: "text-deep-orange-700",
+        50: "text-red-800",
+    }
+    const logs_ = [...logs];
+    useEffect(() => {
+        if (ref.current!.scrollHeight - ref.current!.scrollTop - 100 <= ref.current!.clientHeight) {
+            ref.current!.scrollTop = ref.current!.scrollHeight;
+        }
+    });
+    return (
+        <div ref={ref} className={`${darkMode ? "bg-gray-900" : "bg-gray-200"} h-full w-full rounded-lg p-2 overflow-scroll`}>
+            {logs_.map((log, index) => (
+                <div className={`flex ${darkMode ? "even:bg-gray-900" : "even:bg-gray-300/50"}`}>
+                    <span className={'mr-2 pr-2 border-r-2 border-r-gray-500'}>{String(index + 1).padStart(3, '0')}</span>
+                    <span key={`log_item_${index}`} className={`${logColors[log.level]} text-sm`}>
+                        {`${log.message}`}
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
+});

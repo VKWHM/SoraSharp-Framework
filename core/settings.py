@@ -149,7 +149,7 @@ LOGGING = {
     # Add a verbose formatter
     'formatters': {
         'verbose': {
-            'format': '[{levelname}] [{asctime}] [{module}]: {message}',
+            'format': '[{levelname}] [{asctime}] [{name}]: {message}',
             'style': '{',
         },
         'file_verbose': {

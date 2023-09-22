@@ -17,7 +17,7 @@ from VehicleManager.exceptions import ArmingError, MissionPreparingError, Missio
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
 
-logger = logging.getLogger("VehicleManager")
+logger = logging.getLogger("VehicleManager.views")
 
 
 @api_view(['POST'])
@@ -32,7 +32,7 @@ def vehicle_controlling(request: Request, id: int) -> Response:
         logger.warning(f"({request.user.username}) {msg}")
         return Response({"detail": msg}, status=status.HTTP_403_FORBIDDEN)
     if controller.isStarted:
-        msg = "The vehicle has already started mission. You can't send command to it."
+        msg = f"The vehicle {vehicle.name} has already started mission. You can't send command to it."
         logger.warning(f"({request.user.username}) {msg}")
         return Response({"detail": msg}, status=status.HTTP_403_FORBIDDEN)
     try:
@@ -44,7 +44,7 @@ def vehicle_controlling(request: Request, id: int) -> Response:
                 controller.arm_vehicle()
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "change_mode", "mode": mode} if mode in controller.available_modes:
-                controller.logger(f"Change mode to {mode}")
+                controller.logger.info(f"Change mode to {mode}")
                 controller.vehicle.mode = mode
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "set_mission", "id": mission_id} if isinstance(mission_id, int):
@@ -57,10 +57,10 @@ def vehicle_controlling(request: Request, id: int) -> Response:
             case _:
                 return Response({"detail": "Invalid Command."}, status=status.HTTP_400_BAD_REQUEST)
     except (MissionPreparingError, ArmingError) as e:
-        controller.logger(str(e), level=logging.WARNING)
+        controller.logger.warning(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
     except MissionError as e:
-        controller.logger(str(e), level=logging.ERROR)
+        controller.logger.error(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
 
     except Plugin.DoesNotExist:

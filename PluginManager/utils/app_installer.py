@@ -14,7 +14,7 @@ from PluginManager import urls
 from SoraSharp.utils.static_files_installer import (append_to_statics,
                                                     remove_from_statics)
 
-logger = logging.getLogger("PluginManager")
+logger = logging.getLogger("PluginManager.utils.app_installer")
 
 
 def create_and_apply_migrations(name: str) -> None:

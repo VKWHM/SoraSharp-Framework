@@ -1,4 +1,3 @@
-import logging
 from abc import ABCMeta
 from typing import Dict, List, NoReturn, Type, final
 
@@ -25,7 +24,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             func = getattr(self, self.__funcs.pop())
         except IndexError:
             raise StopIteration
-        self.logger(f"Calling step {self.__steps - len(self.__funcs)} function...", level=logging.DEBUG)
+        self.logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
         result = func(self.__vehicle)
         assert isinstance(result, MissionCommand)
         return result

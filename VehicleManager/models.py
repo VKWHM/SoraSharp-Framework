@@ -7,12 +7,12 @@ from VehicleManager.controllers import Controller
 
 
 class VehicleTypes(models.Model):
-    name = models.CharField(max_length=255, unique=True)
+    name = models.CharField(max_length=55, unique=True)
     controller = models.CharField(max_length=255)
 
 
 class VehicleModel(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=25)
     type = models.ForeignKey(VehicleTypes, related_name="type", on_delete=models.CASCADE)
     connection_endpoint = models.CharField(max_length=255)
     connection_baudrate = models.IntegerField()

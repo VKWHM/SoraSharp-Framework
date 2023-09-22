@@ -8,7 +8,6 @@ import {
     Button,
     Card, CardFooter,
     CardHeader,
-    Chip,
     Dialog,
     DialogBody,
     IconButton,
@@ -18,12 +17,13 @@ import {
 import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
 import Page from "../components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faRightFromBracket} from "@fortawesome/free-solid-svg-icons";
-import GPS from "../components/elements/vehicle_status/GPS";
-import Battery from "../components/elements/vehicle_status/Battery";
-import Mode from "../components/elements/vehicle_status/Mode";
-import Arm from "../components/elements/vehicle_status/Arm";
-import Alt from "../components/elements/vehicle_status/Altitude";
+import {faLock, faRightFromBracket, faUnlockKeyhole} from "@fortawesome/free-solid-svg-icons";
+import GPS from "../components/elements/vehicle/GPS";
+import Battery from "../components/elements/vehicle/Battery";
+import Mode from "../components/elements/vehicle/Mode";
+import Arm from "../components/elements/vehicle/Arm";
+import Alt from "../components/elements/vehicle/Altitude";
+import Logs, {Levels} from "../components/elements/vehicle/Logs";
 
 
 type Action = {
@@ -40,6 +40,7 @@ export const enum ReadyStatus {
 interface IVehicle {
     connected: boolean,
     status: IVehicleStatus,
+    logs: Set<{message: string, level: Levels}>
     modes?: string[],
     ready_state: {
         level: ReadyStatus,
@@ -49,6 +50,7 @@ interface IVehicle {
 
 const initialStatus: IVehicle = {
     connected: false,
+    logs: new Set(),
     ready_state: {
         level: ReadyStatus.NOT_CONNECTED,
         msg: "Not connected yet"
@@ -101,7 +103,7 @@ function reducer(state: IVehicle, action: Action): IVehicle {
             }
             return state;
         case "log":
-            console.log(action.payload.msg)
+            return {...state, logs: new Set([...state.logs, action.payload])}
         default:
             return state
     }
@@ -120,12 +122,16 @@ export default function Controll() {
 
     const [loading, setLoading] = useState<boolean>(false);
     const [open, setOpen] = useState<boolean>(false);
+    const [pin, setPin] = useState<boolean>(true);
 
     const [vehicle, dispatch] = useReducer(reducer, initialStatus);
     // const [component_loading, err, Component] = useRemoteComponent(`${window.location.protocol}//${window.location.hostname}:8000/static/frontend/js/main.js`);
     const breakpoints = {lg: 1200, md: 996, sm: 768, xs: 480};
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 120, md: 100, sm: 80, xs: 60};
+    const layout = [
+        {i: "key_1", x: 0, y: 0, w: 99, h: 1, minW: 2}
+    ]
 
 
     const modes = {
@@ -203,6 +209,17 @@ export default function Controll() {
                     </div>
                     <div className={`flex gap-2 justify-end mr-3`}>
                         <DarkModeToggle/>
+                        <Tooltip content={`${pin ? "Unlock" : "Lock"} Grid`}>
+                            <IconButton onClick={() => {
+                                setPin(prev => !prev);
+                            }}
+                                        className={`shadow dark:bg-d-quaternary/70`}
+                                        size={"sm"} {...!darkMode && {variant: "text"}}>
+                                <FontAwesomeIcon
+                                    className={`text-gray-800 dark:text-gray-400`}
+                                    icon={pin ? faLock : faUnlockKeyhole}/>
+                            </IconButton>
+                        </Tooltip>
                         <Tooltip content={`Goto Dashboard`}>
                             <IconButton onClick={() => {
                                 navigate("/dashboard")
@@ -256,60 +273,9 @@ export default function Controll() {
                 </div>
             </Card>
             <div className={`m-3 mt-[90px]`}>
-                {/*<ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight}>*/}
-                {/*    <span>hello</span>*/}
-                {/*    <span>this</span>*/}
-                {/*    <span>is</span>*/}
-                {/*    <span>responsive</span>*/}
-                {/*    <span>grid</span>*/}
-                {/*</ResponsiveGrid>*/}
-                {/*<GridLayout*/}
-                {/*  className="layout"*/}
-                {/*  layout={layout}*/}
-                {/*  cols={cols[currentBreakpoint]}*/}
-                {/*  rowHeight={rowHeight[currentBreakpoint]}*/}
-                {/*  width={window.innerWidth}*/}
-                {/*  resizeHandles={['se']} // Allow resizing from the bottom-right corner*/}
-                {/*>*/}
-                {/*          <Card*/}
-                {/*              className={`w-full row-span-4 dark:bg-d-secondary ${!socket && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>*/}
-                {/*              <div>*/}
-                {/*                  <ul>*/}
-                {/*                      <li>Motors: {vehicle.status?.armed ? "Arm" : "Disarm"}</li>*/}
-                {/*                      <li>Mode: {vehicle.status?.mode}</li>*/}
-                {/*                      <li>Location Alt: {vehicle.status?.location?.alt}</li>*/}
-                {/*                      <li>Location Lat: {vehicle.status?.location?.lat}</li>*/}
-                {/*                      <li>Location Lon: {vehicle.status?.location?.lon}</li>*/}
-                {/*                      <li>Airspeed: {vehicle.status?.airspeed}</li>*/}
-                {/*                      <li>Heading: {vehicle.status?.heading}</li>*/}
-                {/*                      <li>GPS: {`${vehicle.status?.gps_0?.epv}, ${vehicle.status?.gps_0?.eph}, ${vehicle.status?.gps_0?.fix_type}, ${vehicle.status?.gps_0?.satellites_visible}`}</li>*/}
-                {/*                      <li>Battery Voltage: {vehicle.status?.battery?.voltage}</li>*/}
-                {/*                      <li>Battery Current: {vehicle.status?.battery?.current}</li>*/}
-                {/*                      <li>Attitude pitch: {vehicle.status?.attitude?.pitch}</li>*/}
-                {/*                      <li>Attitude yaw: {vehicle.status?.attitude?.yaw}</li>*/}
-                {/*                      <li>Attitude roll: {vehicle.status?.attitude?.roll}</li>*/}
-                {/*                  </ul>*/}
-                {/*              </div>*/}
-
-                {/*          </Card>*/}
-                {/*          <Card*/}
-                {/*              key={'b'}*/}
-                {/*              className={`w-full row-span-4 dark:bg-d-secondary ${!socket && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>*/}
-                {/*              <Button onClick={reconnect}>Reconnect</Button>*/}
-                {/*              <Select disabled={socket === null} onChange={(value) => {*/}
-                {/*                  if (value !== undefined) {*/}
-                {/*                      socket?.send(JSON.stringify({*/}
-                {/*                          type: "mode",*/}
-                {/*                          payload: value,*/}
-                {/*                      }))*/}
-                {/*                  }*/}
-                {/*              }}>*/}
-                {/*                  {vehicle.modes !== undefined ? vehicle.modes.map((value_, index) => (*/}
-                {/*                      <Option key={value_ + index} value={value_}>{value_}</Option>*/}
-                {/*                  )) : (*/}
-                {/*                      <Option disabled={true}>Loading...</Option>*/}
-                {/*                  )}*/}
-                {/*              </Select>*/}
+                <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout} pin={pin}>
+                    <Logs logs={vehicle.logs} />
+                </ResponsiveGrid>
                 {/*              <Select disabled={socket === null} onChange={(value) => {*/}
                 {/*                  if (value !== undefined) {*/}
                 {/*                      socket?.send(JSON.stringify({*/}
@@ -325,11 +291,6 @@ export default function Controll() {
                 {/*                      <Option disabled={true}>Loading...</Option>*/}
                 {/*                  )}*/}
                 {/*              </Select>*/}
-                {/*          </Card>*/}
-                {/*      <div key={'c'}>*/}
-                {/*          Hello world*/}
-                {/*      </div>*/}
-                {/*      </GridLayout>*/}
             </div>
             <ConfirmDialog vehicle_id={id!} state={{open, setOpen}} />
         </Page>

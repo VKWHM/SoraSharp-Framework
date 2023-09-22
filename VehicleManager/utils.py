@@ -1,10 +1,14 @@
+import logging
 import math
 import re
+import time
 import warnings
 from collections import namedtuple
 from threading import Event
 from typing import NamedTuple, Type, Union
 
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from dronekit import LocationGlobalRelative
 
 with warnings.catch_warnings():
@@ -66,6 +70,43 @@ class WaitEvents(NamedTuple):
     name: str
     message: str
     event: Type[Event]
+
+
+class CustomLogFormatter(logging.Formatter):
+    def format(self, record):
+        timestamp = self.format_timestamp(record.created)
+        log_message = f"[{timestamp}] [{record.levelname}] [{record.name}]: {record.getMessage()}"
+        return log_message
+
+    @staticmethod
+    def format_timestamp(timestamp):
+        return time.strftime("%H:%M:%S", time.localtime(timestamp))
+
+
+class WebSocketLogHandler(logging.Handler):
+    level = logging.DEBUG
+
+    def __init__(self, group, *args, **kwargs):
+        self.group = group
+        super().__init__(*args, **kwargs)
+        self.setFormatter(CustomLogFormatter())  # Set the custom formatter here
+
+    def emit(self, record: logging.LogRecord):
+        message = self.format(record)
+        self.send_log_message(message, record.levelno)
+
+    @async_to_sync
+    async def send_log_message(self, message, level):
+        channel_layer = get_channel_layer()
+        await channel_layer.group_send(
+            self.group, {
+                "type": "send.log",
+                "text": {
+                    "message": message,
+                    "level": level,
+                }
+            }
+        )
 
 
 # Functions

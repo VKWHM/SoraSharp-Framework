@@ -17,9 +17,9 @@ from SoraSharp import MISSION_TYPES
 from VehicleManager.exceptions import (MissionPreparingError,
                                        VehicleConnectionError, ArmingError)
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.utils import WaitEvents
+from VehicleManager.utils import WaitEvents, WebSocketLogHandler
 
-logger = logging.getLogger("VehicleManager")
+logger = logging.getLogger("VehicleManager.controller.base_controller")
 
 
 class Controller(metaclass=ABCMeta):
@@ -57,14 +57,10 @@ class Controller(metaclass=ABCMeta):
         if getattr(self, 'initialized', False):
             return  # to prevent re-initialization
         self.initialized = True
+
         self.__heartbeat_level = 0
         self._status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
-        self.model = model
-        self.baudrate = baudrate
-        self.connection_string = connection_string
-        self.vehicle: Vehicle = None
-        self.available_modes = None
         self._mission_plan = None
         self._start_event = Event()
         self._connection_event = Event()
@@ -77,8 +73,17 @@ class Controller(metaclass=ABCMeta):
             WaitEvents("gps_0", "Waiting for GPS fix...", Event()),
             WaitEvents("parameters", "Waiting for parameter download...", Event()),
         )
+        self.model = model
+        self.baudrate = baudrate
+        self.connection_string = connection_string
+        self.vehicle: Vehicle = None
+        self.available_modes = None
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
+
+        self.__handler = WebSocketLogHandler(self.group_name)
+        self.logger = logging.getLogger(self.model.name)
+        self.logger.addHandler(self.__handler)
 
     @property
     def connected(self):
@@ -99,28 +104,6 @@ class Controller(metaclass=ABCMeta):
     @property
     def group_name(self):
         return 'vehicle_status_group' + str(self.model.id)
-
-    @async_to_sync
-    async def logger(self, message, level=logging.INFO):
-        await self._channel_layer.group_send(self.group_name, {
-            'type': 'send.log',
-            'text': {
-                "msg": message,
-                "level": level,
-            },
-        })
-        msg = f"({self.model.name}) {message}"
-        match level:
-            case logging.DEBUG:
-                logger.debug(msg)
-            case logging.INFO:
-                logger.info(msg)
-            case logging.WARNING:
-                logger.warning(msg)
-            case logging.ERROR:
-                logger.error(msg)
-            case logging.CRITICAL:
-                logger.critical(msg)
 
     async def broadcast_vehicle_status(self):
         counter = 0
@@ -176,7 +159,7 @@ class Controller(metaclass=ABCMeta):
 
     def arm_vehicle(self) -> Union[bool | NoReturn]:
         if self.check_is_armable():
-            self.logger("Arming Vehicle...")
+            self.logger.info(f"Arming vehicle {self.model.name}...")
             self.vehicle.arm(wait=False)
             return True
 
@@ -194,12 +177,12 @@ class Controller(metaclass=ABCMeta):
         for flag in self._ready_flags:
             match flag:
                 case ("parameters", msg, event) if not event.is_set:
-                    self.logger(f"Require parameters for setting mission. {msg}")
+                    self.logger.info(f"Require parameters for setting mission. {msg}")
                     event.wait()
         mission_module = getattr(plugin.get_module(), "mission")
         mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
-        self.logger(f"Mission plugin {plugin} is set.")
+        self.logger.info(f"Mission plugin {plugin} is set.")
 
     @property
     def has_mission(self):
@@ -221,7 +204,11 @@ class Controller(metaclass=ABCMeta):
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
             raise VehicleConnectionError(str(e))
 
-        logger.info(f"Vehicle {self.model} is connected.")
+        autopilot, dronekit = logging.getLogger(f"{self.model.name} Autopilot"), logging.getLogger(f"{self.model.name} Dronekit")
+        autopilot.handlers, dronekit.handlers = self.vehicle._autopilot_logger.handlers, self.vehicle._logger.handlers
+        dronekit.addHandler(self.__handler), autopilot.addHandler(self.__handler)
+        self.vehicle._autopilot_logger, self.vehicle._logger = autopilot, dronekit
+        self.logger.info(f"Vehicle {self.model} is connected.")
         for t in ["_Controller__msg_", "_Controller__attr_"]:
             listeners = filter(lambda m: m.startswith(t), dir(self))
             for listener in listeners:
@@ -279,15 +266,15 @@ class Controller(metaclass=ABCMeta):
     def __attr_last_heartbeat(self, vehicle, attr_name, value):
         if value >= 29:
             if self._connected:
-                self.logger("No heartbeat in 30 seconds, aborting...", level=logging.ERROR)
+                self.logger.error("No heartbeat in 30 seconds, aborting...")
                 self.connected = False
         elif value >= 5:
             if self.__heartbeat_level < 1:
-                self.logger("No heartbeat in 5 seconds.", level=logging.WARNING)
+                self.logger.warning("No heartbeat in 5 seconds.")
                 self.__heartbeat_level += 1
         elif value >= 1:
             if self.__heartbeat_level > 0:
-                self.logger("Communication restored.")
+                self.logger.info("Communication restored.")
                 self.__heartbeat_level = 0
 
     @abstractmethod
@@ -319,7 +306,7 @@ class Controller(metaclass=ABCMeta):
         """
         if self._connected:
             self.vehicle.close()
-            self.logger("Connection terminated.")
+            self.logger.info("Connection terminated.")
             self.connected = False
 
     def __del__(self):

@@ -12,9 +12,9 @@ from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import (MissionCommand,
                                   get_distance_metres)
 
-from .abstract_controller import Controller
+from .base_controller import Controller
 
-logger = logging.getLogger("VehicleManager")
+logger = logging.getLogger("VehicleManager.controller.drone_controller")
 
 
 class DroneController(Controller):
@@ -221,19 +221,19 @@ class DroneController(Controller):
         try:
             self._start_event.set()
             if self.vehicle.system_status.state == "ACTIVE":
-                self.logger("Vehicle is already in the air.")
+                self.logger.info("Vehicle is already in the air.")
                 location = self.vehicle.location.global_relative_frame
                 location.alt = target_alt
                 self.vehicle.simple_goto(location)
-                self.logger(f"Vehicle is going to {location.alt} meters.")
+                self.logger.info(f"Vehicle is going to {location.alt} meters.")
             else:
-                self.logger(f"Vehicle is taking off to {target_alt} meters.")
+                self.logger.info(f"Vehicle is taking off to {target_alt} meters.")
                 self.vehicle.simple_takeoff(target_alt)
 
             listener.register("location.global_relative_frame", (lambda value: abs(value.alt - target_alt) <= .5))
             listener.event.wait()
 
-            self.logger("Vehicle reached target altitude.")
+            self.logger.info("Vehicle reached target altitude.")
 
             while (command := next(mission, None)) is not None:
                 match command.name:
@@ -243,7 +243,7 @@ class DroneController(Controller):
                         self.vehicle.simple_goto(*command.arguments)
                         listener.register("location.global_relative_frame",
                                           (lambda value: get_distance_metres(value, location) <= 2))
-                        self.logger(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
+                        self.logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
                         listener.event.wait()
 
                     case MissionCommand.SET_YAW:
@@ -254,12 +254,12 @@ class DroneController(Controller):
 
                         self._condition_yaw(degree)
                         listener.register("heading", (lambda value: abs(value - degree) <= 5))
-                        self.logger(f"Vehicle is turning to {degree} degrees.")
+                        self.logger.info(f"Vehicle is turning to {degree} degrees.")
                         listener.event.wait()
 
                     case MissionCommand.SET_AIRSPEED:
                         self.vehicle.airspeed = command.arguments[0]
-                        self.logger(f"Vehicle airspeed is set to {self.vehicle.airspeed} m/s.")
+                        self.logger.info(f"Vehicle airspeed is set to {self.vehicle.airspeed} m/s.")
 
                     case MissionCommand.SET_NED_VELOCITY:
                         is_global = command.arguments[-1]
@@ -267,23 +267,23 @@ class DroneController(Controller):
                             self._send_global_velocity(*command.arguments[:-1])
                         else:
                             self._send_ned_velocity(*command.arguments[:-1])
-                        self.logger(f"Vehicle is moving to {command.arguments[:-1]} m/s.")
+                        self.logger.info(f"Vehicle is moving to {command.arguments[:-1]} m/s.")
 
                     case MissionCommand.SET_SERVO:
                         channel, pwm = command.arguments
                         self._set_servo(self._servos_pin[channel], pwm)
-                        self.logger(f"Servo {channel} is set to {pwm}.")
+                        self.logger.info(f"Servo {channel} is set to {pwm}.")
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]
                         self.vehicle.mode = mode
-                        self.logger(f"Misson is terminated.", level=logging.DEBUG)
-                        self.logger(f"Vehicle is switching to {mode.name} mode.")
+                        self.logger.debug(f"Misson is terminated.")
+                        self.logger.info(f"Vehicle is switching to {mode.name} mode.")
                         break
 
             else:
                 self.vehicle.mode = "RTL"
-                self.logger(f"Misson is completed. Vehicle is returning to launch.", level=logging.DEBUG)
+                self.logger.debug(f"Misson is completed. Vehicle is returning to launch.")
             self._start_event.clear()
 
         except (KeyboardInterrupt, Exception) as e:

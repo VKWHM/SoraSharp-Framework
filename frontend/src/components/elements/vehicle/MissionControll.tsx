@@ -1,0 +1,139 @@
+import React, {memo, useContext, useEffect, useMemo, useState} from "react";
+import {Button, Option, Select, Step, Stepper, Typography} from "@material-tailwind/react";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {faGear, faPlaneArrival, faPlaneDeparture} from "@fortawesome/free-solid-svg-icons";
+import {darkModeContext} from "../DarkModeToggle";
+import {Message, ReadyStatus, socketContext} from "../../../pages/Controll";
+import {usePlugins, useRequest} from "../../Hooks";
+import {IMission, PTypes} from "../../../types/Serializers";
+import {isAxiosError} from "axios";
+
+type Props = {
+    vehicle_id?: number,
+    ready_status?: ReadyStatus,
+    ready_for_fly?: boolean,
+
+}
+export default function MissionControll({vehicle_id, ready_status:status, ready_for_fly}: Props) {
+    const {darkMode} = useContext(darkModeContext);
+    const {socket} = useContext(socketContext);
+    const [plugins] = usePlugins();
+    const request = useRequest();
+    const [mission, setMission] = useState<IMission>({})
+    const [selectBox, setSelectBox] = useState({
+        error: false,
+    });
+
+
+    useEffect(() => {
+        if (socket !== null) {
+            socket.addEventListener("message", (event) => {
+                const message: Message<IMission> = JSON.parse(event.data)
+                if (message.type === 'mission') {
+                    if (message.payload.mission_plugin_id !== undefined && plugins !== undefined) {
+                        for (const plugin of plugins) {
+                            if (plugin.id == message.payload.mission_plugin_id) {
+                                message.payload.mission_plugin_name = plugin.information.name
+                                break
+                            }
+                        }
+                    }
+                    setMission(prev => ({...prev, ...message.payload}));
+                }
+            })
+        } else {
+            setMission({})
+        }
+    }, [socket]);
+    return useMemo(() => (
+        <div className={`w-full h-full flex items-start justify-between gap-3 p-1 `}>
+            <div className={'max-w-[220px] flex flex-wrap gap-4 items-center h-full justify-center'}>
+                <Select
+                    error={selectBox.error}
+                    className={`dark:text-gray-300 ${(ReadyStatus.NOT_CONNECTED === status || mission.started) ? "opacity-70 pointer-events-none dark:bg-blue-gray-700/60 dark:border-blue-gray-700/60 bg-blue-gray-100/70 border-blue-gray-100/70" : ""}`}
+                    menuProps={{className: "max-h-56 dark:bg-d-secondary dark:border-d-secondary dark:text-gray-300"}}
+                    color={'green'}
+                    label="Mission Plans"
+                    size="lg"
+                    onChange={async value => {
+                        await request.post(`/api/vehicles/${vehicle_id}/command`, {command: "set_mission", id: +value!})
+                            .then(response => {
+                                if (response.status === 202 && selectBox.error) {
+                                    setSelectBox({...selectBox, error: false});
+                                }
+                            })
+                            .catch(error => {
+                                if (isAxiosError(error)) {
+                                    if (error.response?.status === 451) {
+                                        setSelectBox({...selectBox, error: true});
+                                    }
+                                }
+                            })
+                    }}
+                >
+                    {plugins ? plugins.filter(plugin => plugin.type === PTypes.DRONE_MISSION_CONTROLLER && plugin.is_enable).map(plugin => (
+                        <Option
+                            className={"hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white"}
+                            key={"plugin_id_" + plugin.id} value={plugin.id.toString()}>{plugin.information.name}</Option>
+                    )) : (
+                        <Option
+                            className={"hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white"}
+                            key={"plugin_id_"} >Loading...</Option>
+                    )}
+                </Select>
+                <Button
+                    disabled={!ready_for_fly || mission.mission_plugin_id === undefined || selectBox.error || mission.started}
+                    color={'green'}
+                    variant={'gradient'}
+                    size={'sm'}
+                    onClick={async () => {
+                        if (!mission.started && mission.mission_plugin_id !== undefined) {
+                            request.post(`/api/vehicles/${vehicle_id}/command`, {command: "start_mission"})
+                                .catch(error => {
+                                    if (isAxiosError(error)) {
+                                        if (error.response?.status === 451) {
+                                            console.log(error.response.data?.detail)
+                                        }
+                                    }
+                                })
+                        }
+                    }}>
+                    Start
+                </Button>
+                <Button disabled={!mission.started} color={'red'} variant={'gradient'} size={'sm'}>Cancel</Button>
+            </div>
+
+            <div className={'flex-1 min-w-[230px] flex flex-col gap-3 h-full justify-center'}>
+                <Stepper
+                    activeStep={0.5}
+                    lineClassName={"dark:bg-blue-gray-200"}
+                    activeLineClassName={"dark:bg-blue-gray-800"}
+                >
+                    <Step className={'dark:bg-blue-gray-200 text-gray-900'}
+                          activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
+                          completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
+                    >
+                        <FontAwesomeIcon icon={faPlaneDeparture}/>
+                    </Step>
+                    <Step className={'dark:bg-blue-gray-200 text-gray-900 relative'}
+                          activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
+                          completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
+                    >
+                        <FontAwesomeIcon icon={faGear} spin className={'absolute top-[7px] left-[7px]'}/>
+                        <FontAwesomeIcon icon={faGear} spin spinReverse className={'absolute bottom-[7px] right-[7px]'} size={'sm'}/>
+                    </Step>
+                    <Step className={'dark:bg-blue-gray-200 text-gray-900'}
+                          activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
+                          completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
+                    >
+                        <FontAwesomeIcon icon={faPlaneArrival} />
+                    </Step>
+                </Stepper>
+                <Typography variant={'small'} {...!darkMode && {color: "blue-gray"}}
+                            className="font-normal dark:text-gray-300 px-2">
+                {(status === ReadyStatus.READY && mission.step_info) ?  mission.step_info  : "Change mode to GUIDED and ARM vehicle to start Mission."} </Typography>
+            </div>
+        </div>
+    ), [socket, vehicle_id, status, ready_for_fly, mission, selectBox, darkMode]);
+
+}

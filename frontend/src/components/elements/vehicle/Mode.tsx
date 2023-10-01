@@ -20,7 +20,7 @@ export default memo(function Mode({mode, modes}: Props) {
             <MenuHandler>
                 <Button
                     disabled={!mode || !modes}
-                    variant={'filled'}
+                    variant={'gradient'}
                     color={darkMode ? 'teal' : 'green'}
                     size={'sm'}
                 >

@@ -1,7 +1,7 @@
 import {useNavigate, useParams} from "react-router-dom";
 import {usePlugins, useRequest, useVehicle, useWebsocket} from "../components/Hooks";
-import {IVehicleStatus} from "../types/Serializers";
-import React, {memo, useContext, useEffect, useReducer, useState} from "react";
+import {IMission, IVehicleStatus} from "../types/Serializers";
+import React, {createContext, memo, useContext, useEffect, useReducer, useState} from "react";
 import {useRemoteComponent} from "../components/RemoteComponents";
 import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
 import {
@@ -10,25 +10,33 @@ import {
     CardHeader,
     Dialog,
     DialogBody,
-    IconButton,
+    IconButton, Option, Select, Step, Stepper,
     Tooltip,
     Typography
 } from "@material-tailwind/react";
 import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
 import Page from "../components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faLock, faRightFromBracket, faUnlockKeyhole} from "@fortawesome/free-solid-svg-icons";
+import {
+    faGear,
+    faGears,
+    faLock, faPlaneArrival,
+    faPlaneDeparture,
+    faRightFromBracket,
+    faUnlockKeyhole
+} from "@fortawesome/free-solid-svg-icons";
 import GPS from "../components/elements/vehicle/GPS";
 import Battery from "../components/elements/vehicle/Battery";
 import Mode from "../components/elements/vehicle/Mode";
 import Arm from "../components/elements/vehicle/Arm";
 import Alt from "../components/elements/vehicle/Altitude";
 import Logs, {Levels} from "../components/elements/vehicle/Logs";
+import MissionControll from "../components/elements/vehicle/MissionControll";
 
 
-type Action = {
-    type: "status" | "modes" | "log" | "ready_state",
-    payload: any,
+export type Message<T = any> = {
+    type: "status" | "modes" | "log" | "ready_state" | "mission",
+    payload: T,
 }
 
 export const enum ReadyStatus {
@@ -40,7 +48,6 @@ export const enum ReadyStatus {
 interface IVehicle {
     connected: boolean,
     status: IVehicleStatus,
-    logs: Set<{message: string, level: Levels}>
     modes?: string[],
     ready_state: {
         level: ReadyStatus,
@@ -50,7 +57,6 @@ interface IVehicle {
 
 const initialStatus: IVehicle = {
     connected: false,
-    logs: new Set(),
     ready_state: {
         level: ReadyStatus.NOT_CONNECTED,
         msg: "Not connected yet"
@@ -58,20 +64,27 @@ const initialStatus: IVehicle = {
     status: {},
 
 }
+
+export type SocketContext = {
+    socket: WebSocket | null,
+}
+
+export const socketContext = createContext<SocketContext>({socket: null})
+
 function areValuesEqual(objA: Record<any, any>, objB: Record<any, any>, fixedKeys: Array<any>) {
-  for (const key of fixedKeys) {
-    if (objA[key] !== objB[key]) {
-      return false;
+    for (const key of fixedKeys) {
+        if (objA[key] !== objB[key]) {
+            return false;
+        }
     }
-  }
-  return true;
+    return true;
 }
 
 
-function reducer(state: IVehicle, action: Action): IVehicle {
+function reducer(state: IVehicle, action: Message): IVehicle {
     switch (action.type) {
         case "status":
-            for (const [k,v] of Object.entries(action.payload)) {
+            for (const [k, v] of Object.entries(action.payload)) {
                 const keys = Object.keys(action.payload[k])
                 // @ts-ignore
                 if (state.status[k] === undefined) {
@@ -87,10 +100,6 @@ function reducer(state: IVehicle, action: Action): IVehicle {
                     state.status[k] = action.payload[k]
                 }
             }
-            if (state.status.armed && (state.status.location && state.status.location.alt >= 1)) {
-                state.ready_state.level = ReadyStatus.READY
-                state.ready_state.msg = "Flying"
-            }
             return {...state};
         case "modes":
             return {...state, modes: action.payload}
@@ -98,12 +107,11 @@ function reducer(state: IVehicle, action: Action): IVehicle {
             if (action.payload.msg !== state.ready_state.msg) {
                 if (action.payload.level === ReadyStatus.NOT_CONNECTED) {
                     state.status = {};
+                    return {...state, ready_state: action.payload};
                 }
                 return {...state, ready_state: action.payload};
             }
             return state;
-        case "log":
-            return {...state, logs: new Set([...state.logs, action.payload])}
         default:
             return state
     }
@@ -112,7 +120,6 @@ function reducer(state: IVehicle, action: Action): IVehicle {
 export default function Controll() {
     const {id} = useParams();
     const [info] = useVehicle(Number(id));
-    const [plugins] = usePlugins();
 
     const {darkMode} = useContext(darkModeContext);
     const navigate = useNavigate();
@@ -126,11 +133,14 @@ export default function Controll() {
 
     const [vehicle, dispatch] = useReducer(reducer, initialStatus);
     // const [component_loading, err, Component] = useRemoteComponent(`${window.location.protocol}//${window.location.hostname}:8000/static/frontend/js/main.js`);
+
+
     const breakpoints = {lg: 1200, md: 996, sm: 768, xs: 480};
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
-    const rowHeight = {lg: 120, md: 100, sm: 80, xs: 60};
+    const rowHeight = {lg: 160, md: 160, sm: 160, xs: 160};
     const layout = [
-        {i: "key_1", x: 0, y: 0, w: 99, h: 1, minW: 2}
+        {i: "key_1", x: 0, y: 0, w: 99, h: 1, minW: 2},
+        {i: "key_2", x: 0, y: 0, w: 99, h: 1, minW: 4}
     ]
 
 
@@ -200,8 +210,8 @@ export default function Controll() {
                         </div>
                         <div className={'flex justify-start items-center gap-3'}>
 
-                            <Battery battery={vehicle.status?.battery} />
-                            <GPS gps={vehicle.status?.gps_0} />
+                            <Battery battery={vehicle.status?.battery}/>
+                            <GPS gps={vehicle.status?.gps_0}/>
                             <Alt alt={vehicle.status?.location?.alt}/>
                             <Mode mode={vehicle.status?.mode} modes={vehicle.modes}/>
                             <Arm armed={vehicle.status?.armed} ready_state={vehicle.ready_state.level}/>
@@ -272,10 +282,13 @@ export default function Controll() {
                     </div>
                 </div>
             </Card>
-            <div className={`m-3 mt-[90px]`}>
-                <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout} pin={pin}>
-                    <Logs logs={vehicle.logs} />
-                </ResponsiveGrid>
+            <div className={`m-3 mt-[120px]`}>
+                <socketContext.Provider value={{socket}}>
+                    <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout} pin={pin}>
+                            <Logs />
+                            <MissionControll ready_status={vehicle.ready_state.level} vehicle_id={info?.id} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
+                    </ResponsiveGrid>
+                </socketContext.Provider>
                 {/*              <Select disabled={socket === null} onChange={(value) => {*/}
                 {/*                  if (value !== undefined) {*/}
                 {/*                      socket?.send(JSON.stringify({*/}
@@ -292,7 +305,7 @@ export default function Controll() {
                 {/*                  )}*/}
                 {/*              </Select>*/}
             </div>
-            <ConfirmDialog vehicle_id={id!} state={{open, setOpen}} />
+            <ConfirmDialog vehicle_id={id!} state={{open, setOpen}}/>
         </Page>
 
     )
@@ -323,7 +336,7 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
             handler={handleOpen}
             className="bg-transparent shadow-none"
         >
-            <Card className="mx-auto w-full dark:bg-d-secondary" >
+            <Card className="mx-auto w-full dark:bg-d-secondary">
                 <CardHeader
                     variant="gradient"
                     {...!darkMode && {color: "red"}}
@@ -331,12 +344,12 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
                 >
                     <Typography variant="h4" color="white" className={'text-center'}>
                         Communication Disconnect Confirm
-                    </Typography >
-                </CardHeader >
-                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'} >
+                    </Typography>
+                </CardHeader>
+                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'}>
                     Are you sure you want to disconnect communication between server and vehicle ?
-                </DialogBody >
-                <CardFooter className="pt-3" >
+                </DialogBody>
+                <CardFooter className="pt-3">
                     <Button onClick={handleClick} {...!darkMode && {variant: "gradient"}} fullWidth
                             className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                             disabled={loading}> {!loading ? "Disconnect" : (
@@ -351,8 +364,8 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
                         </>
                     )}
                     </Button>
-                </CardFooter >
-            </Card >
-        </Dialog >
+                </CardFooter>
+            </Card>
+        </Dialog>
     );
 });

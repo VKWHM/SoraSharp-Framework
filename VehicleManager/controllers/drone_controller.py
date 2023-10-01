@@ -192,7 +192,7 @@ class DroneController(Controller):
         Raises:
             MissionError: If any error occurs during mission execution.
         """
-        if self._start_event.is_set():
+        if self.on_mission:
             raise MissionError("You can't start the mission to the same vehicle at the same time.")
 
         if self.vehicle.mode != "GUIDED":
@@ -219,7 +219,7 @@ class DroneController(Controller):
         self.model.last_home_coordinates = (location.lat, location.lon, target_alt)
         self.model.save()
         try:
-            self._start_event.set()
+            self.on_mission = True
             if self.vehicle.system_status.state == "ACTIVE":
                 self.logger.info("Vehicle is already in the air.")
                 location = self.vehicle.location.global_relative_frame
@@ -284,7 +284,7 @@ class DroneController(Controller):
             else:
                 self.vehicle.mode = "RTL"
                 self.logger.debug(f"Misson is completed. Vehicle is returning to launch.")
-            self._start_event.clear()
+            self.on_mission = False
 
         except (KeyboardInterrupt, Exception) as e:
             if self.vehicle.system_status.state in ("ACTIVE", "EMERGENCY", "CRITICAL"):
@@ -292,5 +292,5 @@ class DroneController(Controller):
                     self.vehicle.mode = "RTL"
                 elif isinstance(e, KeyboardInterrupt):
                     self.vehicle.mode = "RTL"
-            self._start_event.clear()
+            self.on_mission = False
             raise MissionError(e)

@@ -22,7 +22,7 @@ export default memo(function Mode({armed, ready_state}: Props) {
     return (
         <Button
             disabled={armed === undefined || ready_state !== ReadyStatus.READY}
-            variant={'filled'}
+            variant={'gradient'}
             color={!armed ? 'deep-orange' : 'orange'}
             size={'sm'}
             onClick={arm}

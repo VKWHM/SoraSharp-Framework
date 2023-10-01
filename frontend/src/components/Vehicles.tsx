@@ -531,6 +531,8 @@ export function DialogWithForm({
                                 </div >
                                 <div >
                                     <Select
+                                        className={'dark:text-gray-300'}
+                                        menuProps={{className: "max-h-56 dark:bg-d-secondary dark:border-d-secondary"}}
                                         label="Connection Baudrate"
                                         size="lg"
                                         error={error.connection_baudrate !== undefined && error.connection_baudrate.length !== 0}
@@ -540,7 +542,7 @@ export function DialogWithForm({
                                         }}
                                     >
                                         {[4800, 9600, 19200, 38400, 57600, 100000, 111100, 115200, 230400, 256000, 460000, 500000, 921600, 1500000].map(baudrate => (
-                                            <Option key={baudrate} value={baudrate.toString()} >{baudrate}</Option >
+                                            <Option className={"hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white"} key={baudrate} value={baudrate.toString()} >{baudrate}</Option >
                                         ))}
                                     </Select >
                                 </div >

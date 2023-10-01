@@ -30,11 +30,11 @@ def vehicle_controlling(request: Request, id: int) -> Response:
     if not controller.connected:
         msg = "The vehicle is not connected."
         logger.warning(f"({request.user.username}) {msg}")
-        return Response({"detail": msg}, status=status.HTTP_403_FORBIDDEN)
-    if controller.isStarted:
+        return Response({"detail": msg}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+    if controller.on_mission:
         msg = f"The vehicle {vehicle.name} has already started mission. You can't send command to it."
         logger.warning(f"({request.user.username}) {msg}")
-        return Response({"detail": msg}, status=status.HTTP_403_FORBIDDEN)
+        return Response({"detail": msg}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
     try:
         match request.data:
             case {"command": "is_armable"}:

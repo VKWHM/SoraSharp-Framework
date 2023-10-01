@@ -26,7 +26,7 @@ export default function Form({children, handler, button_text, ...props}: Props) 
         <form className="mt-3 flex flex-col gap-4 py-1 px-2 w-full" onSubmit={submitHandler} {...props}>
             {children}
             <div className={`mt-1 ${loading && "opacity-50"}`}>
-                <Button type="submit" className={`flex items-center gap-3 w-fit dark:bg-d-quaternary`} {...!darkMode && {color: "blue"}} >{!loading ? button_text : (
+                <Button type="submit" className={`flex items-center gap-3 w-fit dark:bg-d-quaternary`} >{!loading ? button_text : (
                     <>
                         Loading <svg className="animate-spin  h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>

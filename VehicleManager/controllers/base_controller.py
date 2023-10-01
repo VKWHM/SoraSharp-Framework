@@ -60,6 +60,7 @@ class Controller(metaclass=ABCMeta):
 
         self.__heartbeat_level = 0
         self._status = defaultdict(dict)
+        self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
         self._mission_plan = None
         self._start_event = Event()
@@ -98,12 +99,28 @@ class Controller(metaclass=ABCMeta):
         self._connected = value
 
     @property
-    def isStarted(self):
+    def on_mission(self):
         return self._start_event.is_set()
+
+    @on_mission.setter
+    def on_mission(self, value: bool):
+        if value:
+            self._start_event.set()
+        else:
+            self._start_event.clear()
+        self._mission_status["started"] = value
+
 
     @property
     def group_name(self):
         return 'vehicle_status_group' + str(self.model.id)
+
+    async def _broadcast_mission_status(self, state=dict()):
+        self._mission_status.update(state)
+        await self._channel_layer.group_send(self.group_name, {
+            'type': 'send.mission.status',
+            'text': self._mission_status,
+        })
 
     async def broadcast_vehicle_status(self):
         counter = 0
@@ -113,15 +130,27 @@ class Controller(metaclass=ABCMeta):
                 'text': self._status,
             })
 
+            if counter % 5 == 0:
+                await self._broadcast_mission_status()
+
             try:
                 if counter % 2 == 0 and self.check_is_armable():
-                    await self._channel_layer.group_send(self.group_name, {
-                        'type': 'send.ready.state',
-                        'text': {
-                            "level": 2,
-                            "msg": "Ready to fly",
-                        },
-                    })
+                    if self.vehicle.location.global_relative_frame.alt >= .5:
+                        await self._channel_layer.group_send(self.group_name, {
+                            'type': 'send.ready.state',
+                            'text': {
+                                "level": 2,
+                                "msg": "In the air",
+                            },
+                        })
+                    else:
+                        await self._channel_layer.group_send(self.group_name, {
+                            'type': 'send.ready.state',
+                            'text': {
+                                "level": 2,
+                                "msg": "Ready to fly",
+                            },
+                        })
             except ArmingError as e:
                 await self._channel_layer.group_send(self.group_name, {
                     'type': 'send.ready_state',
@@ -176,12 +205,13 @@ class Controller(metaclass=ABCMeta):
             raise MissionPreparingError("The type of Mission is not compatible with Vehicle.")
         for flag in self._ready_flags:
             match flag:
-                case ("parameters", msg, event) if not event.is_set:
+                case ("parameters", msg, event) if not event.is_set():
                     self.logger.info(f"Require parameters for setting mission. {msg}")
                     event.wait()
         mission_module = getattr(plugin.get_module(), "mission")
         mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
+        async_to_sync(self._broadcast_mission_status)({"mission_plugin_id": plugin.id})
         self.logger.info(f"Mission plugin {plugin} is set.")
 
     @property
@@ -204,7 +234,8 @@ class Controller(metaclass=ABCMeta):
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")
             raise VehicleConnectionError(str(e))
 
-        autopilot, dronekit = logging.getLogger(f"{self.model.name} Autopilot"), logging.getLogger(f"{self.model.name} Dronekit")
+        autopilot, dronekit = logging.getLogger(f"{self.model.name} Autopilot"), logging.getLogger(
+            f"{self.model.name} Dronekit")
         autopilot.handlers, dronekit.handlers = self.vehicle._autopilot_logger.handlers, self.vehicle._logger.handlers
         dronekit.addHandler(self.__handler), autopilot.addHandler(self.__handler)
         self.vehicle._autopilot_logger, self.vehicle._logger = autopilot, dronekit

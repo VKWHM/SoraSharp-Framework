@@ -109,8 +109,8 @@ export default function Login() {
                             {error && <div className={"text-center mt-1 text-red-500"}>{error}</div>}
 
                             <Form button_text={"Login"} handler={submitHandler}>
-                                <Input crossOrigin={"Form"} type="text" name="username" label="Username" color={`${darkMode ? "white" : "blue"}`} icon={<FontAwesomeIcon icon={faCircleUser} />} {...state.username.error && {error: true}} value={state.username.value} onChange={(event) => dispatch({type: "username", payload: event.target.value})}/>
-                                <Input crossOrigin={"Form"} type="password" name="password" label="Password" color={`${darkMode ? "white" : "blue"}`} icon={<FontAwesomeIcon icon={faKey} />} {...state.password.error && {error: true}} value={state.password.value} onChange={(event) => dispatch({type: "password", payload: event.target.value})}/>
+                                <Input crossOrigin={"Form"} type="text" name="username" label="Username" {...darkMode && {color: "white"}} icon={<FontAwesomeIcon icon={faCircleUser} />} {...state.username.error && {error: true}} value={state.username.value} onChange={(event) => dispatch({type: "username", payload: event.target.value})}/>
+                                <Input crossOrigin={"Form"} type="password" name="password" label="Password" {...darkMode && {color: "white"}} icon={<FontAwesomeIcon icon={faKey} />} {...state.password.error && {error: true}} value={state.password.value} onChange={(event) => dispatch({type: "password", payload: event.target.value})}/>
                             </Form>
                         </Container>
                     </div>

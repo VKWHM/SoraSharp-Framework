@@ -91,3 +91,12 @@ export interface IVehicleStatus {
     airspeed?: number,
     heading?: number,
 }
+
+export interface IMission {
+    mission_plugin_id?: number,
+    mission_plugin_name?: string,
+    started?: boolean,
+    total_steps?: number,
+    step_number?: number,
+    step_info?: string,
+}

@@ -4,7 +4,7 @@ import React, {useContext, useEffect, useState} from "react";
 import {authContext, Authentication} from "../authentication";
 import {useNavigate} from "react-router-dom";
 
-export function useWebsocket(path: string) : [WebSocket | null, () => void] {
+export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);
     const [refresh, setRefresh] = useState<number>(0);
 
@@ -24,7 +24,7 @@ export function useWebsocket(path: string) : [WebSocket | null, () => void] {
         };
     }, [refresh]);
 
-    return [socket, () => setRefresh(prev => prev + 1)];
+    return [socket, () => setRefresh(prev => prev + 1), setSocket];
 }
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);

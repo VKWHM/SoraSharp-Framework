@@ -82,7 +82,7 @@ class Controller(metaclass=ABCMeta):
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
 
-        self.__handler = WebSocketLogHandler(self.group_name)
+        self.__handler = WebSocketLogHandler(self.group_name, logging.DEBUG)
         self.logger = logging.getLogger(self.model.name)
         self.logger.addHandler(self.__handler)
 
@@ -129,7 +129,7 @@ class Controller(metaclass=ABCMeta):
                 'text': self._status,
             })
 
-            if counter % 5 == 0:
+            if counter % 3 == 0:
                 await self._broadcast_mission_status()
 
             try:
@@ -160,7 +160,7 @@ class Controller(metaclass=ABCMeta):
                 })
 
             counter += 1
-            await asyncio.sleep(.4)
+            await asyncio.sleep(.5)
         else:
             await self._channel_layer.group_send(self.group_name, {
                 'type': 'terminate',
@@ -382,7 +382,6 @@ class Controller(metaclass=ABCMeta):
             if self.__callback is None:
                 raise NotImplementedError("The Callback Function is not Implemented.")
 
-            print(self.__cancel.is_set())
             if self.__cancel.is_set():
                 self.__remove_listener(name)
                 self.event.set()

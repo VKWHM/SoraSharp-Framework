@@ -97,6 +97,7 @@ export interface IMission {
     mission_plugin_name?: string,
     started?: boolean,
     total_steps?: number,
-    step_number?: number,
+    current_step?: number,
     step_info?: string,
+    takeoff_alt?: number,
 }

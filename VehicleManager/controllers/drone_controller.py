@@ -1,6 +1,7 @@
 import logging
 import time
 
+from asgiref.sync import async_to_sync
 from django.utils import timezone
 from dronekit import (LocationGlobalRelative,
                       Vehicle, VehicleMode, Battery, GPSInfo, Attitude)
@@ -214,6 +215,12 @@ class DroneController(Controller):
         if command.name != MissionCommand.TAKEOFF:
             raise MissionError("First Command should be take off.")
         target_alt = command.arguments[0]
+        async_to_sync(self._broadcast_mission_status)({
+            "step_info": f"Step {mission.current_step}: Taking off to {target_alt}",
+            "total_steps": mission.steps,
+            "current_step": mission.current_step,
+            "takeoff_alt": target_alt,
+        })
         self.model.last_takeoff = timezone.now()
         location: LocationGlobalRelative = self.vehicle.location.global_relative_frame
         self.model.last_home_coordinates = (location.lat, location.lon, target_alt)
@@ -232,8 +239,12 @@ class DroneController(Controller):
 
             listener.register("location.global_relative_frame", (lambda value: abs(value.alt - target_alt) <= .5))
             listener.event.wait()
+            async_to_sync(self._broadcast_mission_status)({
+                "step_info": f"Step {mission.current_step} completed!"
+            })
 
             self.logger.info("Vehicle reached target altitude.")
+            self.logger.debug("Simple test log")
 
             while (command := next(mission, None)) is not None:
                 if not self.on_mission:
@@ -242,8 +253,12 @@ class DroneController(Controller):
                 match command.name:
                     case MissionCommand.GOTO_WAYPOINT:
                         location: LocationGlobalRelative = command.arguments[0]
-
+                        async_to_sync(self._broadcast_mission_status)({
+                            "current_step": mission.current_step,
+                            "step_info": f"Step {mission.current_step}: Go to lat:{location.lat:.2f} lon:{location.lon:.2f} alt:{location.alt:.2f}"
+                        })
                         self.vehicle.simple_goto(*command.arguments)
+
                         listener.register("location.global_relative_frame",
                                           (lambda value: get_distance_metres(value, location) <= 2))
                         self.logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
@@ -255,6 +270,10 @@ class DroneController(Controller):
                             degree += self.vehicle.heading
                             degree %= 360
 
+                        async_to_sync(self._broadcast_mission_status)({
+                            "current_step": mission.current_step,
+                            "step_info": f"Step {mission.current_step}: Turning {degree} degrees"
+                        })
                         self._condition_yaw(degree)
                         listener.register("heading", (lambda value: abs(value - degree) <= 5))
                         self.logger.info(f"Vehicle is turning to {degree} degrees.")
@@ -262,10 +281,18 @@ class DroneController(Controller):
 
                     case MissionCommand.SET_AIRSPEED:
                         self.vehicle.airspeed = command.arguments[0]
+                        async_to_sync(self._broadcast_mission_status)({
+                            "current_step": mission.current_step,
+                            "step_info": f"Step {mission.current_step}: Change air speed to {command.arguments[0]}"
+                        })
                         self.logger.info(f"Vehicle airspeed is set to {self.vehicle.airspeed} m/s.")
 
                     case MissionCommand.SET_NED_VELOCITY:
                         is_global = command.arguments[-1]
+                        async_to_sync(self._broadcast_mission_status)({
+                            "current_step": mission.current_step,
+                            "step_info": f"Step {mission.current_step}: {command.arguments[:3]} {'Global' if is_global else 'Local'} Ned Velocity"
+                        })
                         if is_global:
                             self._send_global_velocity(*command.arguments[:-1])
                         else:
@@ -274,15 +301,26 @@ class DroneController(Controller):
 
                     case MissionCommand.SET_SERVO:
                         channel, pwm = command.arguments
+                        async_to_sync(self._broadcast_mission_status)({
+                            "current_step": mission.current_step,
+                            "step_info": f"Step {mission.current_step}: Set Servo on {channel} pin, {pwm} pwm"
+                        })
                         self._set_servo(self._servos_pin[channel], pwm)
                         self.logger.info(f"Servo {channel} is set to {pwm}.")
 
                     case MissionCommand.TERMINATE:
                         mode: VehicleMode = command.arguments[0]
+                        async_to_sync(self._broadcast_mission_status)({
+                            "current_step": mission.current_step,
+                            "step_info": f"Step {mission.current_step}: Switching to {mode.name} and terminate"
+                        })
                         self.vehicle.mode = mode
                         self.logger.debug(f"Misson is terminated.")
                         self.logger.info(f"Vehicle is switching to {mode.name} mode.")
                         break
+                async_to_sync(self._broadcast_mission_status)({
+                    "step_info": f"Step {mission.current_step} completed!"
+                })
 
             else:
                 self.vehicle.mode = "RTL"
@@ -302,5 +340,3 @@ class DroneController(Controller):
         self.on_mission = False
         self.StatusListener.cancel()
         self.vehicle.mode = "RTL"
-
-

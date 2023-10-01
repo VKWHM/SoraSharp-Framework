@@ -286,7 +286,7 @@ export default function Controll() {
                 <socketContext.Provider value={{socket}}>
                     <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout} pin={pin}>
                             <Logs />
-                            <MissionControll ready_status={vehicle.ready_state.level} vehicle_id={info?.id} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
+                            <MissionControll alt={vehicle.status?.location?.alt} ready_status={vehicle.ready_state.level} vehicle_id={info?.id} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
                     </ResponsiveGrid>
                 </socketContext.Provider>
                 {/*              <Select disabled={socket === null} onChange={(value) => {*/}

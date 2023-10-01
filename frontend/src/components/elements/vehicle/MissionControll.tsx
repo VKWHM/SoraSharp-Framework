@@ -12,9 +12,9 @@ type Props = {
     vehicle_id?: number,
     ready_status?: ReadyStatus,
     ready_for_fly?: boolean,
-
+    alt?: number,
 }
-export default function MissionControll({vehicle_id, ready_status:status, ready_for_fly}: Props) {
+export default function MissionControll({vehicle_id, ready_status:status, ready_for_fly, alt}: Props) {
     const {darkMode} = useContext(darkModeContext);
     const {socket} = useContext(socketContext);
     const [plugins] = usePlugins();
@@ -121,7 +121,10 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
 
             <div className={'flex-1 min-w-[230px] flex flex-col gap-3 h-full justify-center'}>
                 <Stepper
-                    activeStep={0.5}
+
+                    activeStep={!mission.started ? 0 : (mission.current_step === 1
+                        ? (mission.takeoff_alt !== undefined ? (alt!/mission.takeoff_alt!) : 0)
+                        : ((mission.current_step!/mission.total_steps!) + 1))}
                     lineClassName={"dark:bg-blue-gray-200"}
                     activeLineClassName={"dark:bg-blue-gray-800"}
                 >
@@ -135,8 +138,8 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                           activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                           completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                     >
-                        <FontAwesomeIcon icon={faGear} spin className={'absolute top-[7px] left-[7px]'}/>
-                        <FontAwesomeIcon icon={faGear} spin spinReverse className={'absolute bottom-[7px] right-[7px]'} size={'sm'}/>
+                        <FontAwesomeIcon icon={faGear} spin={mission.started && mission.current_step !== 1} className={'absolute top-[7px] left-[7px]'}/>
+                        <FontAwesomeIcon icon={faGear} spin={mission.started && mission.current_step !== 1} spinReverse className={'absolute bottom-[7px] right-[7px]'} size={'sm'}/>
                     </Step>
                     <Step className={'dark:bg-blue-gray-200 text-gray-900'}
                           activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
@@ -147,9 +150,9 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                 </Stepper>
                 <Typography variant={'small'} {...!darkMode && {color: "blue-gray"}}
                             className="font-normal dark:text-gray-300 px-2">
-                {(status === ReadyStatus.READY && mission.step_info) ?  mission.step_info  : "Change mode to GUIDED and ARM vehicle to start Mission."} </Typography>
+                {(mission.started && mission.step_info) ?  mission.step_info  : "Change mode to GUIDED and ARM vehicle to start Mission."} </Typography>
             </div>
         </div>
-    ), [socket, vehicle_id, status, ready_for_fly, mission, selectBox, darkMode]);
+    ), [socket, vehicle_id, status, ready_for_fly, mission, selectBox, darkMode, alt]);
 
 }

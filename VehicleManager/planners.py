@@ -1,4 +1,5 @@
 from abc import ABCMeta
+from types import GeneratorType
 from typing import Dict, List, NoReturn, Type, final
 
 from django.db.models import Model
@@ -19,15 +20,23 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             raise MissionError("Any mission function not found.")
         self.__funcs.sort(reverse=True)
 
+    @property
+    def steps(self) -> int:
+        return self.__steps
+
+    @property
+    def current_step(self):
+        return self.__steps - len(self.__funcs)
+
     def __next__(self) -> MissionCommand:
         try:
             func = getattr(self, self.__funcs.pop())
         except IndexError:
             raise StopIteration
         self.logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
-        result = func(self.__vehicle)
-        assert isinstance(result, MissionCommand)
-        return result
+        command = func(self.__vehicle)
+        assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType)
+        return command
 
     @staticmethod
     def MISSION_CMD_TAKEOFF(altitude: float | int) -> MissionCommand:
@@ -190,6 +199,3 @@ class DroneMissionRequirements(metaclass=ABCMeta):
             assert isinstance(self.autopilot_version, str), "Autopilot version must be a string."
             if self.vehicle.version != self.autopilot_version:
                 raise MissionPreparingError(f"Autopilot version must be {self.autopilot_version}.")
-
-
-

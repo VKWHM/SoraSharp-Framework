@@ -110,7 +110,6 @@ class Controller(metaclass=ABCMeta):
             self._start_event.clear()
         self._mission_status["started"] = value
 
-
     @property
     def group_name(self):
         return 'vehicle_status_group' + str(self.model.id)
@@ -309,8 +308,13 @@ class Controller(metaclass=ABCMeta):
                 self.__heartbeat_level = 0
 
     @abstractmethod
-    def _register_listeners(self) -> None:
-        pass
+    def start_mission(self) -> None: ...
+
+    @abstractmethod
+    def cancel_mission(self) -> None: ...
+
+    @abstractmethod
+    def _register_listeners(self) -> None: ...
 
     def _register_object_listeners(self, module) -> None:
         """
@@ -347,7 +351,7 @@ class Controller(metaclass=ABCMeta):
         MESSAGE_LISTENER = 0
         ATTRIBUTE_LISTENER = 1
 
-        cancel: bool = NotImplemented
+        __cancel = Event()
 
         def __init__(self, vehicle: Vehicle):
             """
@@ -355,12 +359,16 @@ class Controller(metaclass=ABCMeta):
 
             """
 
-            self.cancel = False
             self.event = Event()
+            self.__cancel.clear()
             self.__vehicle = vehicle
             self.__callback = None
             self.__sleep_duration = None
             self.__type = None
+
+        @classmethod
+        def cancel(cls):
+            cls.__cancel.set()
 
         def register(self, name: str, callback: Callable, duration: int = 1,
                      type_: Union[ATTRIBUTE_LISTENER, MESSAGE_LISTENER] = ATTRIBUTE_LISTENER):
@@ -374,7 +382,8 @@ class Controller(metaclass=ABCMeta):
             if self.__callback is None:
                 raise NotImplementedError("The Callback Function is not Implemented.")
 
-            if self.cancel:
+            print(self.__cancel.is_set())
+            if self.__cancel.is_set():
                 self.__remove_listener(name)
                 self.event.set()
 

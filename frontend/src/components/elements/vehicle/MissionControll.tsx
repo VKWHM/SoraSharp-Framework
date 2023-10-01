@@ -88,7 +88,7 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                     size={'sm'}
                     onClick={async () => {
                         if (!mission.started && mission.mission_plugin_id !== undefined) {
-                            request.post(`/api/vehicles/${vehicle_id}/command`, {command: "start_mission"})
+                            await request.post(`/api/vehicles/${vehicle_id}/command`, {command: "start_mission"})
                                 .catch(error => {
                                     if (isAxiosError(error)) {
                                         if (error.response?.status === 451) {
@@ -100,7 +100,23 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                     }}>
                     Start
                 </Button>
-                <Button disabled={!mission.started} color={'red'} variant={'gradient'} size={'sm'}>Cancel</Button>
+                <Button
+                    disabled={!mission.started}
+                    color={'red'}
+                    variant={'gradient'}
+                    size={'sm'}
+                    onClick={async () => {
+                        await request.post(`/api/vehicles/${vehicle_id}/command`, {command: "cancel"})
+                            .catch(error => {
+                                if (isAxiosError(error)) {
+                                    if (error.response?.status === 451) {
+                                        console.log(error.response.data.detail)
+                                    }
+                                }
+                            })
+                    }}>
+                    Cancel
+                </Button>
             </div>
 
             <div className={'flex-1 min-w-[230px] flex flex-col gap-3 h-full justify-center'}>

@@ -31,6 +31,14 @@ def vehicle_controlling(request: Request, id: int) -> Response:
         msg = "The vehicle is not connected."
         logger.warning(f"({request.user.username}) {msg}")
         return Response({"detail": msg}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+    match request.data:
+        case {"command": "cancel"}:
+            if controller.on_mission:
+                controller.cancel_mission()
+                return Response(status=status.HTTP_202_ACCEPTED)
+            else:
+                return Response({"detail": "No mission to do cancel"}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+
     if controller.on_mission:
         msg = f"The vehicle {vehicle.name} has already started mission. You can't send command to it."
         logger.warning(f"({request.user.username}) {msg}")

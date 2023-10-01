@@ -236,6 +236,9 @@ class DroneController(Controller):
             self.logger.info("Vehicle reached target altitude.")
 
             while (command := next(mission, None)) is not None:
+                if not self.on_mission:
+                    raise MissionError("Mission interrupted.")
+
                 match command.name:
                     case MissionCommand.GOTO_WAYPOINT:
                         location: LocationGlobalRelative = command.arguments[0]
@@ -294,3 +297,10 @@ class DroneController(Controller):
                     self.vehicle.mode = "RTL"
             self.on_mission = False
             raise MissionError(e)
+
+    def cancel_mission(self):
+        self.on_mission = False
+        self.StatusListener.cancel()
+        self.vehicle.mode = "RTL"
+
+

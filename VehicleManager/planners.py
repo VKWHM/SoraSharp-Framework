@@ -12,8 +12,9 @@ from VehicleManager.utils import MissionCommand
 class DroneMissionPlanner(metaclass=ABCMeta):
 
     def __init__(self, vehicle, logger):
-        self.__vehicle: Vehicle = vehicle
         self.logger = logger
+        self.__vehicle: Vehicle = vehicle
+        self.__generator = None
         self.__funcs: List[str] = [func_name for func_name in dir(self) if func_name.startswith("step_")]
         self.__steps = len(self.__funcs)
         if not len(self.__funcs):
@@ -29,6 +30,11 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         return self.__steps - len(self.__funcs)
 
     def __next__(self) -> MissionCommand:
+        if self.__generator is not None:
+            try:
+                return next(self.__generator)
+            except StopIteration:
+                self.__generator = None
         try:
             func = getattr(self, self.__funcs.pop())
         except IndexError:
@@ -36,6 +42,9 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         self.logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
         command = func(self.__vehicle)
         assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType)
+        if isinstance(command, GeneratorType):
+            self.__generator = command
+            return next(self)
         return command
 
     @staticmethod

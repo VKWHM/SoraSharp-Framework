@@ -2,7 +2,7 @@ import {IPlugin, ISUser, IUser, IVehicle} from "../types/Serializers";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
 import {authContext, Authentication} from "../authentication";
-import {useNavigate} from "react-router-dom";
+import {alertContext} from "../App";
 
 export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);
@@ -10,11 +10,11 @@ export function useWebsocket(path: string) : [WebSocket | null, () => void, Reac
 
     useEffect(() => {
         const newSocket = new WebSocket(`ws://${window.location.hostname}:8000${path}`);
-        newSocket.addEventListener('open', (event) => {
+        newSocket.addEventListener('open', () => {
             setSocket(newSocket);
         });
 
-        newSocket.addEventListener('close', (event) => {
+        newSocket.addEventListener('close', () => {
             setSocket(null);
         });
 
@@ -29,6 +29,7 @@ export function useWebsocket(path: string) : [WebSocket | null, () => void, Reac
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);
     const request = axios.create();
+    const alert = useContext(alertContext);
     request.interceptors.request.use(async (config) => {
         config.url = `${window.location.protocol}//${window.location.hostname}:8000${config.url}`;
         if (authenticated && config.method !== "get") {
@@ -39,7 +40,10 @@ export function useRequest() {
     request.interceptors.response.use(response => response, error => {
         if (error.response) {
             if (error.response.status === 403) {
+                alert(`Error 403: Session Expired. Please relogin to access again.`);
                 setAuthenticated(false);
+            } else if (error.response.status !== undefined && error.response.data.detail !== undefined) {
+                alert(`Error ${error.response.status}: ${error.response.data.detail}`);
             }
         }
         return Promise.reject(error);

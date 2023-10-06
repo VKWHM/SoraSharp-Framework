@@ -1,5 +1,4 @@
-import React, {memo, useContext} from "react";
-import {darkModeContext} from "../DarkModeToggle";
+import React, {memo} from "react";
 import {Button} from "@material-tailwind/react";
 import {useRequest} from "../../Hooks";
 import {ReadyStatus} from "../../../pages/Controll";
@@ -11,13 +10,12 @@ type Props = {
 }
 export default memo(function Mode({armed, ready_state}: Props) {
     const {id} = useParams();
-    const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const arm = async () => {
         if (armed) {
             return
         }
-        await request.post(`/api/vehicles/${id}/command`, {command: "arm"})
+        await request.post(`/api/vehicles/${id}/command`, {command: "arm"}).catch(error => console.log(error))
     }
     return (
         <Button

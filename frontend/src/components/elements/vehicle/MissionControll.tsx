@@ -124,7 +124,7 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
 
                     activeStep={!mission.started ? 0 : (mission.current_step === 1
                         ? (mission.takeoff_alt !== undefined ? (alt!/mission.takeoff_alt!) : 0)
-                        : ((mission.current_step!/mission.total_steps!) + 1))}
+                        : (((mission.current_step!-1)/(mission.total_steps!-1)) + 1))}
                     lineClassName={"dark:bg-blue-gray-200"}
                     activeLineClassName={"dark:bg-blue-gray-800"}
                 >

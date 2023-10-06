@@ -1,6 +1,6 @@
 import React, {memo, useContext} from "react";
 import {darkModeContext} from "../DarkModeToggle";
-import {Button, Input, MenuHandler, MenuItem, MenuList, Menu, Typography} from "@material-tailwind/react";
+import {Button, MenuHandler, MenuItem, MenuList, Menu, Typography} from "@material-tailwind/react";
 import {useRequest} from "../../Hooks";
 import {useParams} from "react-router-dom";
 
@@ -13,7 +13,7 @@ export default memo(function Mode({mode, modes}: Props) {
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const changeMode = async (mode: string) => {
-        await request.post(`/api/vehicles/${id}/command`, {command: "change_mode", mode})
+        await request.post(`/api/vehicles/${id}/command`, {command: "change_mode", mode}).catch(error => console.log(error.message))
     }
     return (
         <Menu>

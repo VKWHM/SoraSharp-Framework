@@ -58,7 +58,6 @@ class Controller(metaclass=ABCMeta):
             return  # to prevent re-initialization
         self.initialized = True
 
-        self.__heartbeat_level = 0
         self._status = defaultdict(dict)
         self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
@@ -293,28 +292,24 @@ class Controller(metaclass=ABCMeta):
                     break
         self.vehicle.remove_message_listener("gps_0", self.__attr_gps_0)
 
-    def __attr_last_heartbeat(self, vehicle, attr_name, value):
+    def __attr_last_heartbeat(self, vehicle: Vehicle, attr_name, value):
         if value >= 29:
             if self._connected:
-                self.logger.error("No heartbeat in 30 seconds, aborting...")
+                self.logger.error("Communication lost!")
+                vehicle.remove_attribute_listener("last_heartbeat", self.__attr_last_heartbeat)
                 self.connected = False
-        elif value >= 5:
-            if self.__heartbeat_level < 1:
-                self.logger.warning("No heartbeat in 5 seconds.")
-                self.__heartbeat_level += 1
-        elif value >= 1:
-            if self.__heartbeat_level > 0:
-                self.logger.info("Communication restored.")
-                self.__heartbeat_level = 0
 
     @abstractmethod
-    def start_mission(self) -> None: ...
+    def start_mission(self) -> None:
+        ...
 
     @abstractmethod
-    def cancel_mission(self) -> None: ...
+    def cancel_mission(self) -> None:
+        ...
 
     @abstractmethod
-    def _register_listeners(self) -> None: ...
+    def _register_listeners(self) -> None:
+        ...
 
     def _register_object_listeners(self, module) -> None:
         """

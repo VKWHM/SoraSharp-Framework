@@ -1,6 +1,6 @@
 import {useNavigate, useParams} from "react-router-dom";
-import {usePlugins, useRequest, useVehicle, useWebsocket} from "../components/Hooks";
-import {IMission, IVehicleStatus} from "../types/Serializers";
+import {useRequest, useVehicle, useWebsocket} from "../components/Hooks";
+import {IVehicleStatus} from "../types/Serializers";
 import React, {createContext, memo, useContext, useEffect, useReducer, useState} from "react";
 import {useRemoteComponent} from "../components/RemoteComponents";
 import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
@@ -10,7 +10,7 @@ import {
     CardHeader,
     Dialog,
     DialogBody,
-    IconButton, Option, Select, Step, Stepper,
+    IconButton,
     Tooltip,
     Typography
 } from "@material-tailwind/react";
@@ -18,10 +18,7 @@ import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeTo
 import Page from "../components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
-    faGear,
-    faGears,
-    faLock, faPlaneArrival,
-    faPlaneDeparture,
+    faLock,
     faRightFromBracket,
     faUnlockKeyhole
 } from "@fortawesome/free-solid-svg-icons";
@@ -30,7 +27,7 @@ import Battery from "../components/elements/vehicle/Battery";
 import Mode from "../components/elements/vehicle/Mode";
 import Arm from "../components/elements/vehicle/Arm";
 import Alt from "../components/elements/vehicle/Altitude";
-import Logs, {Levels} from "../components/elements/vehicle/Logs";
+import Logs from "../components/elements/vehicle/Logs";
 import MissionControll from "../components/elements/vehicle/MissionControll";
 
 
@@ -84,7 +81,7 @@ function areValuesEqual(objA: Record<any, any>, objB: Record<any, any>, fixedKey
 function reducer(state: IVehicle, action: Message): IVehicle {
     switch (action.type) {
         case "status":
-            for (const [k, v] of Object.entries(action.payload)) {
+            for (const [k] of Object.entries(action.payload)) {
                 const keys = Object.keys(action.payload[k])
                 // @ts-ignore
                 if (state.status[k] === undefined) {
@@ -95,7 +92,7 @@ function reducer(state: IVehicle, action: Message): IVehicle {
                     // @ts-ignore
                     state.status[k] = action.payload[k]
                     // @ts-ignore
-                } else if (keys.length === 0 && state.status[k] != action.payload[k]) {
+                } else if (keys.length === 0 && state.status[k] !== action.payload[k]) {
                     // @ts-ignore
                     state.status[k] = action.payload[k]
                 }
@@ -251,17 +248,20 @@ export default function Controll() {
                                         setOpen(true);
                                     } else {
                                         setLoading(true);
-                                        await request.post(`/api/vehicles/${id}/connection`).then(response => {
-                                            if (response.status === 204) {
-                                                dispatch({
-                                                    type: "ready_state", payload: {
-                                                        level: ReadyStatus.WAITING_TO_BE_READY,
-                                                        msg: "Reconnecting..."
-                                                    }
-                                                })
-                                                reconnect()
-                                            }
-                                        })
+                                        await request.post(`/api/vehicles/${id}/connection`)
+                                            .then(response => {
+                                                if (response.status === 204) {
+                                                    dispatch({
+                                                        type: "ready_state", payload: {
+                                                            level: ReadyStatus.WAITING_TO_BE_READY,
+                                                            msg: "Reconnecting..."
+                                                        }
+                                                    });
+                                                    reconnect();
+                                                }
+                                            })
+                                            .catch(error => console.log(error.message));
+
                                         setLoading(false);
                                     }
                                 }}>
@@ -326,7 +326,9 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
     const handleOpen = () => setOpen(!open)
     const request = useRequest();
     const handleClick = async () => {
-        await request.delete(`/api/vehicles/${id}/connection`)
+        setLoading(true);
+        await request.delete(`/api/vehicles/${id}/connection`).catch(error => console.log(error.message))
+        setLoading(false);
         handleOpen();
     }
     return (

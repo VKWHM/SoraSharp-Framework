@@ -55,7 +55,7 @@ class Controller(metaclass=ABCMeta):
         if getattr(self, 'initialized', False):
             return  # to prevent re-initialization
         self.initialized = True
-
+        self._listener: Controller.StatusListener = None
         self._status = defaultdict(dict)
         self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
@@ -235,6 +235,7 @@ class Controller(metaclass=ABCMeta):
         autopilot.handlers, dronekit.handlers = self.vehicle._autopilot_logger.handlers, self.vehicle._logger.handlers
         dronekit.addHandler(self.__handler), autopilot.addHandler(self.__handler)
         self.vehicle._autopilot_logger, self.vehicle._logger = autopilot, dronekit
+        self._listener = self.StatusListener(self.vehicle)
         self.logger.info(f"Vehicle {self.model} is connected.")
         for t in ["_Controller__msg_", "_Controller__attr_"]:
             listeners = filter(lambda m: m.startswith(t), dir(self))
@@ -344,8 +345,6 @@ class Controller(metaclass=ABCMeta):
         MESSAGE_LISTENER = 0
         ATTRIBUTE_LISTENER = 1
 
-        __cancel = Event()
-
         def __init__(self, vehicle: Vehicle):
             """
             Initialize the StatusListener.
@@ -353,15 +352,17 @@ class Controller(metaclass=ABCMeta):
             """
 
             self.event = Event()
-            self.__cancel.clear()
+            self.__cancel = Event()
             self.__vehicle = vehicle
             self.__callback = None
             self.__sleep_duration = None
             self.__type = None
 
-        @classmethod
-        def cancel(cls):
-            cls.__cancel.set()
+        def cancel(self):
+            self.__cancel.set()
+
+        def reset(self):
+            self.__cancel.clear()
 
         def register(self, name: str, callback: Callable, duration: int = 1,
                      type_: Union[ATTRIBUTE_LISTENER, MESSAGE_LISTENER] = ATTRIBUTE_LISTENER):

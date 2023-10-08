@@ -192,6 +192,9 @@ class DroneController(Controller):
         Raises:
             MissionError: If any error occurs during mission execution.
         """
+        if not self.connected:
+            raise MissionError("Vehicle is not connected.")
+
         if self.on_mission:
             raise MissionError("You can't start the mission to the same vehicle at the same time.")
 
@@ -207,7 +210,7 @@ class DroneController(Controller):
         assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
         mission: DroneMissionPlanner = self._mission_plan(self.vehicle, self.logger)
 
-        listener = self.StatusListener(self.vehicle)
+        self._listener.reset()
         command = next(mission, None)
         if command is None:
             raise MissionError("The Plan don't has any step functions.")
@@ -236,8 +239,8 @@ class DroneController(Controller):
                 self.logger.info(f"Vehicle is taking off to {target_alt} meters.")
                 self.vehicle.simple_takeoff(target_alt)
 
-            listener.register("location.global_relative_frame", (lambda value: abs(value.alt - target_alt) <= .5))
-            listener.event.wait()
+            self._listener.register("location.global_relative_frame", (lambda value: abs(value.alt - target_alt) <= .5))
+            self._listener.event.wait()
             async_to_sync(self._broadcast_mission_status)({
                 "step_info": f"Step {mission.current_step} completed!"
             })
@@ -258,10 +261,10 @@ class DroneController(Controller):
                         })
                         self.vehicle.simple_goto(*command.arguments)
 
-                        listener.register("location.global_relative_frame",
+                        self._listener.register("location.global_relative_frame",
                                           (lambda value: get_distance_metres(value, location) <= 2))
                         self.logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
-                        listener.event.wait()
+                        self._listener.event.wait()
 
                     case MissionCommand.SET_YAW:
                         degree, relative = command.arguments
@@ -274,9 +277,9 @@ class DroneController(Controller):
                             "step_info": f"Step {mission.current_step}: Turning {degree} degrees"
                         })
                         self._condition_yaw(degree)
-                        listener.register("heading", (lambda value: abs(value - degree) <= 5))
+                        self._listener.register("heading", (lambda value: abs(value - degree) <= 5))
                         self.logger.info(f"Vehicle is turning to {degree} degrees.")
-                        listener.event.wait()
+                        self._listener.event.wait()
 
                     case MissionCommand.SET_AIRSPEED:
                         self.vehicle.airspeed = command.arguments[0]
@@ -336,6 +339,7 @@ class DroneController(Controller):
             raise MissionError(e)
 
     def cancel_mission(self):
-        self.on_mission = False
-        self.StatusListener.cancel()
+        if self.on_mission:
+            self.on_mission = False
+            self._listener.cancel()
         self.vehicle.mode = "RTL"

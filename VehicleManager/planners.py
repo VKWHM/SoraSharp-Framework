@@ -41,7 +41,8 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             raise StopIteration
         self.logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
         command = func(self.__vehicle)
-        assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType)
+        assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType), \
+            "Step functions must be return MissionCommand or Generetor of MissionCommand."
         if isinstance(command, GeneratorType):
             self.__generator = command
             return next(self)

@@ -13,11 +13,11 @@ export interface IUser extends ISUser {
     is_active: boolean,
 }
 
-export const PTypes = {
-    DRONE_MISSION_CONTROLLER: "drone_mission_controller",
-    DRONE_PLUGIN: "drone_plugin",
-    AI_ALGORITHM: "ai_algorithm",
-} as const;
+export enum PTypes  {
+    MISSION_CONTROLLER= "mission_controller",
+    CONTROL_HELPER= "control_helper",
+    AI_ALGORITHM= "ai_algorithm",
+};
 
 export interface IPInfo {
     name: string,
@@ -31,7 +31,8 @@ export interface IPlugin {
     app_name: string,
     is_enable: boolean,
     information: IPInfo,
-    type: "drone_mission_controller" | "drone_plugin" | "ai_algorithm", // Members of PTypes
+    vehicle: number,
+    type: PTypes, // Members of PTypes
 }
 
 export interface IVehicleTypes {

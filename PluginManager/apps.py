@@ -21,6 +21,7 @@ class PluginmanagerConfig(AppConfig):
         if not is_migrated:
             return None
         try:
+            from VehicleManager.models import VehicleTypes
             from .models import Plugin, PluginInfo
             from .utils.plugin_utils import track_plugins, urls_loader
             urls_loader()
@@ -33,21 +34,23 @@ class PluginmanagerConfig(AppConfig):
                 logger.info(f"Plugins {', '.join(plugin_status['delete'])} files is deleted")
 
             for plugin_python_path in plugin_status['register']:
-                try:
-                    with open(os.path.join(PLUGINS_DIR, plugin_python_path.split(".")[-1], "plugin_details.yaml")) as f:
-                        plugin_detail = yaml.safe_load(f.read())
-                    plugin_info = PluginInfo(**plugin_detail['information'])
-                    plugin = Plugin(
-                        information=plugin_info,
-                        type=plugin_detail['type'],
-                        python_path=plugin_python_path,
-                        app_name=plugin_detail['app_name']
-                    )
-                    plugin_info.save()
-                    plugin.save()
-                except Exception as e:
-                    logger.error(f"Error: {e}. {plugin_python_path} is not registered")
-                    continue
+                # try:
+                with open(os.path.join(PLUGINS_DIR, plugin_python_path.split(".")[-1], "plugin_details.yaml")) as f:
+                    plugin_detail = yaml.safe_load(f.read())
+                plugin_info = PluginInfo(**plugin_detail['information'])
+                plugin_vehicle = VehicleTypes.objects.get(name=plugin_detail['vehicle'])
+                plugin = Plugin(
+                    information=plugin_info,
+                    type=plugin_detail['type'],
+                    vehicle=plugin_vehicle,
+                    python_path=plugin_python_path,
+                    app_name=plugin_detail['app_name']
+                )
+                plugin_info.save()
+                plugin.save()
+                # except Exception as e:
+                #     logger.error(f"Error: {e}. {plugin_python_path} is not registered")
+                #     continue
 
             install_plugins = Plugin.objects.filter(is_enable=True)
             if len(install_plugins):

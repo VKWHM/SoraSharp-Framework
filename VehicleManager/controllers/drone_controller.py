@@ -7,7 +7,6 @@ from dronekit import (LocationGlobalRelative,
                       Vehicle, VehicleMode, Battery, GPSInfo, Attitude)
 from pymavlink import mavutil
 
-from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER
 from VehicleManager.exceptions import MissionError
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import (MissionCommand,
@@ -19,7 +18,7 @@ logger = logging.getLogger("VehicleManager.controller.drone_controller")
 
 
 class DroneController(Controller):
-    type = TYPE_DRONE_MISSION_CONTROLLER
+    type = "drone"
 
     def _attr_attitude(self, vehicle: Vehicle, attr_name, value: Attitude):
         self._status.update({

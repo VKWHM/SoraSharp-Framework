@@ -2,8 +2,9 @@ import importlib
 import os
 
 from django.db import models
-from django.urls import include, reverse
+from django.urls import include
 
+from VehicleManager.models import VehicleTypes
 from SoraSharp import TYPES
 
 
@@ -17,12 +18,14 @@ class PluginInfo(models.Model):
         return self.name
 
 
+
 class Plugin(models.Model):
     app_name = models.SlugField(max_length=100, default='', unique=True)
     information = models.ForeignKey(PluginInfo, on_delete=models.CASCADE)
     is_enable = models.BooleanField(default=False)
     is_migrated = models.BooleanField(default=False)
     type = models.CharField(max_length=255, choices=TYPES)
+    vehicle = models.ForeignKey(VehicleTypes, on_delete=models.DO_NOTHING, null=True)
     python_path = models.CharField(max_length=100)
 
     def include_urls(self):

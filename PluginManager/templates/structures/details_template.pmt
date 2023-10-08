@@ -6,6 +6,7 @@ information:
     description: {{description}}
 
 app_name: {{plugin_appname}}
-
 type: {{plugin_type}}
+vehicle: {{plugin_vehicle}}
+
 {% endautoescape %}

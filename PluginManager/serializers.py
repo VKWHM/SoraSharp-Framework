@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from PluginManager.models import Plugin, PluginInfo
 from PluginManager.utils.app_installer import install_app, uninstall_app
+from VehicleManager.models import VehicleTypes
 
 
 class PluginInfoSerializer(serializers.ModelSerializer):
@@ -12,12 +13,13 @@ class PluginInfoSerializer(serializers.ModelSerializer):
 
 
 class PluginSerializer(serializers.ModelSerializer):
+    vehicle = serializers.PrimaryKeyRelatedField(queryset=VehicleTypes.objects.all())
     information = PluginInfoSerializer()
 
     class Meta:
         model = Plugin
-        fields = ('id', 'app_name', 'information', 'is_enable', 'type')
-        read_only_fields = ('id', 'app_name', 'information', 'type')
+        fields = ('id', 'app_name', 'information', 'is_enable', 'type', 'vehicle')
+        read_only_fields = ('id', 'app_name', 'information', 'type', 'vehicle')
 
     def update(self, instance: Plugin, validated_data):
         is_enable: bool = validated_data.get("is_enable", None)

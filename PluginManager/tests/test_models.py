@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from PluginManager.models import Plugin
-from SoraSharp import TYPE_DRONE_MISSION_CONTROLLER
+from SoraSharp import TYPE_MISSION_CONTROLLER
 
 from .. import PLUGINS_DIR
 from . import PluginTestManager
@@ -16,7 +16,7 @@ class PluginModelTest(PluginTestManager, TestCase):
     plugin_author = "Test Author"
     plugin_description = "Test Description"
     plugin_version = "1.0.0"
-    plugin_type = TYPE_DRONE_MISSION_CONTROLLER
+    plugin_type = TYPE_MISSION_CONTROLLER
     plugin_path = os.path.join(PLUGINS_DIR, plugin_name)
 
     def setUp(self):

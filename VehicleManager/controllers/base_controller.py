@@ -12,8 +12,6 @@ from django.db.models import Model
 from dronekit import APIException, Vehicle, connect
 from pymavlink import mavutil
 
-from PluginManager.models import Plugin
-from SoraSharp import MISSION_TYPES
 from VehicleManager.exceptions import (MissionPreparingError,
                                        VehicleConnectionError, ArmingError)
 from VehicleManager.planners import DroneMissionPlanner
@@ -24,7 +22,7 @@ logger = logging.getLogger("VehicleManager.controller.base_controller")
 
 class Controller(metaclass=ABCMeta):
     _instances: Dict[int, Self] = {}
-    type: Union[*MISSION_TYPES] = NotImplemented
+    type: str = NotImplemented
 
     def __new__(cls, model: Model, *args, **kwargs):
         """
@@ -190,7 +188,7 @@ class Controller(metaclass=ABCMeta):
             self.vehicle.arm(wait=False)
             return True
 
-    def set_mission_plugin(self, plugin: Plugin) -> NoReturn:
+    def set_mission_plugin(self, plugin) -> NoReturn:
         """
         Set the mission plugin for the controller.
 
@@ -199,7 +197,7 @@ class Controller(metaclass=ABCMeta):
         """
         if not self._connected:
             raise MissionPreparingError("The vehicle is not connected.")
-        if plugin.type != self.type:
+        if plugin.vehicle.name != self.type:
             raise MissionPreparingError("The type of Mission is not compatible with Vehicle.")
         for flag in self._ready_flags:
             match flag:

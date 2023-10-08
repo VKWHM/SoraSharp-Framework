@@ -7,6 +7,7 @@ from VehicleManager.planners import DroneMissionPlanner, DroneMissionRequirement
 
 logger = logging.getLogger(__name__)
 
+
 class Requirements(DroneMissionRequirements):
     """
     This class is used to check the requirements for the mission.

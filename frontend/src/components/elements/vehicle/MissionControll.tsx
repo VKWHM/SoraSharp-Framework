@@ -5,16 +5,16 @@ import {faGear, faPlaneArrival, faPlaneDeparture} from "@fortawesome/free-solid-
 import {darkModeContext} from "../DarkModeToggle";
 import {Message, ReadyStatus, socketContext} from "../../../pages/Controll";
 import {usePlugins, useRequest} from "../../Hooks";
-import {IMission, PTypes} from "../../../types/Serializers";
+import {IMission, IVehicle, PTypes} from "../../../types/Serializers";
 import {isAxiosError} from "axios";
 
 type Props = {
-    vehicle_id?: number,
+    vehicle?: IVehicle,
     ready_status?: ReadyStatus,
     ready_for_fly?: boolean,
     alt?: number,
 }
-export default function MissionControll({vehicle_id, ready_status:status, ready_for_fly, alt}: Props) {
+export default function MissionControll({vehicle, ready_status:status, ready_for_fly, alt}: Props) {
     const {darkMode} = useContext(darkModeContext);
     const {socket} = useContext(socketContext);
     const [plugins] = usePlugins();
@@ -56,7 +56,7 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                     label="Mission Plans"
                     size="lg"
                     onChange={async value => {
-                        await request.post(`/api/vehicles/${vehicle_id}/command`, {command: "set_mission", id: +value!})
+                        await request.post(`/api/vehicles/${vehicle?.id}/command`, {command: "set_mission", id: +value!})
                             .then(response => {
                                 if (response.status === 202 && selectBox.error) {
                                     setSelectBox({...selectBox, error: false});
@@ -71,7 +71,7 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                             })
                     }}
                 >
-                    {plugins ? plugins.filter(plugin => plugin.type === PTypes.DRONE_MISSION_CONTROLLER && plugin.is_enable).map(plugin => (
+                    {plugins ? plugins.filter(plugin => plugin.type === PTypes.MISSION_CONTROLLER && plugin.is_enable && plugin.vehicle === vehicle?.type).map(plugin => (
                         <Option
                             className={"hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white"}
                             key={"plugin_id_" + plugin.id} value={plugin.id.toString()}>{plugin.information.name}</Option>
@@ -88,7 +88,7 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                     size={'sm'}
                     onClick={async () => {
                         if (!mission.started && mission.mission_plugin_id !== undefined) {
-                            await request.post(`/api/vehicles/${vehicle_id}/command`, {command: "start_mission"})
+                            await request.post(`/api/vehicles/${vehicle?.id}/command`, {command: "start_mission"})
                                 .catch(error => {
                                     if (isAxiosError(error)) {
                                         if (error.response?.status === 451) {
@@ -106,7 +106,7 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                     variant={'gradient'}
                     size={'sm'}
                     onClick={async () => {
-                        await request.post(`/api/vehicles/${vehicle_id}/command`, {command: "cancel"})
+                        await request.post(`/api/vehicles/${vehicle?.id}/command`, {command: "cancel"})
                             .catch(error => {
                                 if (isAxiosError(error)) {
                                     if (error.response?.status === 451) {
@@ -153,6 +153,6 @@ export default function MissionControll({vehicle_id, ready_status:status, ready_
                 {(mission.started && mission.step_info) ?  mission.step_info  : "Change mode to GUIDED and ARM vehicle to start Mission."} </Typography>
             </div>
         </div>
-    ), [socket, vehicle_id, status, ready_for_fly, mission, selectBox, darkMode, alt]);
+    ), [socket, vehicle, status, ready_for_fly, mission, selectBox, darkMode, alt]);
 
 }

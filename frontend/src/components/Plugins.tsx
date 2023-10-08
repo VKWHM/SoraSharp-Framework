@@ -114,11 +114,11 @@ const Row = memo(function ({plugin}: RowProps) {
 
     let plugin_type;
     switch (type) {
-        case PTypes.DRONE_MISSION_CONTROLLER:
+        case PTypes.MISSION_CONTROLLER:
             // @ts-ignore
             plugin_type = (<><FontAwesomeIcon icon={faListCheck} fade/> Mission</>);
             break;
-        case PTypes.DRONE_PLUGIN:
+        case PTypes.CONTROLL_HELPER:
             plugin_type = (<><FontAwesomeIcon icon={faScrewdriverWrench} beatFade/> Helper</>);
             break
         case PTypes.AI_ALGORITHM:

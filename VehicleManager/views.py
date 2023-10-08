@@ -9,10 +9,8 @@ from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 
 from PluginManager.models import Plugin
-from SoraSharp import MISSION_TYPES
-from SoraSharp.utils.decorators import (SuperuserRequiredMixin,
-                                        superuser_required)
-from VehicleManager.controllers import Controller
+from SoraSharp import TYPE_MISSION_CONTROLLER
+from SoraSharp.utils.decorators import (SuperuserRequiredMixin)
 from VehicleManager.exceptions import ArmingError, MissionPreparingError, MissionError
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
@@ -56,7 +54,7 @@ def vehicle_controlling(request: Request, id: int) -> Response:
                 controller.vehicle.mode = mode
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "set_mission", "id": mission_id} if isinstance(mission_id, int):
-                plugin = Plugin.objects.get(id=mission_id, type__in=MISSION_TYPES, is_enable=True)
+                plugin = Plugin.objects.get(id=mission_id, type=TYPE_MISSION_CONTROLLER, is_enable=True)
                 controller.set_mission_plugin(plugin)
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "start_mission"}:

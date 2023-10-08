@@ -1,7 +1,7 @@
 import React, {memo, useContext} from "react";
-import {darkModeContext} from "../DarkModeToggle";
 import {Button, MenuHandler, MenuItem, MenuList, Menu, Typography} from "@material-tailwind/react";
-import {useRequest} from "../../Hooks";
+import {useRequest} from "../../utils/Hooks";
+import {darkModeContext} from "../../utils/Contexts";
 import {useParams} from "react-router-dom";
 
 type Props = {

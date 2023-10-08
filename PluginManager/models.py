@@ -4,8 +4,8 @@ import os
 from django.db import models
 from django.urls import include
 
-from VehicleManager.models import VehicleTypes
 from SoraSharp import TYPES
+from VehicleManager.models import VehicleTypes
 
 
 class PluginInfo(models.Model):

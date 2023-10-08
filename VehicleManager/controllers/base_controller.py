@@ -4,7 +4,7 @@ import time
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from threading import Event, Thread
-from typing import Dict, NoReturn, Self, Type, Union, Callable
+from typing import Callable, Dict, NoReturn, Self, Type, Union
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -12,8 +12,8 @@ from django.db.models import Model
 from dronekit import APIException, Vehicle, connect
 from pymavlink import mavutil
 
-from VehicleManager.exceptions import (MissionPreparingError,
-                                       VehicleConnectionError, ArmingError)
+from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
+                                       VehicleConnectionError)
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.utils import WaitEvents, WebSocketLogHandler
 

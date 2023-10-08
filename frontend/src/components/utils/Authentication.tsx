@@ -1,15 +1,9 @@
-import React, {createContext, JSX, useContext} from 'react';
+import React, {JSX, useContext} from 'react';
 import {Navigate} from "react-router";
 import axios from "axios";
+import {AuthContext, authContext} from "./Contexts";
 
-export type AuthContext = {
-    authenticated: boolean
-    setAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
-}
-export const authContext = createContext<AuthContext>({
-    authenticated: false,
-    setAuthenticated: auth => {}
-})
+
 type Props = {
     children: JSX.Element | Iterable<JSX.Element>
 }

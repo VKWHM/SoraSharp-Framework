@@ -1,7 +1,7 @@
 import {IVehicle} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState, JSX} from "react";
 import {useNavigate} from "react-router-dom";
-import {darkModeContext} from "./elements/DarkModeToggle";
+import {darkModeContext} from "./utils/Contexts";
 import {
     Button,
     Card,
@@ -20,7 +20,7 @@ import {
     faSatelliteDish,
     faTrashCan
 } from "@fortawesome/free-solid-svg-icons";
-import {useRequest, useVehicles} from "./Hooks";
+import {useRequest, useVehicles} from "./utils/Hooks";
 import {AxiosResponse, isAxiosError} from "axios";
 
 function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, icon?: boolean, text?: boolean, darkMode: boolean }) {

@@ -1,0 +1,26 @@
+import React, {createContext} from "react";
+import {ISUser} from "../../types/Serializers";
+
+type DarkModeContext = {
+    darkMode: boolean,
+    setDarkMode: ((arg: boolean) => void)
+}
+
+export const darkModeContext = createContext<DarkModeContext>({
+    darkMode: false,
+    setDarkMode: () => {return},
+});
+
+
+export type AuthContext = {
+    authenticated: boolean
+    setAuthenticated: React.Dispatch<React.SetStateAction<boolean>>
+}
+export const authContext = createContext<AuthContext>({
+    authenticated: false,
+    setAuthenticated: auth => {}
+});
+
+export const alertContext = createContext((text: string) => {
+});
+export const selfContext = createContext<ISUser | undefined>(undefined);

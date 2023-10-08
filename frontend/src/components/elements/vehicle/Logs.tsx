@@ -1,7 +1,7 @@
-import React, {memo, useContext, useEffect, useMemo, useRef, useState} from "react";
-import {darkModeContext} from "../DarkModeToggle";
+import React, {useContext, useEffect, useMemo, useRef, useState} from "react";
 import {Typography} from "@material-tailwind/react";
 import {Message, socketContext} from "../../../pages/Controll";
+import {darkModeContext} from "../../utils/Contexts";
 
 export enum Levels {
     DEBUG = 10,
@@ -10,15 +10,6 @@ export enum Levels {
     ERROR = 40,
     CRITICAL = 50,
 }
-
-
-type Props = {
-    logs: Set<{
-        message: string,
-        level: Levels
-    }>
-}
-
 
 export default function Logs() {
     const {darkMode} = useContext(darkModeContext);

@@ -10,8 +10,9 @@ from rest_framework.views import APIView
 
 from PluginManager.models import Plugin
 from SoraSharp import TYPE_MISSION_CONTROLLER
-from SoraSharp.utils.decorators import (SuperuserRequiredMixin)
-from VehicleManager.exceptions import ArmingError, MissionPreparingError, MissionError
+from SoraSharp.utils.decorators import SuperuserRequiredMixin
+from VehicleManager.exceptions import (ArmingError, MissionError,
+                                       MissionPreparingError)
 from VehicleManager.models import VehicleModel
 from VehicleManager.serializers import VehicleModelSerializer
 

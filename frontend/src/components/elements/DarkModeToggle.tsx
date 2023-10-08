@@ -1,15 +1,9 @@
-import React, {useEffect, createContext, useContext} from 'react';
+import React, {useEffect, useContext} from 'react';
 import {IconButton, Tooltip} from "@material-tailwind/react";
+import {darkModeContext} from "../utils/Contexts";
 
-type DarkModeContext = {
-    darkMode: boolean,
-    setDarkMode: ((arg: boolean) => void)
-}
 
-export const darkModeContext = createContext<DarkModeContext>({
-    darkMode: false,
-    setDarkMode: () => {return},
-});
+
 const DarkModeToggle = () => {
     const {darkMode, setDarkMode} = useContext(darkModeContext);
 

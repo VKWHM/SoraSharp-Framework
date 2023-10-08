@@ -1,6 +1,6 @@
 import {IPlugin, PTypes} from "../types/Serializers";
 import React, {memo, useContext, useRef, useState} from "react";
-import {darkModeContext} from "./elements/DarkModeToggle";
+import {darkModeContext} from "./utils/Contexts";
 import {
     Button,
     Card,
@@ -20,7 +20,7 @@ import {
     faScrewdriverWrench,
     faTrashCan,
 } from "@fortawesome/free-solid-svg-icons";
-import {usePlugins, useRequest} from "./Hooks";
+import {usePlugins, useRequest} from "./utils/Hooks";
 
 export default function Plugins() {
     const [plugins] = usePlugins();
@@ -118,7 +118,7 @@ const Row = memo(function ({plugin}: RowProps) {
             // @ts-ignore
             plugin_type = (<><FontAwesomeIcon icon={faListCheck} fade/> Mission</>);
             break;
-        case PTypes.CONTROLL_HELPER:
+        case PTypes.CONTROL_HELPER:
             plugin_type = (<><FontAwesomeIcon icon={faScrewdriverWrench} beatFade/> Helper</>);
             break
         case PTypes.AI_ALGORITHM:

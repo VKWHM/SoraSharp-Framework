@@ -1,6 +1,6 @@
 import React, {memo} from "react";
 import {Button} from "@material-tailwind/react";
-import {useRequest} from "../../Hooks";
+import {useRequest} from "../../utils/Hooks";
 import {ReadyStatus} from "../../../pages/Controll";
 import {useParams} from "react-router-dom";
 

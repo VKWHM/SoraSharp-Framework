@@ -1,5 +1,5 @@
 import {useNavigate, useParams} from "react-router-dom";
-import {useRequest, useVehicle, useWebsocket} from "../components/Hooks";
+import {useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
 import {IVehicleStatus} from "../types/Serializers";
 import React, {createContext, memo, useContext, useEffect, useReducer, useState} from "react";
 import {useRemoteComponent} from "../components/RemoteComponents";
@@ -14,7 +14,7 @@ import {
     Tooltip,
     Typography
 } from "@material-tailwind/react";
-import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
+import DarkModeToggle from "../components/elements/DarkModeToggle";
 import Page from "../components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
@@ -29,6 +29,7 @@ import Arm from "../components/elements/vehicle/Arm";
 import Alt from "../components/elements/vehicle/Altitude";
 import Logs from "../components/elements/vehicle/Logs";
 import MissionControll from "../components/elements/vehicle/MissionControll";
+import {darkModeContext} from "../components/utils/Contexts";
 
 
 export type Message<T = any> = {

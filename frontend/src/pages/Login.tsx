@@ -1,13 +1,13 @@
 import React, {useContext, useReducer} from 'react';
-import {Authentication} from "../authentication";
+import {Authentication} from "../components/utils/Authentication";
 import Form from "../components/elements/Form";
-import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
-import {authContext} from "../authentication";
+import DarkModeToggle from "../components/elements/DarkModeToggle";
 import {Navigate} from "react-router";
 import Container from "../components/elements/Container";
 import {Input} from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faCircleUser, faKey} from "@fortawesome/free-solid-svg-icons";
+import {authContext, darkModeContext} from "../components/utils/Contexts";
 interface State {
     username: {
         value: string,

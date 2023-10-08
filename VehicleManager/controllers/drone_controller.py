@@ -3,14 +3,13 @@ import time
 
 from asgiref.sync import async_to_sync
 from django.utils import timezone
-from dronekit import (LocationGlobalRelative,
-                      Vehicle, VehicleMode, Battery, GPSInfo, Attitude)
+from dronekit import (Attitude, Battery, GPSInfo, LocationGlobalRelative,
+                      Vehicle, VehicleMode)
 from pymavlink import mavutil
 
 from VehicleManager.exceptions import MissionError
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.utils import (MissionCommand,
-                                  get_distance_metres)
+from VehicleManager.utils import MissionCommand, get_distance_metres
 
 from .base_controller import Controller
 

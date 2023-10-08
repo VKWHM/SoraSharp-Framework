@@ -1,6 +1,5 @@
 import {IBattery} from "../../../types/Serializers";
 import React, {memo, useContext} from "react";
-import {darkModeContext} from "../DarkModeToggle";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faBatteryEmpty,
@@ -10,6 +9,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import {Typography} from "@material-tailwind/react";
 import {IconDefinition} from "@fortawesome/free-regular-svg-icons";
+import {darkModeContext} from "../../utils/Contexts";
 
 type Props = {
     battery: IBattery | undefined,

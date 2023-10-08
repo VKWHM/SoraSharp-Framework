@@ -1,18 +1,17 @@
-import React, {createContext, useContext} from 'react';
+import React, {useContext} from 'react';
 import {useNavigate} from "react-router-dom";
-import DarkModeToggle, {darkModeContext} from "../components/elements/DarkModeToggle";
-import {authContext, Authentication} from "../authentication";
-import {ISUser} from "../types/Serializers";
+import DarkModeToggle from "../components/elements/DarkModeToggle";
+import {Authentication} from "../components/utils/Authentication";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faRightFromBracket} from "@fortawesome/free-solid-svg-icons";
 import {Button, Typography} from "@material-tailwind/react";
 import Users from "../components/Users";
 import Plugins from "../components/Plugins";
-import {useSelfUser} from "../components/Hooks";
+import {useSelfUser} from "../components/utils/Hooks";
 import Vehicles from "../components/Vehicles";
 import Page from "../components/elements/Page";
+import {authContext, darkModeContext, selfContext} from "../components/utils/Contexts";
 
-export const selfContext = createContext<ISUser | undefined>(undefined);
 export default function Dashboard() {
     const Auth = new Authentication(useContext(authContext));
     const {darkMode} = useContext(darkModeContext);

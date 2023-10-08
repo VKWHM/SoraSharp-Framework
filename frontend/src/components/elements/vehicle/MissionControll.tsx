@@ -1,10 +1,10 @@
-import React, {memo, useContext, useEffect, useMemo, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {Button, Option, Select, Step, Stepper, Typography} from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faGear, faPlaneArrival, faPlaneDeparture} from "@fortawesome/free-solid-svg-icons";
-import {darkModeContext} from "../DarkModeToggle";
 import {Message, ReadyStatus, socketContext} from "../../../pages/Controll";
-import {usePlugins, useRequest} from "../../Hooks";
+import {usePlugins, useRequest} from "../../utils/Hooks";
+import {darkModeContext} from "../../utils/Contexts";
 import {IMission, IVehicle, PTypes} from "../../../types/Serializers";
 import {isAxiosError} from "axios";
 

@@ -22,6 +22,7 @@ class PluginmanagerConfig(AppConfig):
             return None
         try:
             from VehicleManager.models import VehicleTypes
+
             from .models import Plugin, PluginInfo
             from .utils.plugin_utils import track_plugins, urls_loader
             urls_loader()

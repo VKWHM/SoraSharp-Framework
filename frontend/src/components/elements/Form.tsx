@@ -1,7 +1,6 @@
-import React, {useContext} from 'react';
+import React from 'react';
 import {FormProps} from "../../types/Elements";
 import {Button} from "@material-tailwind/react";
-import {darkModeContext} from "./DarkModeToggle";
 
 interface Props extends FormProps {
     button_text: string;
@@ -10,7 +9,6 @@ interface Props extends FormProps {
 }
 
 export default function Form({children, handler, button_text, ...props}: Props) {
-    const {darkMode} = useContext(darkModeContext);
     const [loading, setLoading] = React.useState(false);
     const submitHandler = async (event: React.ChangeEvent<HTMLFormElement>) => {
         if (handler !== undefined) {

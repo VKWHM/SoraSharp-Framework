@@ -1,7 +1,6 @@
 import {IUser} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState} from "react";
-import {selfContext} from "../pages/Dashboard";
-import {darkModeContext} from "./elements/DarkModeToggle";
+import {darkModeContext, selfContext} from "./utils/Contexts";
 import {
     Button,
     Card,
@@ -16,7 +15,7 @@ import {
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
 import {AxiosResponse, isAxiosError} from "axios";
-import {useRequest, useUsers} from "./Hooks";
+import {useRequest, useUsers} from "./utils/Hooks";
 
 export default function Users() {
     const [users, setUsers] = useUsers();

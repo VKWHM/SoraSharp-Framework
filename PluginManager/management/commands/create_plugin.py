@@ -6,10 +6,10 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 
-from VehicleManager.models import VehicleTypes
 from PluginManager import PLUGINS_DIR
 from PluginManager.types import PluginAppInfo
 from SoraSharp import TYPE_MISSION_CONTROLLER, TYPES
+from VehicleManager.models import VehicleTypes
 
 
 class Command(BaseCommand):

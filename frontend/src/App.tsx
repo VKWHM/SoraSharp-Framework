@@ -1,18 +1,16 @@
-import React, {createContext, useEffect, useState} from 'react';
-import {darkModeContext} from "./components/elements/DarkModeToggle";
-import {authContext, RequireAuth} from "./authentication";
-import {BrowserRouter, Routes, Route} from "react-router-dom";
+import React, {useEffect, useState} from 'react';
+import {RequireAuth} from "./components/utils/Authentication";
+import {BrowserRouter, Route, Routes} from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import axios from "axios";
 import Controll from "./pages/Controll";
 import {Alert} from "@material-tailwind/react";
+import {alertContext, authContext, darkModeContext} from "./components/utils/Contexts";
 
 axios.defaults.xsrfCookieName = "csrftoken";
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.withCredentials = true;
-
-export const alertContext = createContext( (text: string) => {} )
 
 function App() {
     const [authenticated, setAuthenticated] = useState<boolean>(Boolean(Number(sessionStorage.getItem("authenticated"))) ?? false);

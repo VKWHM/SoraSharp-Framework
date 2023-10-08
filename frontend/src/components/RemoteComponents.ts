@@ -3,7 +3,6 @@ import {
     createRequires, createRemoteComponent,
 } from "@paciolan/remote-component";
 import React from "react";
-import {useRequest} from "./Hooks";
 
 export const requires = createRequires(() => ({
     react: React

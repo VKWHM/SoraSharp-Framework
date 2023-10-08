@@ -1,9 +1,9 @@
 import {IGPS} from "../../../types/Serializers";
 import React, {memo, useContext} from "react";
 import {Typography} from "@material-tailwind/react";
-import {darkModeContext} from "../DarkModeToggle";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faSatellite} from "@fortawesome/free-solid-svg-icons";
+import {darkModeContext} from "../../utils/Contexts";
 
 type Prpos = {
     gps: IGPS | undefined,

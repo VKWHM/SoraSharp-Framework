@@ -1,8 +1,8 @@
-import {IPlugin, ISUser, IUser, IVehicle} from "../types/Serializers";
+import {IPlugin, ISUser, IUser, IVehicle} from "../../types/Serializers";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
-import {authContext, Authentication} from "../authentication";
-import {alertContext} from "../App";
+import {Authentication} from "./Authentication";
+import {alertContext, authContext} from "./Contexts";
 
 export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);

@@ -1,9 +1,9 @@
-import {IBattery, ILocation} from "../../../types/Serializers";
+import {ILocation} from "../../../types/Serializers";
 import React, {memo, useContext} from "react";
-import {darkModeContext} from "../DarkModeToggle";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {Typography} from "@material-tailwind/react";
 import {faArrowsUpDown} from "@fortawesome/free-solid-svg-icons";
+import {darkModeContext} from "../../utils/Contexts";
 
 type Props = {
     alt: ILocation["alt"] | undefined,

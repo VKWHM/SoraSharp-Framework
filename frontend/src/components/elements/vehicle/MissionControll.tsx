@@ -5,11 +5,11 @@ import {faGear, faPlaneArrival, faPlaneDeparture} from "@fortawesome/free-solid-
 import {Message, ReadyStatus} from "../../../pages/Controll";
 import {usePlugins, useRequest} from "../../utils/Hooks";
 import {darkModeContext, socketContext} from "../../utils/Contexts";
-import {IMission, IVehicle, PTypes} from "../../../types/Serializers";
+import {IMission, IVehicleInfo, PTypes} from "../../../types/Serializers";
 import {isAxiosError} from "axios";
 
 type Props = {
-    vehicle?: IVehicle,
+    vehicle?: IVehicleInfo,
     ready_status?: ReadyStatus,
     ready_for_fly?: boolean,
     alt?: number,

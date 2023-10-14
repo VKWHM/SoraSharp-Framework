@@ -39,7 +39,7 @@ export interface IVehicleTypes {
     id: number,
     name: string,
 }
-export interface IVehicle {
+export interface IVehicleInfo {
     id: number,
     name: string,
     type: number,

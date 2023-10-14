@@ -6,9 +6,9 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 
-from PluginManager import PLUGINS_DIR
+from PluginManager import PLUGINS_DIR, ABSOLUTE_PATH
 from PluginManager.types import PluginAppInfo
-from SoraSharp import TYPE_MISSION_CONTROLLER, TYPES
+from SoraSharp import TYPE_MISSION_CONTROLLER, TYPES, TYPE_CONTROL_HELPER
 from VehicleManager.models import VehicleTypes
 
 
@@ -80,7 +80,7 @@ class Command(BaseCommand):
         }
         details_file_content = render_to_string('structures/details_template.pmt', context)
 
-        templates_dir = os.path.join(plugin_dir, 'templates')
+        # templates_dir = os.path.join(plugin_dir, 'templates')
 
         urls_file = os.path.join(plugin_dir, 'urls.py')
         urls_file_content = render_to_string('structures/urls_template.pmt', {"plugin_name": plugin_name})
@@ -97,8 +97,9 @@ class Command(BaseCommand):
             mission_file_content = render_to_string("structures/drone_mission_plan_template.pmt")
             with open(mission_file_name, 'w') as mission_file:
                 mission_file.write(mission_file_content)
-        else:
-            os.makedirs(templates_dir)
+        elif plugin_type == TYPE_CONTROL_HELPER:
+            # os.makedirs(templates_dir)
+            shutil.unpack_archive(os.path.join(ABSOLUTE_PATH, "templates", "SSPFDevFiles.tgz"), plugin_dir)
             with (
                 open(urls_file, 'w') as urls_file,
             ):

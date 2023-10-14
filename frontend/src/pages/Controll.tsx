@@ -1,6 +1,6 @@
 import {useNavigate, useParams} from "react-router-dom";
-import {useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
-import {IVehicleStatus} from "../types/Serializers";
+import {usePlugins, useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
+import {IPlugin, IVehicleInfo, IVehicleStatus, PTypes} from "../types/Serializers";
 import React, {memo, useContext, useEffect, useReducer, useState} from "react";
 import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
 import {
@@ -26,7 +26,7 @@ import Alt from "../components/elements/vehicle/Altitude";
 import Logs from "../components/elements/vehicle/Logs";
 import MissionControll from "../components/elements/vehicle/MissionControll";
 import {darkModeContext, socketContext} from "../components/utils/Contexts";
-
+import {RemoteComponent} from "../components/RemoteComponents";
 
 export type Message<T = any> = {
     type: "status" | "modes" | "log" | "ready_state" | "mission",
@@ -108,6 +108,7 @@ function reducer(state: IVehicle, action: Message): IVehicle {
 export default function Controll() {
     const {id} = useParams();
     const [info] = useVehicle(Number(id));
+    const components = usePluginsComponents(info);
 
     const {darkMode} = useContext(darkModeContext);
     const navigate = useNavigate();
@@ -120,7 +121,6 @@ export default function Controll() {
     const [pin, setPin] = useState<boolean>(true);
 
     const [vehicle, dispatch] = useReducer(reducer, initialStatus);
-    // const [component_loading, err, Component] = useRemoteComponent(`${window.location.protocol}//${window.location.hostname}:8000/static/frontend/js/main.js`);
 
 
     const breakpoints = {lg: 1200, md: 996, sm: 768, xs: 480};
@@ -278,23 +278,9 @@ export default function Controll() {
                     <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout} pin={pin}>
                             <Logs />
                             <MissionControll alt={vehicle.status?.location?.alt} ready_status={vehicle.ready_state.level} vehicle={info} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
+                        {components && components.map(component => component)}
                     </ResponsiveGrid>
                 </socketContext.Provider>
-                {/*              <Select disabled={socket === null} onChange={(value) => {*/}
-                {/*                  if (value !== undefined) {*/}
-                {/*                      socket?.send(JSON.stringify({*/}
-                {/*                          type: "mission",*/}
-                {/*                          payload: value,*/}
-                {/*                      }))*/}
-                {/*                  }*/}
-                {/*              }}>*/}
-                {/*                  {plugins !== undefined ? plugins.filter(plugin => plugin.type === PTypes.DRONE_MISSION_CONTROLLER && plugin.is_enable).map((plugin, index) => (*/}
-                {/*                      <Option key={plugin.information.name + index}*/}
-                {/*                              value={plugin.id.toString()}>{plugin.information.name}</Option>*/}
-                {/*                  )) : (*/}
-                {/*                      <Option disabled={true}>Loading...</Option>*/}
-                {/*                  )}*/}
-                {/*              </Select>*/}
             </div>
             <ConfirmDialog vehicle_id={id!} state={{open, setOpen}}/>
         </Page>
@@ -362,3 +348,17 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
         </Dialog>
     );
 });
+
+function usePluginsComponents(vehicle?: IVehicleInfo) {
+    const [components, setComponents] = useState<JSX.Element[]>();
+    const [plugins] = usePlugins();
+    useEffect(() => {
+        if (plugins !== undefined && vehicle !== undefined) {
+            setComponents(plugins.filter(plugin =>
+        plugin.type === PTypes.CONTROL_HELPER && plugin.is_enable && plugin.vehicle === vehicle.type)
+        .map(({app_name}) => <RemoteComponent url={`${window.location.protocol}//${window.location.hostname}:8000/static/${app_name}/js/main.js`} name={app_name} key={app_name} fallback={<div>Loading...</div>}/>))
+        }
+
+    }, [plugins, vehicle]);
+    return components
+}

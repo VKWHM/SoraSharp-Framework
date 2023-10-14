@@ -1,4 +1,4 @@
-import {IPlugin, ISUser, IUser, IVehicle} from "../../types/Serializers";
+import {IPlugin, ISUser, IUser, IVehicleInfo} from "../../types/Serializers";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
 import {Authentication} from "./Authentication";
@@ -86,22 +86,22 @@ export function useUsers(): [IUser[] | undefined, React.Dispatch<React.SetStateA
     return [users, setUsers];
 }
 
-export function useVehicles(): [IVehicle[] | undefined, React.Dispatch<React.SetStateAction<IVehicle[] | undefined>>] {
+export function useVehicles(): [IVehicleInfo[] | undefined, React.Dispatch<React.SetStateAction<IVehicleInfo[] | undefined>>] {
     const request = useRequest();
-    const [vehicles, setVehicles] = useState<IVehicle[]>();
+    const [vehicles, setVehicles] = useState<IVehicleInfo[]>();
     useEffect(() => {
-        request.get<IVehicle[]>(`/api/vehicles`)
+        request.get<IVehicleInfo[]>(`/api/vehicles`)
             .then(response => {
                 setVehicles(response.data);
             }).catch(error => console.log(error.message))
     }, []);
     return [vehicles, setVehicles];
 }
-export function useVehicle(id: number): [IVehicle | undefined, React.Dispatch<React.SetStateAction<IVehicle | undefined>>] {
+export function useVehicle(id: number): [IVehicleInfo | undefined, React.Dispatch<React.SetStateAction<IVehicleInfo | undefined>>] {
     const request = useRequest();
-    const [vehicle, setVehicle] = useState<IVehicle>();
+    const [vehicle, setVehicle] = useState<IVehicleInfo>();
     useEffect(() => {
-        request.get<IVehicle>(`/api/vehicles/${id}`)
+        request.get<IVehicleInfo>(`/api/vehicles/${id}`)
             .then(response => {
                 setVehicle(response.data);
             }).catch(error => console.log(error.message))

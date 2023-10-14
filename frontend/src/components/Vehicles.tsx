@@ -1,4 +1,4 @@
-import {IVehicle} from "../types/Serializers";
+import {IVehicleInfo} from "../types/Serializers";
 import React, {useContext, useEffect, useMemo, useState, JSX} from "react";
 import {useNavigate} from "react-router-dom";
 import {darkModeContext} from "./utils/Contexts";
@@ -73,7 +73,7 @@ export default function Vehicles() {
     const [vehicles, setVehicles] = useVehicles();
     const navigation = useNavigate();
     const request = useRequest();
-    const [vehicle, setVehicle] = useState<IVehicle>({
+    const [vehicle, setVehicle] = useState<IVehicleInfo>({
         camera_endpoint: "",
         connection_baudrate: 0,
         connection_endpoint: "",
@@ -89,7 +89,7 @@ export default function Vehicles() {
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     const [loading, setLoading] = useState<number>(0);
-    const connectToVehicle = async (vehicle: IVehicle) => {
+    const connectToVehicle = async (vehicle: IVehicleInfo) => {
         setLoading(vehicle.id);
         try {
             const response = await request.post<{token: string}>(`/api/vehicles/${vehicle.id}/connection`);
@@ -326,12 +326,12 @@ export default function Vehicles() {
 
 type DialogProps = {
     vehicleState: {
-        vehicle: (IVehicle & { servo?: string }),
-        setVehicle: React.Dispatch<React.SetStateAction<IVehicle & { servo?: string }>>,
+        vehicle: (IVehicleInfo & { servo?: string }),
+        setVehicle: React.Dispatch<React.SetStateAction<IVehicleInfo & { servo?: string }>>,
     }
     vehiclesState: {
-        vehicles: IVehicle[],
-        setVehicles: React.Dispatch<React.SetStateAction<IVehicle[] | undefined>>,
+        vehicles: IVehicleInfo[],
+        setVehicles: React.Dispatch<React.SetStateAction<IVehicleInfo[] | undefined>>,
     }
     state: {
         open: boolean,
@@ -406,7 +406,7 @@ export function DialogWithForm({
         }
         setSubmitStatus({active: false, loading: true})
         try {
-            let response: AxiosResponse<IVehicle>;
+            let response: AxiosResponse<IVehicleInfo>;
             if (vehicle.id === 0) { // new vehicle
                 response = await request.post(`/api/vehicles`, vehicle);
             } else {
@@ -752,11 +752,11 @@ export function DialogWithForm({
 }
 
 type ConfirmProps = {
-    vehicle: IVehicle | undefined,
+    vehicle: IVehicleInfo | undefined,
     vehiclesState:
         {
-            vehicles: IVehicle[],
-            setVehicles: React.Dispatch<React.SetStateAction<IVehicle[] | undefined>>,
+            vehicles: IVehicleInfo[],
+            setVehicles: React.Dispatch<React.SetStateAction<IVehicleInfo[] | undefined>>,
         }
     state: {
         open: boolean,

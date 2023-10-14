@@ -24,3 +24,16 @@ export const authContext = createContext<AuthContext>({
 export const alertContext = createContext((text: string) => {
 });
 export const selfContext = createContext<ISUser | undefined>(undefined);
+
+export type SocketContext = {
+    socket: WebSocket | null,
+}
+export const socketContext = createContext<SocketContext>({socket: null})
+
+export default {
+    darkModeContext,
+    alertContext,
+    selfContext,
+    authContext,
+    socketContext,
+}

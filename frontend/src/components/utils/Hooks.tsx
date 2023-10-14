@@ -108,3 +108,12 @@ export function useVehicle(id: number): [IVehicle | undefined, React.Dispatch<Re
     }, []);
     return [vehicle, setVehicle];
 }
+
+export default {
+    useVehicle,
+    useWebsocket,
+    useUsers,
+    useSelfUser,
+    useVehicles,
+    useRequest,
+}

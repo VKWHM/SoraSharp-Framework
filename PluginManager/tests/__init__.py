@@ -18,6 +18,7 @@ class PluginTestManager:
                 "--author", cls.plugin_author,
                 "--pversion", cls.plugin_version,
                 "--description", cls.plugin_description,
+                "--vehicle", cls.plugin_vehicle,
                 "--type", cls.plugin_type,
                 stdout=null_device
             )

@@ -19,6 +19,7 @@ class PluginManagerViewsTest(PluginTestManager, TestCase):
     plugin_author = 'John Doe'
     plugin_version = '2.0'
     plugin_description = 'A test plugin'
+    plugin_vehicle = "drone"
     plugin_type = TYPE_AI_ALGORITHM
     plugin_path = os.path.join(PLUGINS_DIR, plugin_name)
 

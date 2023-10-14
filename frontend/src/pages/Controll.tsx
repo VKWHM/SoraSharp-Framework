@@ -1,12 +1,12 @@
 import {useNavigate, useParams} from "react-router-dom";
 import {useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
 import {IVehicleStatus} from "../types/Serializers";
-import React, {createContext, memo, useContext, useEffect, useReducer, useState} from "react";
-import {useRemoteComponent} from "../components/RemoteComponents";
+import React, {memo, useContext, useEffect, useReducer, useState} from "react";
 import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
 import {
     Button,
-    Card, CardFooter,
+    Card,
+    CardFooter,
     CardHeader,
     Dialog,
     DialogBody,
@@ -17,11 +17,7 @@ import {
 import DarkModeToggle from "../components/elements/DarkModeToggle";
 import Page from "../components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {
-    faLock,
-    faRightFromBracket,
-    faUnlockKeyhole
-} from "@fortawesome/free-solid-svg-icons";
+import {faLock, faRightFromBracket, faUnlockKeyhole} from "@fortawesome/free-solid-svg-icons";
 import GPS from "../components/elements/vehicle/GPS";
 import Battery from "../components/elements/vehicle/Battery";
 import Mode from "../components/elements/vehicle/Mode";
@@ -29,7 +25,7 @@ import Arm from "../components/elements/vehicle/Arm";
 import Alt from "../components/elements/vehicle/Altitude";
 import Logs from "../components/elements/vehicle/Logs";
 import MissionControll from "../components/elements/vehicle/MissionControll";
-import {darkModeContext} from "../components/utils/Contexts";
+import {darkModeContext, socketContext} from "../components/utils/Contexts";
 
 
 export type Message<T = any> = {
@@ -62,12 +58,6 @@ const initialStatus: IVehicle = {
     status: {},
 
 }
-
-export type SocketContext = {
-    socket: WebSocket | null,
-}
-
-export const socketContext = createContext<SocketContext>({socket: null})
 
 function areValuesEqual(objA: Record<any, any>, objB: Record<any, any>, fixedKeys: Array<any>) {
     for (const key of fixedKeys) {

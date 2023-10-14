@@ -11,6 +11,7 @@ from django.db.models import QuerySet
 from django.urls import path
 
 from PluginManager import urls
+from SoraSharp import TYPE_MISSION_CONTROLLER
 from SoraSharp.utils.static_files_installer import (append_to_statics,
                                                     remove_from_statics)
 
@@ -46,13 +47,14 @@ def uninstall_app(objects) -> None:
 
     for plugin in objects:
         if apps.is_installed(plugin.python_path):
-            remove_from_statics(plugin.app_name)
-            plugin_urls = plugin.include_urls()
-            if plugin_urls:
-                plugin_urlpath = path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name)
-                for i, url_pattern in enumerate(urls.urlpatterns):
-                    if str(plugin_urlpath.pattern) in str(url_pattern.pattern):
-                        urls.urlpatterns.remove(urls.urlpatterns[i])
+            if plugin.type != TYPE_MISSION_CONTROLLER:
+                remove_from_statics(plugin.app_name)
+                plugin_urls = plugin.include_urls()
+                if plugin_urls:
+                    plugin_urlpath = path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name)
+                    for i, url_pattern in enumerate(urls.urlpatterns):
+                        if str(plugin_urlpath.pattern) in str(url_pattern.pattern):
+                            urls.urlpatterns.remove(urls.urlpatterns[i])
             settings.INSTALLED_APPS.remove(plugin.python_path)
             apps.app_configs.pop(plugin.app_name)
             logger.debug(f"{plugin.app_name} is uninstalled")
@@ -71,15 +73,16 @@ def install_app(objects: QuerySet | List) -> None:
         if plugin.python_path in settings.INSTALLED_APPS:
             continue
         try:
-            if not plugin.is_migrated:
-                create_and_apply_migrations(plugin.app_name)
-                plugin.is_migrated = True
-                plugin.save()
+            if plugin.type != TYPE_MISSION_CONTROLLER:
+                if not plugin.is_migrated:
+                    create_and_apply_migrations(plugin.app_name)
+                    plugin.is_migrated = True
+                    plugin.save()
 
-            append_to_statics(plugin.app_name)
-            plugin_urls = plugin.include_urls()
-            if plugin_urls:
-                urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
+                append_to_statics(plugin.app_name)
+                plugin_urls = plugin.include_urls()
+                if plugin_urls:
+                    urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))
             settings.INSTALLED_APPS.append(plugin.python_path)
             logger.debug(f"{plugin.app_name} is installed")
         except Exception as e:

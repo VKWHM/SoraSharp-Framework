@@ -26,12 +26,12 @@ def superuser_required(view_func):
     return _wrapped_view
 
 
-def check_superuser(view_func):
-    @wraps(view_func)
-    def _view_wraps(request, *args, **kwargs):
-        if request.user.is_superuser:
-            return view_func(request, *args, **kwargs)
-        return ''
+# def check_superuser(view_func):
+#     @wraps(view_func)
+#     def _view_wraps(request, *args, **kwargs):
+#         if request.user.is_superuser:
+#             return view_func(request, *args, **kwargs)
+#         return ''
 
 
 def publicly_accessible(view_func):

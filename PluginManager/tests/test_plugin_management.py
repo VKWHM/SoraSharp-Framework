@@ -9,7 +9,7 @@ from PluginManager import PLUGINS_DIR, urls
 from PluginManager.models import Plugin
 from PluginManager.tests import PluginTestManager
 from PluginManager.utils.app_installer import install_app, uninstall_app
-from SoraSharp import TYPE_MISSION_CONTROLLER
+from SoraSharp import TYPE_CONTROL_HELPER
 
 
 class TestPluginManagementFunctionality(PluginTestManager, TestCase):
@@ -17,7 +17,8 @@ class TestPluginManagementFunctionality(PluginTestManager, TestCase):
     plugin_author = "TestCase"
     plugin_version = "1.0.0v"
     plugin_description = "This Is For Test Plugin Management Functionality"
-    plugin_type = TYPE_MISSION_CONTROLLER
+    plugin_vehicle = "drone"
+    plugin_type = TYPE_CONTROL_HELPER
     plugin_path = os.path.join(PLUGINS_DIR, plugin_name)
 
     def setUp(self):

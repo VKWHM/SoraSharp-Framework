@@ -1,7 +1,7 @@
 import React, {useContext, useEffect, useMemo, useRef, useState} from "react";
 import {Typography} from "@material-tailwind/react";
-import {Message, socketContext} from "../../../pages/Controll";
-import {darkModeContext} from "../../utils/Contexts";
+import {Message} from "../../../pages/Controll";
+import {darkModeContext, socketContext} from "../../utils/Contexts";
 
 export enum Levels {
     DEBUG = 10,

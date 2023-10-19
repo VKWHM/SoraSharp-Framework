@@ -102,8 +102,10 @@ class Command(BaseCommand):
             shutil.unpack_archive(os.path.join(ABSOLUTE_PATH, "templates", "SSPFDevFiles.tgz"), plugin_dir)
             with (
                 open(urls_file, 'w') as urls_file,
+                open(os.path.join(plugin_dir, 'src', 'Main.js'), 'w') as script_file,
             ):
                 urls_file.write(urls_file_content)
+                script_file.write(render_to_string('structures/frontend_main_script.pmt', context))
 
         with (
             open(details_file, 'w') as details_file,

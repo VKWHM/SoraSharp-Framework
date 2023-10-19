@@ -1,7 +1,7 @@
 import {useNavigate, useParams} from "react-router-dom";
 import {usePlugins, useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
-import {IPlugin, IVehicleInfo, IVehicleStatus, PTypes} from "../types/Serializers";
-import React, {memo, useContext, useEffect, useReducer, useState} from "react";
+import {IVehicleInfo, IVehicleStatus, PTypes} from "../types/Serializers";
+import React, {JSX, memo, useContext, useEffect, useReducer, useState} from "react";
 import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
 import {
     Button,
@@ -25,8 +25,9 @@ import Arm from "../components/elements/vehicle/Arm";
 import Alt from "../components/elements/vehicle/Altitude";
 import Logs from "../components/elements/vehicle/Logs";
 import MissionControll from "../components/elements/vehicle/MissionControll";
-import {darkModeContext, socketContext} from "../components/utils/Contexts";
+import {darkModeContext, socketContext, layoutContext} from "../components/utils/Contexts";
 import {RemoteComponent} from "../components/RemoteComponents";
+import ReactGridLayout from "react-grid-layout";
 
 export type Message<T = any> = {
     type: "status" | "modes" | "log" | "ready_state" | "mission",
@@ -106,6 +107,18 @@ function reducer(state: IVehicle, action: Message): IVehicle {
 }
 
 export default function Controll() {
+    const [layouts, setLayouts] = useState<any>({});
+    const addLayout = (name: string, layout: ReactGridLayout.Layout) => {
+        // @ts-ignore
+        setLayouts(prev => ({...prev, [name]: layout}));
+    }
+    const removeLayout = (name: string) => {
+        // @ts-ignore
+        setLayouts(prev => {
+            const {[name]: _, ...rest} = prev;
+            return rest;
+        });
+    }
     const {id} = useParams();
     const [info] = useVehicle(Number(id));
     const components = usePluginsComponents(info);
@@ -126,7 +139,7 @@ export default function Controll() {
     const breakpoints = {lg: 1200, md: 996, sm: 768, xs: 480};
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 160, md: 160, sm: 160, xs: 160};
-    const layout = [
+    const layout: ReactGridLayout.Layout[] = [
         {i: "key_1", x: 0, y: 0, w: 99, h: 1, minW: 2},
         {i: "key_2", x: 0, y: 0, w: 99, h: 1, minW: 4}
     ]
@@ -275,11 +288,28 @@ export default function Controll() {
             </Card>
             <div className={`m-3 mt-[120px]`}>
                 <socketContext.Provider value={{socket}}>
-                    <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout} pin={pin}>
+                    <layoutContext.Provider value={{layouts, addLayout, removeLayout}}>
+                        <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout.concat(Object.keys(layouts).sort().map((name) => layouts[name]))} pin={pin}>
                             <Logs />
                             <MissionControll alt={vehicle.status?.location?.alt} ready_status={vehicle.ready_state.level} vehicle={info} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
-                        {components && components.map(component => component)}
-                    </ResponsiveGrid>
+                            {components.sort((a,b) => {
+                                if (a.app_name < b.app_name) {
+                                    return -1;
+                                }
+                                if (a.app_name > b.app_name) {
+                                    return 1;
+                                }
+                                return 0;
+                            }).map(component => (
+                                <div>
+                                    {component.name}
+                                    <div>
+                                        {component.component}
+                                    </div>
+                                </div>
+                            ))}
+                        </ResponsiveGrid>
+                    </layoutContext.Provider>
                 </socketContext.Provider>
             </div>
             <ConfirmDialog vehicle_id={id!} state={{open, setOpen}}/>
@@ -349,16 +379,43 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
     );
 });
 
-function usePluginsComponents(vehicle?: IVehicleInfo) {
-    const [components, setComponents] = useState<JSX.Element[]>();
+type RemoteComponentResult = {
+    name: string,
+    app_name: string,
+    component: JSX.Element,
+    layout?: ReactGridLayout.Layout,
+}
+
+function usePluginsComponents(vehicle?: IVehicleInfo): RemoteComponentResult[] {
+    const [remoteComponents, setRemoteComponents] = useState<RemoteComponentResult[]>([]);
     const [plugins] = usePlugins();
     useEffect(() => {
         if (plugins !== undefined && vehicle !== undefined) {
-            setComponents(plugins.filter(plugin =>
-        plugin.type === PTypes.CONTROL_HELPER && plugin.is_enable && plugin.vehicle === vehicle.type)
-        .map(({app_name}) => <RemoteComponent url={`${window.location.protocol}//${window.location.hostname}:8000/static/${app_name}/js/main.js`} name={app_name} key={app_name} fallback={<div>Loading...</div>}/>))
+            const objects =  plugins.filter((plugin) =>
+                plugin.type === PTypes.CONTROL_HELPER && plugin.is_enable && plugin.vehicle === vehicle.type) .map(({app_name, information: {name}}, index) => {
+                const remoteElement: any =  <RemoteComponent
+                    url={`${window.location.protocol}//${window.location.hostname}:8000/static/${app_name}/js/main.js`}
+                    name={app_name}
+                    key={app_name}
+                    fallback={<div>Loading...</div>}
+                    render={(ren) => {
+                        if (ren.err) {
+                            return <div>Error</div>;
+                        }
+                        return <ren.Component/>;
+                    }}
+                />;
+                return {
+                    name,
+                    app_name,
+                    component: remoteElement,
+                };
+            })
+            if (objects) {
+                setRemoteComponents(objects);
+            }
         }
 
     }, [plugins, vehicle]);
-    return components
+    return remoteComponents;
 }

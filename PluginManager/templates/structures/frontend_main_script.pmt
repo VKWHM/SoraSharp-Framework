@@ -1,0 +1,28 @@
+import {Hooks, Contexts} from "sorasharp";
+import {useContext, useEffect} from "react";
+
+const style = {
+    x: 0, // x position
+    y: 0, // y position
+    w: 4, // width
+    h: 1, // height
+};
+function Plugin() {
+    const {addLayout, removeLayout} = useContext(Contexts.layoutContext);
+    useEffect(() => {
+        addLayout("{{plugin_appname}}", style);
+        return () => removeLayout("{{plugin_appname}}");
+    }, []);
+  return (
+    <div className="overflow-scroll">
+      <div>
+        <h1 className="text-red-500">S# Plugin</h1>
+        <p>
+          Edit <code className="font-bold">src/Main.js</code> and save to reload.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default Plugin;

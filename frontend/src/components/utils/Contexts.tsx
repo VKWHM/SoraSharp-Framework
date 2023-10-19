@@ -1,5 +1,6 @@
 import React, {createContext} from "react";
 import {ISUser} from "../../types/Serializers";
+import ReactGridLayout from "react-grid-layout";
 
 type DarkModeContext = {
     darkMode: boolean,
@@ -30,7 +31,19 @@ export type SocketContext = {
 }
 export const socketContext = createContext<SocketContext>({socket: null})
 
+export type LayoutContext = {
+    layouts: any,
+    addLayout: (name: string, layout: ReactGridLayout.Layout) => void,
+    removeLayout: (name: string) => void,
+}
+export const layoutContext = createContext<LayoutContext>({
+    layouts: {},
+    addLayout: (name: string, layout: ReactGridLayout.Layout) => {},
+    removeLayout: (name: string) => {},
+});
+
 export default {
+    layoutContext,
     darkModeContext,
     alertContext,
     selfContext,

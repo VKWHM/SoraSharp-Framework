@@ -8,13 +8,18 @@ import {
     CardHeader,
     Chip,
     IconButton,
+    Tab,
+    Tabs,
+    TabsHeader,
     Tooltip,
     Typography
 } from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faEllipsis,
-    faListCheck, faMicrochip, faPause,
+    faListCheck,
+    faMicrochip,
+    faPause,
     faPlay,
     faPlugCirclePlus,
     faScrewdriverWrench,
@@ -23,8 +28,9 @@ import {
 import {usePlugins, useRequest} from "./utils/Hooks";
 
 export default function Plugins() {
-    const [plugins] = usePlugins();
+    const [plugins, setPlugins] = usePlugins();
     const [, setPlugin] = useState<IPlugin>();
+    const [tab, setTab] = useState<string>("both");
     const {darkMode} = useContext(darkModeContext);
 
     return (
@@ -42,13 +48,35 @@ export default function Plugins() {
                             See information and status of plugins.
                         </Typography>
                     </div>
-                    <div>
-                        <Button
-                            disabled={true}
-                            className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
-                            <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus}/> <span
-                            className={`text-xs`}>Add plugin</span>
-                        </Button>
+                    <div className={`flex gap-2 items-center flex-wrap justify-end`} >
+                        <Tabs value="both" className="w-full md:w-max" >
+                            <TabsHeader
+                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                                indicatorProps={{
+                                    className:
+                                        "dark:bg-d-quaternary bg-blue-gray-100",
+                                }}
+                            >
+                                {[
+                                    {label: "Both", value: "both"},
+                                    {label: "Enabled", value: "enabled"},
+                                    {label: "Disabled", value: "disabled"}
+                                ].map(({label, value}) => (
+                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                         onClick={(event) => setTab(event.currentTarget.id)} >
+                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                                    </Tab >
+                                ))}
+                            </TabsHeader >
+                        </Tabs >
+                        <div >
+                            <Button
+                                disabled={true}
+                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
+                                <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus} /> <span
+                                className={`text-xs`} >Add plugin</span >
+                            </Button >
+                        </div >
                     </div>
                 </div>
             </CardHeader>
@@ -74,7 +102,10 @@ export default function Plugins() {
                     </thead>
 
                     <tbody>
-                    {plugins && plugins.map((plugin) => <Row key={plugin.id} plugin={plugin}
+                    {plugins && plugins.filter(plugin => tab === "disabled"
+                        ? !plugin.is_enable : tab === "enabled"
+                            ? plugin.is_enable : true).map((plugin) => <Row key={plugin.id} plugin={plugin}
+                                                                            setPlugins={setPlugins}
                                                              setPlugin={setPlugin}/>)}
                     </tbody>
                 </table>
@@ -86,9 +117,10 @@ export default function Plugins() {
 type RowProps = {
     plugin: IPlugin,
     setPlugin: React.Dispatch<React.SetStateAction<IPlugin | undefined>>,
+    setPlugins: React.Dispatch<React.SetStateAction<IPlugin[] | undefined>>,
 }
 
-const Row = memo(function ({plugin}: RowProps) {
+const Row = memo(function ({plugin, setPlugins}: RowProps) {
     const { information, is_enable, type} = plugin;
     const classes = "p-4 ";
 
@@ -107,7 +139,10 @@ const Row = memo(function ({plugin}: RowProps) {
     const changePluginStatus = async () => {
         setLoading(true);
         await request.put(`/api/plugins/${plugin.id}`, {is_enable: !status})
-            .then(resposne => setStatus(resposne.data.is_enable))
+            .then(resposne => {
+                setPlugins(prev => prev?.map(plugin => plugin.id === resposne.data.id ? resposne.data : plugin));
+                setStatus(resposne.data.is_enable);
+            })
             .catch(error => console.log(error.message))
         setLoading(false);
     }

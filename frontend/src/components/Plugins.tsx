@@ -30,7 +30,8 @@ import {usePlugins, useRequest} from "./utils/Hooks";
 export default function Plugins() {
     const [plugins, setPlugins] = usePlugins();
     const [, setPlugin] = useState<IPlugin>();
-    const [tab, setTab] = useState<string>("both");
+    const [statusTab, setStatusTab] = useState<string>("both");
+    const [typeTab, setTypeTab] = useState<string>("all");
     const {darkMode} = useContext(darkModeContext);
 
     return (
@@ -49,6 +50,26 @@ export default function Plugins() {
                         </Typography>
                     </div>
                     <div className={`flex gap-2 items-center flex-wrap justify-end`} >
+                        <Tabs value="all" className="w-full md:w-max" >
+                            <TabsHeader
+                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                                indicatorProps={{
+                                    className:
+                                        "dark:bg-d-quaternary bg-blue-gray-100",
+                                }}
+                            >
+                                {[
+                                    {label: "All", value: "all"},
+                                    {label: "Mission", value: PTypes.MISSION_CONTROLLER},
+                                    {label: "Helper", value: PTypes.CONTROL_HELPER}
+                                ].map(({label, value}) => (
+                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                         onClick={(event) => setTypeTab(event.currentTarget.id)} >
+                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                                    </Tab >
+                                ))}
+                            </TabsHeader >
+                        </Tabs >
                         <Tabs value="both" className="w-full md:w-max" >
                             <TabsHeader
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
@@ -63,7 +84,7 @@ export default function Plugins() {
                                     {label: "Disabled", value: "disabled"}
                                 ].map(({label, value}) => (
                                     <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
-                                         onClick={(event) => setTab(event.currentTarget.id)} >
+                                         onClick={(event) => setStatusTab(event.currentTarget.id)} >
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
                                     </Tab >
                                 ))}
@@ -102,9 +123,12 @@ export default function Plugins() {
                     </thead>
 
                     <tbody>
-                    {plugins && plugins.filter(plugin => tab === "disabled"
-                        ? !plugin.is_enable : tab === "enabled"
-                            ? plugin.is_enable : true).map((plugin) => <Row key={plugin.id} plugin={plugin}
+                    {plugins && plugins
+                        .filter(plugin => statusTab === "disabled"
+                            ? !plugin.is_enable : statusTab === "enabled"
+                                ? plugin.is_enable : true)
+                        .filter(plugin => typeTab === "all" ? true : plugin.type === typeTab)
+                        .map((plugin) => <Row key={plugin.id} plugin={plugin}
                                                                             setPlugins={setPlugins}
                                                              setPlugin={setPlugin}/>)}
                     </tbody>

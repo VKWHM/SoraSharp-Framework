@@ -4,11 +4,21 @@ import {darkModeContext, selfContext} from "./utils/Contexts";
 import {
     Button,
     Card,
-    CardBody, CardFooter,
-    CardHeader, Checkbox,
+    CardBody,
+    CardFooter,
+    CardHeader,
+    Checkbox,
     Chip,
-    Dialog, DialogBody,
-    IconButton, Input, List, ListItem, ListItemPrefix,
+    Dialog,
+    DialogBody,
+    IconButton,
+    Input,
+    List,
+    ListItem,
+    ListItemPrefix,
+    Tab,
+    Tabs,
+    TabsHeader,
     Tooltip,
     Typography
 } from "@material-tailwind/react";
@@ -19,6 +29,7 @@ import {useRequest, useUsers} from "./utils/Hooks";
 
 export default function Users() {
     const [users, setUsers] = useUsers();
+    const [tab, setTab] = useState<string>("both");
     const {darkMode} = useContext(darkModeContext);
     const self = useContext(selfContext);
 
@@ -58,24 +69,46 @@ export default function Users() {
                             See information about all members
                         </Typography>
                     </div>
-                    <div>
-                        <Button
-                            onClick={() => {
-                                setKey(prev => ++prev)
-                                setUser({
-                                    id: 0,
-                                    username: "",
-                                    name: "",
-                                    is_active: true,
-                                    is_superuser: false,
-                                    last_login: "",
-                                });
-                                setFormOpen(true);
-                            }}
-                            className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
-                            <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus}/> <span
-                            className={`text-xs`}>Add user</span>
-                        </Button>
+                    <div className={`flex gap-2 items-center flex-wrap justify-end`} >
+                        <Tabs value="both" className="w-full md:w-max" >
+                            <TabsHeader
+                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                                indicatorProps={{
+                                    className:
+                                        "dark:bg-d-quaternary bg-blue-gray-100",
+                                }}
+                            >
+                                {[
+                                    {label: "Both", value: "both"},
+                                    {label: "Active", value: "active"},
+                                    {label: "Inactive", value: "inactive"}
+                                ].map(({label, value}) => (
+                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                         onClick={(event) => setTab(event.currentTarget.id)} >
+                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                                    </Tab >
+                                ))}
+                            </TabsHeader >
+                        </Tabs >
+                        <div >
+                            <Button
+                                onClick={() => {
+                                    setKey(prev => ++prev)
+                                    setUser({
+                                        id: 0,
+                                        username: "",
+                                        name: "",
+                                        is_active: true,
+                                        is_superuser: false,
+                                        last_login: "",
+                                    });
+                                    setFormOpen(true);
+                                }}
+                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
+                                <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus} /> <span
+                                className={`text-xs`} >Add user</span >
+                            </Button >
+                        </div >
                     </div>
                 </div>
             </CardHeader>
@@ -103,8 +136,9 @@ export default function Users() {
                     <tbody>
                     {useMemo(() => {
                         if (!users) return;
-                        return users.map(
-                            (u, index) => {
+                        return users
+                            .filter(user => tab === "both" ? true : tab === "active" ? user.is_active : !user.is_active)
+                            .map((u, index) => {
                                 const {id, name, username, is_active, is_superuser, last_login} = u;
                                 const date = last_login === null ? false : new Date(last_login);
                                 const classes = "p-4";
@@ -188,7 +222,7 @@ export default function Users() {
                                 );
                             },
                         )
-                    }, [users, darkMode, self])}
+                    }, [users, darkMode, self, tab])}
                     </tbody>
                 </table>
             </CardBody>

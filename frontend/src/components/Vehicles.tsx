@@ -1,25 +1,33 @@
 import {IVehicleInfo} from "../types/Serializers";
-import React, {useContext, useEffect, useMemo, useState, JSX} from "react";
+import React, {JSX, useContext, useEffect, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {darkModeContext} from "./utils/Contexts";
 import {
     Button,
     Card,
-    CardBody, CardFooter,
-    CardHeader, Checkbox,
+    CardBody,
+    CardFooter,
+    CardHeader,
+    Checkbox,
     Chip,
-    Dialog, DialogBody,
-    IconButton, Input, List, ListItem, ListItemPrefix, Select, Option,
+    Dialog,
+    DialogBody,
+    IconButton,
+    Input,
+    List,
+    ListItem,
+    ListItemPrefix,
+    Option,
+    Radio,
+    Select,
+    Tab,
+    Tabs,
+    TabsHeader,
     Tooltip,
-    Typography, Radio
+    Typography
 } from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {
-    faCirclePlus,
-    faPenToSquare,
-    faSatelliteDish,
-    faTrashCan
-} from "@fortawesome/free-solid-svg-icons";
+import {faCirclePlus, faPenToSquare, faSatelliteDish, faTrashCan} from "@fortawesome/free-solid-svg-icons";
 import {useRequest, useVehicles} from "./utils/Hooks";
 import {AxiosResponse, isAxiosError} from "axios";
 
@@ -68,7 +76,7 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
 
 export default function Vehicles() {
     const {darkMode} = useContext(darkModeContext);
-
+    const [tab, setTab] = useState<string>("both");
 
     const [vehicles, setVehicles] = useVehicles();
     const navigation = useNavigate();
@@ -124,29 +132,52 @@ export default function Vehicles() {
                             See settings for vehicles
                         </Typography >
                     </div >
-                    <div >
-                        <Button
-                            onClick={() => {
-                                setKey(prev => ++prev)
-                                setVehicle({
-                                    camera_endpoint: "",
-                                    connection_baudrate: 0,
-                                    connection_endpoint: "",
-                                    id: 0,
-                                    last_takeoff: "",
-                                    name: "",
-                                    type: 0,
-                                    use_camera: false,
-                                    use_servo: false,
-                                    servo_pins: [],
-                                });
-                                setFormOpen(true);
-                            }}
-                            className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
-                            <FontAwesomeIcon className="h-4 w-4" icon={faCirclePlus} /> <span
-                            className={`text-xs`} >Add vehicle</span >
-                        </Button >
-                    </div >
+                    <div className={`flex gap-2 items-center flex-wrap justify-end`}>
+                        <Tabs value="both" className="w-full md:w-max">
+                            <TabsHeader
+                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                                indicatorProps={{
+                                    className:
+                                        "dark:bg-d-quaternary bg-blue-gray-100",
+                                }}
+                            >
+                                {[
+                                    {label: "All", value: "all"},
+                                    {label: "Servo", value: "servo"},
+                                    {label: "Camera", value: "camera"},
+                                    {label: "None", value: "none"},
+                                ].map(({label, value}) => (
+                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                         onClick={(event) => setTab(event.currentTarget.id)}>
+                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                                    </Tab>
+                                ))}
+                            </TabsHeader>
+                        </Tabs>
+                        <div>
+                            <Button
+                                onClick={() => {
+                                    setKey(prev => ++prev)
+                                    setVehicle({
+                                        camera_endpoint: "",
+                                        connection_baudrate: 0,
+                                        connection_endpoint: "",
+                                        id: 0,
+                                        last_takeoff: "",
+                                        name: "",
+                                        type: 0,
+                                        use_camera: false,
+                                        use_servo: false,
+                                        servo_pins: [],
+                                    });
+                                    setFormOpen(true);
+                                }}
+                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
+                                <FontAwesomeIcon className="h-4 w-4" icon={faCirclePlus}/> <span
+                                className={`text-xs`}>Add vehicle</span>
+                            </Button>
+                        </div>
+                    </div>
                 </div >
             </CardHeader >
             <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`} >
@@ -173,7 +204,9 @@ export default function Vehicles() {
                     <tbody >
                     {useMemo(() => {
                         if (!vehicles) return;
-                        return vehicles.map(
+                        return vehicles
+                            .filter(vehicle => tab === "all" ? true : tab === "none" ? !vehicle.use_servo && !vehicle.use_camera : tab === "servo" ? vehicle.use_servo : vehicle.use_camera)
+                            .map(
                             (vehicle, index) => {
                                 const {
                                     id,
@@ -316,7 +349,7 @@ export default function Vehicles() {
                                     ;
                             },
                         )
-                    }, [vehicles, darkMode, loading])}
+                    }, [vehicles, darkMode, loading, tab])}
                     </tbody >
                 </table >
             </CardBody >
@@ -704,7 +737,8 @@ export function DialogWithForm({
                                             >
                                                 <ListItemPrefix className="mr-3">
                                                     <Radio
-                                                        defaultChecked={(vehicle.type === (index + 1))}
+                                                        // defaultChecked={(vehicle.type === (index + 1))}
+                                                        defaultChecked={true}
                                                         crossOrigin={`form`}
                                                         name="horizontal-list"
                                                         id={`horizontal-list-${index}`}
@@ -719,7 +753,8 @@ export function DialogWithForm({
                                                         }}
                                                     />
                                                 </ListItemPrefix>
-                                                <Typography color="blue-gray" className="font-medium">
+                                                <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                                            className="font-medium">
                                                     {type}
                                                 </Typography>
                                             </label>

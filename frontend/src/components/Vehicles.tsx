@@ -76,7 +76,7 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
 
 export default function Vehicles() {
     const {darkMode} = useContext(darkModeContext);
-    const [tab, setTab] = useState<string>("both");
+    const [tab, setTab] = useState<string>("all");
 
     const [vehicles, setVehicles] = useVehicles();
     const navigation = useNavigate();
@@ -133,7 +133,7 @@ export default function Vehicles() {
                         </Typography >
                     </div >
                     <div className={`flex gap-2 items-center flex-wrap justify-end`}>
-                        <Tabs value="both" className="w-full md:w-max">
+                        <Tabs value="all" className="w-full md:w-max">
                             <TabsHeader
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
@@ -807,12 +807,14 @@ function ConfirmDialog({vehicle, vehiclesState: {vehicles, setVehicles}, state: 
     const handleOpen = () => setOpen(!open)
     const request = useRequest();
     const handleClick = async () => {
+        setLoading(true);
         await request.delete(`/api/vehicles/${vehicle?.id}`).then((response) => {
             if (response.status === 204) {
                 setVehicles([...vehicles.filter(v => v.id !== vehicle?.id)]);
             }
-            handleOpen();
         });
+        setLoading(false);
+        handleOpen();
     }
     return (
         <Dialog

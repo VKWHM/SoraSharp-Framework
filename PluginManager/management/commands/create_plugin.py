@@ -72,12 +72,12 @@ class Command(BaseCommand):
         context: PluginAppInfo = {
             'plugin_type': plugin_type,
             'plugin_vehicle': plugin_vehicle,
-            'plugin_name': plugin_name.replace("_", " ").title(),
+            'plugin_name': f'"{plugin_name.replace("_", " ").title()}"',
             'plugin_appname': plugin_name,
-            'author': author,
+            'author': f'"{author}"',
             'version': version,
-            'description': description,
-        }
+            'description': '"' + description.replace('"', '\\"')+ '"',
+            }
         details_file_content = render_to_string('structures/details_template.pmt', context)
 
         # templates_dir = os.path.join(plugin_dir, 'templates')

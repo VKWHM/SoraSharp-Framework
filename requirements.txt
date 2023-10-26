@@ -16,7 +16,6 @@ django-dirtyfields==1.9.2
 djangorestframework==3.14.0
 dronekit==2.9.2
 future==0.18.3
-gnureadline==8.1.2
 hyperlink==21.0.0
 idna==3.4
 incremental==22.10.0

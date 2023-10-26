@@ -69,7 +69,11 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
                     {React.Children.map(children, (child, index) => (
                         <Card
                             key={"grid_child_" + index.toString()}
-                            data-grid={this.props.layout !== undefined && this.props.layout[index] !== undefined ? this.props.layout[index] : {
+                            data-grid={this.props.layout !== undefined && this.props.layout[index] !== undefined ? {
+                                ...this.props.layout[index],
+                                x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
+                                y: Math.floor(index / itemsPerRow),
+                            } : {
                                 x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
                                 y: Math.floor(index / itemsPerRow),
                                 w: cols[currentBreakpoint] / itemsPerRow,

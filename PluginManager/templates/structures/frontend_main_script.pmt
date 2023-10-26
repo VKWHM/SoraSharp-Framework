@@ -2,8 +2,6 @@ import {Hooks, Contexts} from "sorasharp";
 import {useContext, useEffect} from "react";
 
 const style = {
-    x: 0, // x position
-    y: 0, // y position
     w: 4, // width
     h: 1, // height
 };

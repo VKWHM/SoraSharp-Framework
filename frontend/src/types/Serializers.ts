@@ -17,7 +17,7 @@ export enum PTypes  {
     MISSION_CONTROLLER= "mission_controller",
     CONTROL_HELPER= "control_helper",
     AI_ALGORITHM= "ai_algorithm",
-};
+}
 
 export interface IPInfo {
     name: string,
@@ -31,7 +31,7 @@ export interface IPlugin {
     app_name: string,
     is_enable: boolean,
     information: IPInfo,
-    vehicle: number,
+    vehicle: VTypes,
     type: PTypes, // Members of PTypes
 }
 
@@ -52,10 +52,9 @@ export interface IVehicleInfo {
     last_takeoff: null | string,
 }
 
-export const VTypes = {
-    1: "Drone",
-} as const;
-
+export enum VTypes {
+    DRONE = 1,
+}
 export interface IBattery {
     voltage: number,
     current: number,

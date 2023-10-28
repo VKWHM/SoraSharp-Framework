@@ -3,6 +3,9 @@ import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
 import {Authentication} from "./Authentication";
 import {alertContext, authContext} from "./Contexts";
+import PluginsSerializer from "../classes/PluginsSerializer";
+import UsersSerializer from "../classes/UsersSerializer";
+import VehiclesSerializer from "../classes/VehiclesSerializer";
 
 export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);
@@ -50,16 +53,17 @@ export function useRequest() {
     });
     return request
 }
-export function usePlugins(): [IPlugin[] | undefined, React.Dispatch<React.SetStateAction<IPlugin[] | undefined>>] {
+
+export function usePlugins(): PluginsSerializer {
     const request = useRequest();
-    const [plugins, setPlugins] = useState<IPlugin[]>();
+    const [plugins, setPlugins] = useState<IPlugin[]>()
     useEffect(() => {
         request.get<IPlugin[]>(`/api/plugins`,)
             .then(response => {
                 setPlugins(response.data);
             }).catch(error => console.log(error.message))
     }, []);
-    return [plugins, setPlugins];
+    return new PluginsSerializer(plugins, setPlugins);
 }
 
 export function useSelfUser(): [ISUser | undefined, React.Dispatch<React.SetStateAction<ISUser | undefined>>] {
@@ -74,7 +78,7 @@ export function useSelfUser(): [ISUser | undefined, React.Dispatch<React.SetStat
     return [self, setSelf];
 }
 
-export function useUsers(): [IUser[] | undefined, React.Dispatch<React.SetStateAction<IUser[] | undefined>>] {
+export function useUsers(): UsersSerializer {
     const request = useRequest();
     const [users, setUsers] = useState<IUser[]>();
     useEffect(() => {
@@ -83,10 +87,10 @@ export function useUsers(): [IUser[] | undefined, React.Dispatch<React.SetStateA
                 setUsers(response.data);
             }).catch(error => console.log(error.message))
     }, []);
-    return [users, setUsers];
+    return new UsersSerializer(users, setUsers);
 }
 
-export function useVehicles(): [IVehicleInfo[] | undefined, React.Dispatch<React.SetStateAction<IVehicleInfo[] | undefined>>] {
+export function useVehicles(): VehiclesSerializer {
     const request = useRequest();
     const [vehicles, setVehicles] = useState<IVehicleInfo[]>();
     useEffect(() => {
@@ -95,7 +99,7 @@ export function useVehicles(): [IVehicleInfo[] | undefined, React.Dispatch<React
                 setVehicles(response.data);
             }).catch(error => console.log(error.message))
     }, []);
-    return [vehicles, setVehicles];
+    return new VehiclesSerializer(vehicles, setVehicles);
 }
 export function useVehicle(id: number): [IVehicleInfo | undefined, React.Dispatch<React.SetStateAction<IVehicleInfo | undefined>>] {
     const request = useRequest();

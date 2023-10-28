@@ -1,7 +1,7 @@
 import {useNavigate, useParams} from "react-router-dom";
-import {usePlugins, useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
-import {IVehicleInfo, IVehicleStatus, PTypes} from "../types/Serializers";
-import React, {JSX, memo, useContext, useEffect, useReducer, useState} from "react";
+import {useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
+import {IVehicleStatus} from "../types/Serializers";
+import React, {memo, useContext, useEffect, useReducer, useState} from "react";
 import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
 import {
     Button,
@@ -25,9 +25,9 @@ import Arm from "../components/elements/vehicle/Arm";
 import Alt from "../components/elements/vehicle/Altitude";
 import Logs from "../components/elements/vehicle/Logs";
 import MissionControll from "../components/elements/vehicle/MissionControll";
-import {darkModeContext, socketContext, layoutContext} from "../components/utils/Contexts";
-import {RemoteComponent} from "../components/RemoteComponents";
+import {darkModeContext, layoutContext, socketContext} from "../components/utils/Contexts";
 import ReactGridLayout from "react-grid-layout";
+import {useRCPlugins} from "../components/classes/RemoteComponentsClass";
 
 export type Message<T = any> = {
     type: "status" | "modes" | "log" | "ready_state" | "mission",
@@ -121,7 +121,7 @@ export default function Controll() {
     }
     const {id} = useParams();
     const [info] = useVehicle(Number(id));
-    const components = usePluginsComponents(info);
+    const components = useRCPlugins(info);
 
     const {darkMode} = useContext(darkModeContext);
     const navigate = useNavigate();
@@ -292,15 +292,7 @@ export default function Controll() {
                         <ResponsiveGrid breakpoints={breakpoints} cols={cols} rowHeight={rowHeight} layout={layout.concat(Object.keys(layouts).sort().map((name) => layouts[name]))} pin={pin}>
                             <Logs />
                             <MissionControll alt={vehicle.status?.location?.alt} ready_status={vehicle.ready_state.level} vehicle={info} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
-                            {components.sort((a,b) => {
-                                if (a.app_name < b.app_name) {
-                                    return -1;
-                                }
-                                if (a.app_name > b.app_name) {
-                                    return 1;
-                                }
-                                return 0;
-                            }).map(component => (
+                            {components.components.map(component => (
                                 <div>
                                     {component.name}
                                     <div>
@@ -379,43 +371,3 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
     );
 });
 
-type RemoteComponentResult = {
-    name: string,
-    app_name: string,
-    component: JSX.Element,
-    layout?: ReactGridLayout.Layout,
-}
-
-function usePluginsComponents(vehicle?: IVehicleInfo): RemoteComponentResult[] {
-    const [remoteComponents, setRemoteComponents] = useState<RemoteComponentResult[]>([]);
-    const [plugins] = usePlugins();
-    useEffect(() => {
-        if (plugins !== undefined && vehicle !== undefined) {
-            const objects =  plugins.filter((plugin) =>
-                plugin.type === PTypes.CONTROL_HELPER && plugin.is_enable && plugin.vehicle === vehicle.type) .map(({app_name, information: {name}}, index) => {
-                const remoteElement: any =  <RemoteComponent
-                    url={`${window.location.protocol}//${window.location.hostname}:8000/static/${app_name}/js/main.js`}
-                    name={app_name}
-                    key={app_name}
-                    fallback={<div>Loading...</div>}
-                    render={(ren) => {
-                        if (ren.err) {
-                            return <div>Error</div>;
-                        }
-                        return <ren.Component/>;
-                    }}
-                />;
-                return {
-                    name,
-                    app_name,
-                    component: remoteElement,
-                };
-            })
-            if (objects) {
-                setRemoteComponents(objects);
-            }
-        }
-
-    }, [plugins, vehicle]);
-    return remoteComponents;
-}

@@ -26,17 +26,23 @@ import {
     faTrashCan,
 } from "@fortawesome/free-solid-svg-icons";
 import {usePlugins, useRequest} from "./utils/Hooks";
+import PluginsSerializer from "./classes/PluginsSerializer";
 
 export default function Plugins() {
-    const [plugins, setPlugins] = usePlugins();
+    const plugins = usePlugins();
     const [, setPlugin] = useState<IPlugin>();
     const [statusTab, setStatusTab] = useState<string>("both");
     const [typeTab, setTypeTab] = useState<string>("all");
     const {darkMode} = useContext(darkModeContext);
-
+    if (statusTab !== "both") {
+        plugins.is(statusTab === "enabled")
+    }
+    if (typeTab !== "all") {
+        plugins.type(typeTab as PTypes);
+    }
     return (
         <Card
-            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
@@ -123,13 +129,8 @@ export default function Plugins() {
                     </thead>
 
                     <tbody>
-                    {plugins && plugins
-                        .filter(plugin => statusTab === "disabled"
-                            ? !plugin.is_enable : statusTab === "enabled"
-                                ? plugin.is_enable : true)
-                        .filter(plugin => typeTab === "all" ? true : plugin.type === typeTab)
-                        .map((plugin) => <Row key={plugin.id} plugin={plugin}
-                                                                            setPlugins={setPlugins}
+                    {plugins.do().map((plugin) => <Row key={plugin.id} plugin={plugin}
+                                                       pluginClass={plugins}
                                                              setPlugin={setPlugin}/>)}
                     </tbody>
                 </table>
@@ -141,10 +142,10 @@ export default function Plugins() {
 type RowProps = {
     plugin: IPlugin,
     setPlugin: React.Dispatch<React.SetStateAction<IPlugin | undefined>>,
-    setPlugins: React.Dispatch<React.SetStateAction<IPlugin[] | undefined>>,
+    pluginClass: PluginsSerializer,
 }
 
-const Row = memo(function ({plugin, setPlugins}: RowProps) {
+const Row = memo(function ({plugin, pluginClass}: RowProps) {
     const { information, is_enable, type} = plugin;
     const classes = "p-4 ";
 
@@ -164,7 +165,7 @@ const Row = memo(function ({plugin, setPlugins}: RowProps) {
         setLoading(true);
         await request.put(`/api/plugins/${plugin.id}`, {is_enable: !status})
             .then(resposne => {
-                setPlugins(prev => prev?.map(plugin => plugin.id === resposne.data.id ? resposne.data : plugin));
+                pluginClass.update(resposne.data);
                 setStatus(resposne.data.is_enable);
             })
             .catch(error => console.log(error.message))

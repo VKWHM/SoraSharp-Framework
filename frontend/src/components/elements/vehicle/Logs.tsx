@@ -34,7 +34,7 @@ export default function Logs() {
         if (ref.current!.scrollHeight - ref.current!.scrollTop - 100 <= ref.current!.clientHeight) {
             ref.current!.scrollTop = ref.current!.scrollHeight;
         }
-    });
+    }, [logs]);
     useEffect(() => {
         if (socket !== null) {
             socket.addEventListener("message", (event: MessageEvent) => {

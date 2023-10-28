@@ -26,9 +26,10 @@ import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg-icons";
 import {AxiosResponse, isAxiosError} from "axios";
 import {useRequest, useUsers} from "./utils/Hooks";
+import UsersSerializer from "./classes/UsersSerializer";
 
 export default function Users() {
-    const [users, setUsers] = useUsers();
+    const users = useUsers();
     const [tab, setTab] = useState<string>("both");
     const {darkMode} = useContext(darkModeContext);
     const self = useContext(selfContext);
@@ -46,14 +47,17 @@ export default function Users() {
     const [key, setKey] = useState(0);
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+    if (tab !== "both") {
+        users.is(tab === "active");
+    }
     return (
         <Card
-            className={`w-full row-span-4 dark:bg-d-secondary ${!users && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
-            {users && (
+            className={`w-full row-span-4 dark:bg-d-secondary ${!users.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+            {users.state && (
                 <>
                     <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
-                                    usersState={{users, setUsers}}/>
-                    <ConfirmDialog user={user} usersState={{users, setUsers}}
+                                    usersClass={users}/>
+                    <ConfirmDialog user={user} usersClass={users}
                                    state={{open: confirmOpen, setOpen: setConfirmOpen}}/>
                 </>
             )}
@@ -135,10 +139,8 @@ export default function Users() {
 
                     <tbody>
                     {useMemo(() => {
-                        if (!users) return;
-                        return users
-                            .filter(user => tab === "both" ? true : tab === "active" ? user.is_active : !user.is_active)
-                            .map((u, index) => {
+                        if (!users.state) return;
+                        return users.do().map((u, index) => {
                                 const {id, name, username, is_active, is_superuser, last_login} = u;
                                 const date = last_login === null ? false : new Date(last_login);
                                 const classes = "p-4";
@@ -222,7 +224,7 @@ export default function Users() {
                                 );
                             },
                         )
-                    }, [users, darkMode, self, tab])}
+                    }, [users.state, darkMode, self, tab])}
                     </tbody>
                 </table>
             </CardBody>
@@ -235,17 +237,14 @@ type DialogProps = {
         user: IUser & { password2?: string },
         setUser: React.Dispatch<React.SetStateAction<IUser & { password2?: string }>>,
     },
-    usersState: {
-        users: IUser[],
-        setUsers: React.Dispatch<React.SetStateAction<IUser[] | undefined>>,
-    },
+    usersClass: UsersSerializer,
     state: {
         open: boolean,
         setOpen: React.Dispatch<React.SetStateAction<boolean>>,
     },
 }
 
-export function DialogWithForm({userState: {user, setUser}, state, usersState: {users, setUsers}}: DialogProps) {
+export function DialogWithForm({userState: {user, setUser}, state, usersClass}: DialogProps) {
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const self = useContext(selfContext);
@@ -298,15 +297,9 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
                 response = await request.put(`/api/users/${user.id}`, user);
             }
             if (response.status === 200) {
-                setUsers([...users.map(u => {
-                    if (u.id === response.data.id) {
-                        return response.data;
-                    }
-                    return u;
-                })]);
+                usersClass.update(response.data)
             } else if (response.status === 201) {
-                users.push(response.data);
-                setUsers([...users]);
+                usersClass.add(response.data)
             }
             setSubmitStatus({active: true, loading: false});
             setTimeout(handleOpen, 200);
@@ -561,11 +554,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersState: {
 
 type ConfirmProps = {
     user: IUser | undefined,
-    usersState:
-        {
-            users: IUser[],
-            setUsers: React.Dispatch<React.SetStateAction<IUser[] | undefined>>,
-        }
+    usersClass: UsersSerializer,
     state: {
         open: boolean,
         setOpen
@@ -574,14 +563,14 @@ type ConfirmProps = {
     },
 }
 
-function ConfirmDialog({user, usersState: {users, setUsers}, state: {open, setOpen}}: ConfirmProps) {
+function ConfirmDialog({user, usersClass, state: {open, setOpen}}: ConfirmProps) {
     const {darkMode} = useContext(darkModeContext);
     const handleOpen = () => setOpen(!open)
     const request = useRequest();
     const handleClick = async () => {
         await request.delete(`/api/users/${user?.id}`).then((response) => {
             if (response.status === 204) {
-                setUsers([...users.filter(u => u.id !== user?.id)]);
+                usersClass.delete(user!.id)
             }
             handleOpen();
         });

@@ -79,7 +79,7 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
                                 w: cols[currentBreakpoint] / itemsPerRow,
                                 h: 3,
                             }}
-                            className={`w-full dark:bg-d-secondary  shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] p-2`}>
+                            className={`w-full dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] p-2`}>
                             {child}
                         </Card>
                     ))}

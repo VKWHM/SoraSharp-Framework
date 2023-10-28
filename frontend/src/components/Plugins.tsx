@@ -8,28 +8,41 @@ import {
     CardHeader,
     Chip,
     IconButton,
+    Tab,
+    Tabs,
+    TabsHeader,
     Tooltip,
     Typography
 } from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faEllipsis,
-    faListCheck, faMicrochip, faPause,
+    faListCheck,
+    faMicrochip,
+    faPause,
     faPlay,
     faPlugCirclePlus,
     faScrewdriverWrench,
     faTrashCan,
 } from "@fortawesome/free-solid-svg-icons";
 import {usePlugins, useRequest} from "./utils/Hooks";
+import PluginsSerializer from "./classes/PluginsSerializer";
 
 export default function Plugins() {
-    const [plugins] = usePlugins();
+    const plugins = usePlugins();
     const [, setPlugin] = useState<IPlugin>();
+    const [statusTab, setStatusTab] = useState<string>("both");
+    const [typeTab, setTypeTab] = useState<string>("all");
     const {darkMode} = useContext(darkModeContext);
-
+    if (statusTab !== "both") {
+        plugins.is(statusTab === "enabled")
+    }
+    if (typeTab !== "all") {
+        plugins.type(typeTab as PTypes);
+    }
     return (
         <Card
-            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
@@ -42,13 +55,55 @@ export default function Plugins() {
                             See information and status of plugins.
                         </Typography>
                     </div>
-                    <div>
-                        <Button
-                            disabled={true}
-                            className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
-                            <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus}/> <span
-                            className={`text-xs`}>Add plugin</span>
-                        </Button>
+                    <div className={`flex gap-2 items-center flex-wrap justify-end`} >
+                        <Tabs value="all" className="w-full md:w-max" >
+                            <TabsHeader
+                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                                indicatorProps={{
+                                    className:
+                                        "dark:bg-d-quaternary bg-blue-gray-100",
+                                }}
+                            >
+                                {[
+                                    {label: "All", value: "all"},
+                                    {label: "Mission", value: PTypes.MISSION_CONTROLLER},
+                                    {label: "Helper", value: PTypes.CONTROL_HELPER}
+                                ].map(({label, value}) => (
+                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                         onClick={(event) => setTypeTab(event.currentTarget.id)} >
+                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                                    </Tab >
+                                ))}
+                            </TabsHeader >
+                        </Tabs >
+                        <Tabs value="both" className="w-full md:w-max" >
+                            <TabsHeader
+                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                                indicatorProps={{
+                                    className:
+                                        "dark:bg-d-quaternary bg-blue-gray-100",
+                                }}
+                            >
+                                {[
+                                    {label: "Both", value: "both"},
+                                    {label: "Enabled", value: "enabled"},
+                                    {label: "Disabled", value: "disabled"}
+                                ].map(({label, value}) => (
+                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                         onClick={(event) => setStatusTab(event.currentTarget.id)} >
+                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                                    </Tab >
+                                ))}
+                            </TabsHeader >
+                        </Tabs >
+                        <div >
+                            <Button
+                                disabled={true}
+                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
+                                <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus} /> <span
+                                className={`text-xs`} >Add plugin</span >
+                            </Button >
+                        </div >
                     </div>
                 </div>
             </CardHeader>
@@ -74,7 +129,8 @@ export default function Plugins() {
                     </thead>
 
                     <tbody>
-                    {plugins && plugins.map((plugin) => <Row key={plugin.id} plugin={plugin}
+                    {plugins.do().map((plugin) => <Row key={plugin.id} plugin={plugin}
+                                                       pluginClass={plugins}
                                                              setPlugin={setPlugin}/>)}
                     </tbody>
                 </table>
@@ -86,9 +142,10 @@ export default function Plugins() {
 type RowProps = {
     plugin: IPlugin,
     setPlugin: React.Dispatch<React.SetStateAction<IPlugin | undefined>>,
+    pluginClass: PluginsSerializer,
 }
 
-const Row = memo(function ({plugin}: RowProps) {
+const Row = memo(function ({plugin, pluginClass}: RowProps) {
     const { information, is_enable, type} = plugin;
     const classes = "p-4 ";
 
@@ -107,7 +164,10 @@ const Row = memo(function ({plugin}: RowProps) {
     const changePluginStatus = async () => {
         setLoading(true);
         await request.put(`/api/plugins/${plugin.id}`, {is_enable: !status})
-            .then(resposne => setStatus(resposne.data.is_enable))
+            .then(resposne => {
+                pluginClass.update(resposne.data);
+                setStatus(resposne.data.is_enable);
+            })
             .catch(error => console.log(error.message))
         setLoading(false);
     }

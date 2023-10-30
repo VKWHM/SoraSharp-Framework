@@ -27,7 +27,7 @@ export default memo(function Mode({mode, modes}: Props) {
                     {mode ? mode : "Mode"}</Button>
             </MenuHandler>
             <MenuList className={'max-h-56 dark:bg-d-secondary dark:border-d-secondary'}>
-                {modes && modes.map(m => (
+                {modes ? modes.map(m => (
                     <MenuItem key={m}
                               onClick={() => changeMode(m)}
                               className={'hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white'}>
@@ -37,7 +37,16 @@ export default memo(function Mode({mode, modes}: Props) {
                             {m}
                         </Typography>
                     </MenuItem>
-                ))}
+                )) : (
+                    <MenuItem key={"loading"}
+                                className={'hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white'}>
+                        <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                    variant={'small'}
+                                    className="font-medium">
+                            Loading...
+                        </Typography>
+                    </MenuItem>
+                )}
             </MenuList>
         </Menu>
     );

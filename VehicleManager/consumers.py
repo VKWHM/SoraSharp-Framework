@@ -35,7 +35,8 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
         await self.close()
 
     async def disconnect(self, close_code):
-        await self.channel_layer.group_discard(self.controller.group_name, self.channel_name)
+        if self.controller is not None:
+            await self.channel_layer.group_discard(self.controller.group_name, self.channel_name)
 
     async def receive(self, text_data=None, *args, **kwargs):
         try:

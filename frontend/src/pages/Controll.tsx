@@ -202,7 +202,7 @@ export default function Controll() {
                         <div>
                             <Typography variant="h4" {...!darkMode && {color: "blue-gray"}}
                                         className={`dark:text-gray-300`}>
-                                {info?.name}
+                                {info?.name || "..."}
                             </Typography>
                             <Typography variant="small" {...!darkMode && {color: "blue-gray"}}
                                         className="font-normal dark:text-gray-300">

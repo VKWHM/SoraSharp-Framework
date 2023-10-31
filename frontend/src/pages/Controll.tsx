@@ -140,8 +140,8 @@ export default function Controll() {
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 160, md: 160, sm: 160, xs: 160};
     const layout: ReactGridLayout.Layout[] = [
-        {i: "key_1", x: 0, y: 0, w: 99, h: 1, minW: 2},
-        {i: "key_2", x: 0, y: 0, w: 99, h: 1, minW: 4}
+        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 2},
+        {i: "key_2", x: 0, y: 0, w: 4, h: 1, minW: 4}
     ]
 
 
@@ -293,12 +293,14 @@ export default function Controll() {
                             <Logs />
                             <MissionControll alt={vehicle.status?.location?.alt} ready_status={vehicle.ready_state.level} vehicle={info} ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true}/>
                             {components.components.map(component => (
-                                <div>
-                                    {component.name}
-                                    <div>
-                                        {component.component}
-                                    </div>
-                                </div>
+                                <React.Fragment key={component.app_name + "_card202G"}>
+                                    <Typography key={component.app_name + "_label"}
+                                                variant="small" {...!darkMode && {color: "gray"}}
+                                                className={"absolute -top-2 bg-clip-border dark:bg-d-secondary bg-white rounded-t-xl py-[1px] px-2 left-0 font-normal dark:text-gray-400"}>
+                                        {component.name}
+                                    </Typography>
+                                    {component.component}
+                                </React.Fragment>
                             ))}
                         </ResponsiveGrid>
                     </layoutContext.Provider>

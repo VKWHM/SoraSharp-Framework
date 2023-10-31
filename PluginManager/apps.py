@@ -5,10 +5,8 @@ import yaml
 from django.apps import AppConfig
 from django.db.utils import OperationalError
 
-from SoraSharp import TYPE_AI_ALGORITHM, TYPE_CONTROL_HELPER
 from . import PLUGINS_DIR
-from .utils.app_installer import (check_migrations, delete_migrations,
-                                  install_app)
+from .utils.app_installer import (check_migrations, install_app)
 
 logger = logging.getLogger("PluginManager.apps")
 

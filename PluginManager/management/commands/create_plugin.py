@@ -6,9 +6,9 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 
-from PluginManager import PLUGINS_DIR, ABSOLUTE_PATH
+from PluginManager import ABSOLUTE_PATH, PLUGINS_DIR
 from PluginManager.types import PluginAppInfo
-from SoraSharp import TYPE_MISSION_CONTROLLER, TYPES, TYPE_CONTROL_HELPER
+from SoraSharp import TYPE_CONTROL_HELPER, TYPE_MISSION_CONTROLLER, TYPES
 from VehicleManager.models import VehicleTypes
 
 

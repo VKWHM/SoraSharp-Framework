@@ -4,6 +4,7 @@ import os
 from django.db import models
 from django.urls import include
 
+from PluginManager import PLUGINS_DIR
 from SoraSharp import TYPES
 from VehicleManager.models import VehicleTypes
 
@@ -16,7 +17,6 @@ class PluginInfo(models.Model):
 
     def __str__(self):
         return self.name
-
 
 
 class Plugin(models.Model):
@@ -36,6 +36,23 @@ class Plugin(models.Model):
         except ModuleNotFoundError:
             pass
         return urls
+
+    def get_path(self):
+        return os.path.join(PLUGINS_DIR, self.app_name)
+
+    def files_valid(self) -> (bool, str):
+        match self.type:
+            case "control_helper":
+                is_valid = os.path.exists(os.path.join(self.get_path(), "static", "js", "main.js"))
+                msg = "" if is_valid else f"File 'static/js/main.js' not found in {self.app_name} plugin."
+            case "mission_controller":
+                is_valid = os.path.exists(os.path.join(self.get_path(), "mission.py"))
+                msg = "" if is_valid else f"File 'mission.py' not found in {self.app_name} plugin."
+            case _:
+                is_valid = True
+                msg = ""
+
+        return is_valid, msg
 
     def get_module(self):
         if not self.is_enable:

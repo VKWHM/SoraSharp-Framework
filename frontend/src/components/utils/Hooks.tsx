@@ -45,8 +45,8 @@ export function useRequest() {
             if (error.response.status === 403) {
                 alert(`Error 403: Session Expired. Please relogin to access again.`);
                 setAuthenticated(false);
-            } else if (error.response.status !== undefined && error.response.data.detail !== undefined) {
-                alert(`Error ${error.response.status}: ${error.response.data.detail}`);
+            } else if (error.response.status !== undefined && error.response.data !== undefined) {
+                alert(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail}`);
             }
         }
         return Promise.reject(error);

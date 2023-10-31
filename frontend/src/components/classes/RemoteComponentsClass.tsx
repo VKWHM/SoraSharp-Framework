@@ -26,11 +26,11 @@ export class RemoteComponentClass {
 }
 
 export function useRCPlugins(vehicle?: IVehicleInfo): RemoteComponentsClass {
-    const [remoteComponents, setRemoteComponents] = useState<RemoteComponentsClass>(new RemoteComponentsClass([]));
+    const [objects, setObjects] = useState<RemoteComponentClass[]>([]);
     const plugins = usePlugins();
     useEffect(() => {
         if (plugins.state !== undefined && vehicle !== undefined) {
-            const objects = plugins
+            setObjects(plugins
                 .type(PTypes.CONTROL_HELPER)
                 .is(true)
                 .vehicle(vehicle.type)
@@ -43,7 +43,11 @@ export function useRCPlugins(vehicle?: IVehicleInfo): RemoteComponentsClass {
                         fallback={<div>Loading...</div>}
                         render={(ren) => {
                             if (ren.err) {
-                                return <div>Error</div>;
+                                return (
+                                    <div>
+                                        Error: {ren.err.message}
+                                    </div>
+                                );
                             }
                             return <ren.Component/>;
                         }}
@@ -53,10 +57,9 @@ export function useRCPlugins(vehicle?: IVehicleInfo): RemoteComponentsClass {
                         app_name,
                         remoteElement,
                     );
-                })
-            if (objects) setRemoteComponents(new RemoteComponentsClass(objects));
+                }));
         }
 
-    }, [plugins, vehicle]);
-    return remoteComponents;
+    }, [plugins.state, vehicle]);
+    return new RemoteComponentsClass(objects);
 }

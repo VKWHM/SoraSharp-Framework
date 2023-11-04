@@ -296,7 +296,7 @@ export default function Controll() {
                                 <React.Fragment key={component.app_name + "_card202G"}>
                                     <Typography key={component.app_name + "_label"}
                                                 variant="small" {...!darkMode && {color: "gray"}}
-                                                className={"absolute -top-2 bg-clip-border dark:bg-d-secondary bg-white rounded-t-xl py-[1px] px-2 left-0 font-normal dark:text-gray-400"}>
+                                                className={"absolute -top-2 bg-clip-border dark:bg-d-secondary bg-white rounded-t-xl py-[1px] px-2 left-0 font-normal dark:text-gray-400 -z-10"}>
                                         {component.name}
                                     </Typography>
                                     {component.component}

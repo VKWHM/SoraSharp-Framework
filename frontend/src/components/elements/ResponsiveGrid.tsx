@@ -64,7 +64,7 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
                     width={window.innerWidth - 20}
                     isResizable={!this.props.pin}
                     isDraggable={!this.props.pin}
-                    resizeHandles={['se', 'nw']}
+                    resizeHandles={['se', 'nw', 'sw', 'ne']}
                 >
                     {React.Children.map(children, (child, index) => (
                         <Card

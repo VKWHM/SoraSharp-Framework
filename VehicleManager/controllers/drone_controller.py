@@ -4,13 +4,13 @@ import time
 from asgiref.sync import async_to_sync
 from django.utils import timezone
 from dronekit import (Attitude, Battery, GPSInfo, LocationGlobalRelative,
-                      Vehicle, VehicleMode)
+                      VehicleMode)
 from pymavlink import mavutil
 
 from VehicleManager.exceptions import MissionError
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.utils import MissionCommand, get_distance_metres
-
+from VehicleManager.schemas import MissionCommandTypes
+from VehicleManager.utils import get_distance_metres, StatusListener
 from .base_controller import Controller
 
 logger = logging.getLogger("VehicleManager.controller.drone_controller")
@@ -19,45 +19,45 @@ logger = logging.getLogger("VehicleManager.controller.drone_controller")
 class DroneController(Controller):
     type = "drone"
 
-    def _attr_attitude(self, vehicle: Vehicle, attr_name, value: Attitude):
+    def _attr_attitude(self, _, __, value: Attitude):
         self._status.update({
             "attitude": value.__dict__,
         })
 
-    def _attr_heading(self, vehicle: Vehicle, attr_name, value: int):
+    def _attr_heading(self, _, __, value: int):
         self._status.update({
             "heading": value,
         })
 
-    def _attr_airspeed(self, vehicle: Vehicle, attr_name, value: float):
+    def _attr_airspeed(self, _, __, value: float):
         self._status.update({
             "airspeed": value,
         })
 
-    def _attr_gps_0(self, vehicle: Vehicle, attr_name, value: GPSInfo):
+    def _attr_gps_0(self, _, __, value: GPSInfo):
         self._status.update({
             'gps_0': value.__dict__,
         })
 
-    def _attr_battery(self, vehicle: Vehicle, attr_name, value: Battery):
+    def _attr_battery(self, _, __, value: Battery):
         self._status['battery'].update(value.__dict__)
 
-    def _parameter_batt_capacity(self, vehicle: Vehicle, parameter_name, value: float):
+    def _parameter_batt_capacity(self, _, __, value: float):
         self._status['battery'].update({
             "capacity": value,
         })
 
-    def _attr_armed(self, vehicle: Vehicle, attr_name, value: bool):
+    def _attr_armed(self, _, __, value: bool):
         self._status.update({
             "armed": value,
         })
 
-    def _attr_mode(self, vehicle: Vehicle, attr_name, value: VehicleMode):
+    def _attr_mode(self, _, __, value: VehicleMode):
         self._status.update({
             "mode": value.name,
         })
 
-    def _attr_location__global_relative_frame(self, vehicle: Vehicle, attr_name, value: LocationGlobalRelative):
+    def _attr_location__global_relative_frame(self, _, __, value: LocationGlobalRelative):
         self._status.update({
             'location': value.__dict__,
         })
@@ -184,7 +184,7 @@ class DroneController(Controller):
         # Send the MAVLink command
         self.vehicle.send_mavlink(msg)
 
-    def start_mission(self):
+    def start_mission(self) -> None:
         """
         Start executing the drone mission plan.
 
@@ -194,7 +194,7 @@ class DroneController(Controller):
         if not self.connected:
             raise MissionError("Vehicle is not connected.")
 
-        if self.on_mission:
+        if self.on_mission:  # type: ignore
             raise MissionError("You can't start the mission to the same vehicle at the same time.")
 
         if self.vehicle.mode != "GUIDED":
@@ -209,11 +209,11 @@ class DroneController(Controller):
         assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
         mission: DroneMissionPlanner = self._mission_plan(self.vehicle, self.logger)
 
-        self._listener.reset()
+        self._listener = StatusListener(self.vehicle)
         command = next(mission, None)
         if command is None:
             raise MissionError("The Plan don't has any step functions.")
-        if command.name != MissionCommand.TAKEOFF:
+        if command.name != MissionCommandTypes.TAKEOFF:
             raise MissionError("First Command should be take off.")
         target_alt = command.arguments[0]
         async_to_sync(self._broadcast_mission_status)({
@@ -252,8 +252,8 @@ class DroneController(Controller):
                     raise MissionError("Mission interrupted.")
 
                 match command.name:
-                    case MissionCommand.GOTO_WAYPOINT:
-                        location: LocationGlobalRelative = command.arguments[0]
+                    case MissionCommandTypes.GOTO_WAYPOINT:
+                        location = command.arguments[0]
                         async_to_sync(self._broadcast_mission_status)({
                             "current_step": mission.current_step,
                             "step_info": f"Step {mission.current_step}: Go to lat:{location.lat:.2f} lon:{location.lon:.2f} alt:{location.alt:.2f}"
@@ -265,7 +265,7 @@ class DroneController(Controller):
                         self.logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
                         self._listener.event.wait()
 
-                    case MissionCommand.SET_YAW:
+                    case MissionCommandTypes.SET_YAW:
                         degree, relative = command.arguments
                         if relative:
                             degree += self.vehicle.heading
@@ -280,7 +280,7 @@ class DroneController(Controller):
                         self.logger.info(f"Vehicle is turning to {degree} degrees.")
                         self._listener.event.wait()
 
-                    case MissionCommand.SET_AIRSPEED:
+                    case MissionCommandTypes.SET_AIRSPEED:
                         self.vehicle.airspeed = command.arguments[0]
                         async_to_sync(self._broadcast_mission_status)({
                             "current_step": mission.current_step,
@@ -288,7 +288,7 @@ class DroneController(Controller):
                         })
                         self.logger.info(f"Vehicle airspeed is set to {self.vehicle.airspeed} m/s.")
 
-                    case MissionCommand.SET_NED_VELOCITY:
+                    case MissionCommandTypes.SET_NED_VELOCITY:
                         is_global = command.arguments[-1]
                         async_to_sync(self._broadcast_mission_status)({
                             "current_step": mission.current_step,
@@ -300,7 +300,7 @@ class DroneController(Controller):
                             self._send_ned_velocity(*command.arguments[:-1])
                         self.logger.info(f"Vehicle is moving to {command.arguments[:-1]} m/s.")
 
-                    case MissionCommand.SET_SERVO:
+                    case MissionCommandTypes.SET_SERVO:
                         channel, pwm = command.arguments
                         async_to_sync(self._broadcast_mission_status)({
                             "current_step": mission.current_step,
@@ -309,7 +309,7 @@ class DroneController(Controller):
                         self._set_servo(self._servos_pin[channel], pwm)
                         self.logger.info(f"Servo {channel} is set to {pwm}.")
 
-                    case MissionCommand.TERMINATE:
+                    case MissionCommandTypes.TERMINATE:
                         mode: VehicleMode = command.arguments[0]
                         async_to_sync(self._broadcast_mission_status)({
                             "current_step": mission.current_step,
@@ -326,6 +326,7 @@ class DroneController(Controller):
             else:
                 self.vehicle.mode = "RTL"
                 self.logger.debug(f"Misson is completed. Vehicle is returning to launch.")
+            time.sleep(2)
             self.on_mission = False
 
         except (KeyboardInterrupt, Exception) as e:

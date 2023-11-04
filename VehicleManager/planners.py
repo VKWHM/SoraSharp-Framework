@@ -1,21 +1,34 @@
-from abc import ABCMeta
-from types import GeneratorType
-from typing import Dict, List, NoReturn, Type, final
+from __future__ import annotations
 
-from django.db.models import Model
+from abc import ABCMeta
+from logging import Logger
+from types import GeneratorType
+from typing import Dict, List, final, TYPE_CHECKING, Optional, Any
+
+if TYPE_CHECKING:
+    from VehicleManager.models import VehicleModel
+
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
 from VehicleManager.exceptions import MissionError, MissionPreparingError
-from VehicleManager.utils import MissionCommand
+from VehicleManager.schemas import MissionCommand, MissionCommandTypes
 
 
 class DroneMissionPlanner(metaclass=ABCMeta):
+    """
+    Drone mission planner base class.
+    """
+    __vehicle: Vehicle
+    __logger: Logger
+    __func: List[str]
+    __generator: GeneratorType | None
+    __steps: int
 
     def __init__(self, vehicle, logger):
-        self.logger = logger
-        self.__vehicle: Vehicle = vehicle
+        self.__logger = logger
+        self.__vehicle = vehicle
         self.__generator = None
-        self.__funcs: List[str] = [func_name for func_name in dir(self) if func_name.startswith("step_")]
+        self.__funcs = [func_name for func_name in dir(self) if func_name.startswith("step_")]
         self.__steps = len(self.__funcs)
         if not len(self.__funcs):
             raise MissionError("Any mission function not found.")
@@ -23,13 +36,22 @@ class DroneMissionPlanner(metaclass=ABCMeta):
 
     @property
     def steps(self) -> int:
+        """
+        Get the number of steps in the mission.
+        """
         return self.__steps
 
     @property
     def current_step(self):
+        """
+        Get the current step in the mission.
+        """
         return self.__steps - len(self.__funcs)
 
     def __next__(self) -> MissionCommand:
+        """
+        Get the next mission command.
+        """
         if self.__generator is not None:
             try:
                 return next(self.__generator)
@@ -39,10 +61,10 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             func = getattr(self, self.__funcs.pop())
         except IndexError:
             raise StopIteration
-        self.logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
+        self.__logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
         command = func(self.__vehicle)
         assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType), \
-            "Step functions must be return MissionCommand or Generetor of MissionCommand."
+            "Step functions must be return MissionCommand or Generator of MissionCommand."
         if isinstance(command, GeneratorType):
             self.__generator = command
             return next(self)
@@ -60,10 +82,11 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             MissionCommand: A named tuple containing mission command and its arguments.
         """
         assert (isinstance(altitude, float) or isinstance(altitude, int)), "Altitude must be a float or int."
-        return MissionCommand(MissionCommand.TAKEOFF, float(altitude))
+        return MissionCommand(MissionCommandTypes.TAKEOFF, float(altitude))
 
     @staticmethod
-    def MISSION_CMD_GOTO_WAYPOINT(location: LocationGlobalRelative, airspeed: float | int = None) -> MissionCommand:
+    def MISSION_CMD_GOTO_WAYPOINT(location: LocationGlobalRelative,
+                                  airspeed: Optional[float | int] = None) -> MissionCommand:
         """
         Generate a goto waypoint mission command.
 
@@ -77,8 +100,8 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         assert isinstance(location, LocationGlobalRelative), "Location must be a LocationGlobalRelative instance."
         if airspeed is not None:
             assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
-            return MissionCommand(MissionCommand.GOTO_WAYPOINT, location, float(airspeed))
-        return MissionCommand(MissionCommand.GOTO_WAYPOINT, location)
+            return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, location, float(airspeed))
+        return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, location)
 
     @staticmethod
     def MISSION_CMD_SET_YAW(degree: int, relative: bool = False) -> MissionCommand:
@@ -96,7 +119,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         assert isinstance(degree, int), "Degree must be an integer."
         assert isinstance(relative, bool), "Relative must be a boolean."
         degree %= 360
-        return MissionCommand(MissionCommand.SET_YAW, int(degree), bool(relative))
+        return MissionCommand(MissionCommandTypes.SET_YAW, int(degree), bool(relative))
 
     @staticmethod
     def MISSION_CMD_SET_AIRSPEED(airspeed: float | int) -> MissionCommand:
@@ -110,7 +133,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             MissionCommand: A named tuple containing mission command and its arguments.
         """
         assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
-        return MissionCommand(MissionCommand.SET_AIRSPEED, float(airspeed))
+        return MissionCommand(MissionCommandTypes.SET_AIRSPEED, float(airspeed))
 
     @staticmethod
     def MISSION_CMD_SET_NED_VELOCITY(velocity_x: float | int, velocity_y: float | int, velocity_z: float | int,
@@ -134,7 +157,8 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         assert (isinstance(velocity_y, float) or isinstance(velocity_y, int)), "Velocity Y must be a float or int."
         assert isinstance(duration, int), "Duration must be an integer."
         assert isinstance(global_, bool), "Global must be a boolean."
-        return MissionCommand(MissionCommand.SET_NED_VELOCITY, float(velocity_x), float(velocity_y), float(velocity_z),
+        return MissionCommand(MissionCommandTypes.SET_NED_VELOCITY, float(velocity_x), float(velocity_y),
+                              float(velocity_z),
                               int(duration), bool(global_))
 
     @staticmethod
@@ -150,7 +174,7 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             MissionCommand: A named tuple containing mission command and its arguments.
         """
         assert isinstance(channel, int) and isinstance(pwm_value, int), "Channel and PWM value should be integer."
-        return MissionCommand(MissionCommand.SET_SERVO, channel, pwm_value)
+        return MissionCommand(MissionCommandTypes.SET_SERVO, channel, pwm_value)
 
     @staticmethod
     def MISSION_CMD_TERMINATE(mode: VehicleMode | str) -> MissionCommand:
@@ -166,18 +190,18 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         if isinstance(mode, str):
             mode = VehicleMode(mode)
         assert isinstance(mode, VehicleMode), "Mode must be a VehicleMode instance or string."
-        return MissionCommand(MissionCommand.TERMINATE, mode)
+        return MissionCommand(MissionCommandTypes.TERMINATE, mode)
 
 
 class DroneMissionRequirements(metaclass=ABCMeta):
     battery: float = NotImplemented
     servo: int = NotImplemented
     camera: bool = NotImplemented
-    capabilities: Dict[str, any] = NotImplemented
+    capabilities: Dict[str, Any] = NotImplemented
     autopilot_version: str = NotImplemented
 
     @final
-    def __init__(self, vehicle: Type[Vehicle], model: Type[Model]) -> NoReturn:
+    def __init__(self, vehicle: Vehicle, model: VehicleModel):
         self.vehicle = vehicle
         self.model = model
         if not (self.battery is NotImplemented or self.battery is None):

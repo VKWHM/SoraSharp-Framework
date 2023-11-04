@@ -1,5 +1,6 @@
 import importlib
 from types import ModuleType
+from typing import NoReturn
 
 from django.db import models
 
@@ -24,7 +25,7 @@ class VehicleModel(models.Model):
     last_home_coordinates = models.JSONField(null=True)
 
     # noinspection PyTypeChecker
-    def get_controller(self):
+    def get_controller(self) -> Controller | NoReturn:
         module: ModuleType = importlib.import_module("VehicleManager.controllers")
         if hasattr(module, self.type.controller):
             controller = getattr(module, self.type.controller)

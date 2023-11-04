@@ -1,7 +1,6 @@
 from json import JSONDecodeError
 from typing import Union
 
-from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
@@ -22,7 +21,7 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
         except VehicleModel.DoesNotExist:
             pass
 
-    async def connect(self):
+    async def connect(self) -> None:
         user: Union[User, None] = self.scope['user']
         vehicle_id = self.scope['url_route']['kwargs']['vehicle_id']
         await self.get_controller(vehicle_id)
@@ -33,6 +32,7 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
                 return
 
         await self.close()
+        return None
 
     async def disconnect(self, close_code):
         if self.controller is not None:

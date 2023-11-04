@@ -1,21 +1,26 @@
+from __future__ import annotations
+
 import asyncio
 import logging
-import time
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from threading import Event, Thread
-from typing import Callable, Dict, NoReturn, Self, Type, Union
+from typing import Dict, NoReturn, Self, Type, Union, DefaultDict, TYPE_CHECKING, Tuple, Any
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
-from django.db.models import Model
 from dronekit import APIException, Vehicle, connect
 from pymavlink import mavutil
 
 from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
                                        VehicleConnectionError)
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.utils import WaitEvents, WebSocketLogHandler
+from VehicleManager.schemas import WaitEvents
+from VehicleManager.utils import WebSocketLogHandler, StatusListener
+
+if TYPE_CHECKING:
+    from VehicleManager.models import VehicleModel
+    from PluginManager.models import Plugin
 
 logger = logging.getLogger("VehicleManager.controller.base_controller")
 
@@ -23,13 +28,23 @@ logger = logging.getLogger("VehicleManager.controller.base_controller")
 class Controller(metaclass=ABCMeta):
     _instances: Dict[int, Self] = {}
     type: str = NotImplemented
+    initialized: bool = False
+    model: VehicleModel
+    _listener: Union[StatusListener, None]
+    _status: DefaultDict[str, Union[Dict, Any]]
+    _mission_status: DefaultDict
+    _mission_plan: Union[Type[DroneMissionPlanner], None]
+    _start_event: Event
+    _connection_event: Event
+    _connected: bool
+    _ready_flags: Tuple[WaitEvents, ...]
 
-    def __new__(cls, model: Model, *args, **kwargs):
+    def __new__(cls, model, *args, **kwargs):
         """
         Create a new instance of the Controller class or return an existing one for the same model.
 
         Args:
-            model (Model): The model instance.
+            model (VehicleModel): The model instance.
             *args: Additional arguments.
             **kwargs: Additional keyword arguments.
 
@@ -43,19 +58,19 @@ class Controller(metaclass=ABCMeta):
         return cls._instances[int(model.pk)]
 
     # noinspection PyTypeChecker
-    def __init__(self, connection_string: str, baudrate: int, model: Model = None):
+    def __init__(self, connection_string: str, baudrate: int, model):
         """
         Initialize the Controller.
 
         Args:
             connection_string (str): Connection string for the drone.
             baud rate (int): Baud-rate for the connection.
-            model (Model, optional): The model instance. Defaults to None.
+            model (VehicleModel): The model instance.
         """
         if getattr(self, 'initialized', False):
             return  # to prevent re-initialization
         self.initialized = True
-        self._listener: Controller.StatusListener = None
+        self._listener = None
         self._status = defaultdict(dict)
         self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
@@ -96,7 +111,7 @@ class Controller(metaclass=ABCMeta):
         self._connected = value
 
     @property
-    def on_mission(self):
+    def on_mission(self) -> bool:
         return self._start_event.is_set()
 
     @on_mission.setter
@@ -111,8 +126,9 @@ class Controller(metaclass=ABCMeta):
     def group_name(self):
         return 'vehicle_status_group' + str(self.model.id)
 
-    async def _broadcast_mission_status(self, state=dict()):
-        self._mission_status.update(state)
+    async def _broadcast_mission_status(self, state=None):
+        if state is not None:
+            self._mission_status.update(state)
         await self._channel_layer.group_send(self.group_name, {
             'type': 'send.mission.status',
             'text': self._mission_status,
@@ -182,13 +198,14 @@ class Controller(metaclass=ABCMeta):
                 raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
         return True
 
-    def arm_vehicle(self) -> Union[bool | NoReturn]:
+    def arm_vehicle(self) -> bool | NoReturn:
         if self.check_is_armable():
             self.logger.info(f"Arming vehicle {self.model.name}...")
             self.vehicle.arm(wait=False)
             return True
+        return False
 
-    def set_mission_plugin(self, plugin) -> NoReturn:
+    def set_mission_plugin(self, plugin: Plugin) -> NoReturn | None:
         """
         Set the mission plugin for the controller.
 
@@ -209,18 +226,19 @@ class Controller(metaclass=ABCMeta):
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
         async_to_sync(self._broadcast_mission_status)({"mission_plugin_id": plugin.id})
         self.logger.info(f"Mission plugin {plugin} is set.")
+        return None
 
     @property
     def has_mission(self):
         return self._mission_plan is not None
 
-    def connect(self):
+    def connect(self) -> None | NoReturn:
         """
         Connect to the vehicle.
         """
         try:
             self._connection_event.clear()
-            self.vehicle: Vehicle = connect(self.connection_string, baud=self.baudrate)
+            self.vehicle = connect(self.connection_string, baud=self.baudrate)
             self.connected = True
             Thread(target=asyncio.run, args=(self.broadcast_vehicle_status(),)).start()
 
@@ -233,9 +251,9 @@ class Controller(metaclass=ABCMeta):
         autopilot, dronekit = logging.getLogger(f"{self.model.name} Autopilot"), logging.getLogger(
             f"{self.model.name} Dronekit")
         autopilot.handlers, dronekit.handlers = self.vehicle._autopilot_logger.handlers, self.vehicle._logger.handlers
-        dronekit.addHandler(self.__handler), autopilot.addHandler(self.__handler)
+        dronekit.addHandler(self.__handler)
+        autopilot.addHandler(self.__handler)
         self.vehicle._autopilot_logger, self.vehicle._logger = autopilot, dronekit
-        self._listener = self.StatusListener(self.vehicle)
         self.logger.info(f"Vehicle {self.model} is connected.")
         for t in ["_Controller__msg_", "_Controller__attr_"]:
             listeners = filter(lambda m: m.startswith(t), dir(self))
@@ -247,8 +265,9 @@ class Controller(metaclass=ABCMeta):
                     self.vehicle.add_attribute_listener(name, getattr(self, listener))
 
         self._register_listeners()
+        return None
 
-    def __msg_HEARTBEAT(self, vehicle, name, m):
+    def __msg_HEARTBEAT(self, vehicle, _, m):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:
             return
         for flag in self._ready_flags:
@@ -267,7 +286,7 @@ class Controller(metaclass=ABCMeta):
 
         self.vehicle.remove_message_listener("HEARTBEAT", self.__msg_HEARTBEAT)
 
-    def __attr_parameters(self, *args, **kwargs):
+    def __attr_parameters(self, *_):
         for flag in self._ready_flags:
             match flag:
                 case ("parameters", _, e):
@@ -275,7 +294,7 @@ class Controller(metaclass=ABCMeta):
                     break
         self.vehicle.remove_attribute_listener("parameters", self.__attr_parameters)
 
-    def __attr_attitude(self, *args, **kwargs):
+    def __attr_attitude(self, *_):
         for flag in self._ready_flags:
             match flag:
                 case ("attitude", _, e):
@@ -283,7 +302,7 @@ class Controller(metaclass=ABCMeta):
                     break
         self.vehicle.remove_message_listener("attitude", self.__attr_attitude)
 
-    def __attr_gps_0(self, *args, **kwargs):
+    def __attr_gps_0(self, *_):
         for flag in self._ready_flags:
             match flag:
                 case ("gps_0", _, e):
@@ -291,7 +310,7 @@ class Controller(metaclass=ABCMeta):
                     break
         self.vehicle.remove_message_listener("gps_0", self.__attr_gps_0)
 
-    def __attr_last_heartbeat(self, vehicle: Vehicle, attr_name, value):
+    def __attr_last_heartbeat(self, vehicle: Vehicle, _, value):
         if value >= 29:
             if self._connected:
                 self.logger.error("Communication lost!")
@@ -340,61 +359,3 @@ class Controller(metaclass=ABCMeta):
 
     def __del__(self):
         self.disconnect()
-
-    class StatusListener:
-        MESSAGE_LISTENER = 0
-        ATTRIBUTE_LISTENER = 1
-
-        def __init__(self, vehicle: Vehicle):
-            """
-            Initialize the StatusListener.
-
-            """
-
-            self.event = Event()
-            self.__cancel = Event()
-            self.__vehicle = vehicle
-            self.__callback = None
-            self.__sleep_duration = None
-            self.__type = None
-
-        def cancel(self):
-            self.__cancel.set()
-
-        def reset(self):
-            self.__cancel.clear()
-
-        def register(self, name: str, callback: Callable, duration: int = 1,
-                     type_: Union[ATTRIBUTE_LISTENER, MESSAGE_LISTENER] = ATTRIBUTE_LISTENER):
-            self.__callback = callback
-            self.__sleep_duration = duration
-            self.__type = type_
-            self.__add_listener(name)
-            self.event.clear()
-
-        def __call__(self, vehicle: Vehicle, name: str, value):
-            if self.__callback is None:
-                raise NotImplementedError("The Callback Function is not Implemented.")
-
-            if self.__cancel.is_set():
-                self.__remove_listener(name)
-                self.event.set()
-
-            if self.__callback(value):
-                self.__remove_listener(name)
-                time.sleep(self.__sleep_duration)
-                self.event.set()
-
-        def __remove_listener(self, name: str):
-            match self.__type:
-                case self.ATTRIBUTE_LISTENER:
-                    self.__vehicle.remove_attribute_listener(name, self)
-                case self.MESSAGE_LISTENER:
-                    self.__vehicle.remove_message_listener(name, self)
-
-        def __add_listener(self, name: str):
-            match self.__type:
-                case self.ATTRIBUTE_LISTENER:
-                    self.__vehicle.add_attribute_listener(name, self)
-                case self.MESSAGE_LISTENER:
-                    self.__vehicle.add_message_listener(name, self)

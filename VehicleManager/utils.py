@@ -3,13 +3,14 @@ import math
 import re
 import time
 import warnings
-from collections import namedtuple
 from threading import Event
-from typing import NamedTuple, Type, Union
+from typing import Callable
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
-from dronekit import LocationGlobalRelative
+from dronekit import LocationGlobalRelative, Vehicle
+
+from VehicleManager.schemas import ListenerTypes
 
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=FutureWarning)
@@ -49,29 +50,6 @@ class GPSLocation(LocationGlobalRelative):
         return [self.lat, self.lon, self.alt]
 
 
-class MissionCommand(namedtuple("MissionCommand", ("name", "arguments"))):
-    TAKEOFF = "mission_cmd_takeoff"
-    GOTO_WAYPOINT = "mission_cmd_goto_waypoint"
-    SET_SERVO = "mission_cmd_set_servo"
-    SET_NED_VELOCITY = "mission_cmd_set_ned_velocity"
-    SET_AIRSPEED = "mission_cmd_set_airspeed"
-    SET_YAW = "mission_cmd_set_yaw"
-    TERMINATE = "mission_cmd_terminate"
-
-    name: Union[TAKEOFF, GOTO_WAYPOINT, SET_SERVO, SET_NED_VELOCITY, SET_AIRSPEED, SET_YAW, TERMINATE]
-    arguments: tuple
-
-    # noinspection PyArgumentList
-    def __new__(cls, name, *args):
-        return super().__new__(cls, name, tuple(args))
-
-
-class WaitEvents(NamedTuple):
-    name: str
-    message: str
-    event: Type[Event]
-
-
 class CustomLogFormatter(logging.Formatter):
     def format(self, record):
         timestamp = self.format_timestamp(record.created)
@@ -107,6 +85,66 @@ class WebSocketLogHandler(logging.Handler):
                 }
             }
         )
+
+
+class StatusListener:
+    __callback: Callable[..., bool] | None
+    __sleep_duration: int
+    __type: ListenerTypes | None
+
+    def __init__(self, vehicle: Vehicle):
+        """
+        Initialize the StatusListener.
+
+        """
+
+        self.event = Event()
+        self.__cancel = Event()
+        self.__vehicle = vehicle
+        self.__callback = None
+        self.__sleep_duration = 0
+        self.__type = None
+
+    def cancel(self):
+        self.__cancel.set()
+
+    def reset(self):
+        self.__cancel.clear()
+
+    def register(self, name: str, callback: Callable[..., bool], duration: int = 1,
+                 type_: ListenerTypes = ListenerTypes.ATTRIBUTE_LISTENER):
+        self.__callback = callback
+        self.__sleep_duration = duration
+        self.__type = type_
+        self.__add_listener(name)
+        self.event.clear()
+
+    def __call__(self, vehicle: Vehicle, name: str, value):
+        if self.__callback is None:
+            raise NotImplementedError("The Callback Function is not Implemented.")
+
+        if self.__cancel.is_set():
+            self.__remove_listener(name)
+            self.event.set()
+
+        if self.__callback(value):
+            self.__remove_listener(name)
+            time.sleep(self.__sleep_duration)
+            self.event.set()
+
+    def __remove_listener(self, name: str):
+        match self.__type:
+            case ListenerTypes.ATTRIBUTE_LISTENER:
+                self.__vehicle.remove_attribute_listener(name, self)
+            case ListenerTypes.MESSAGE_LISTENER:
+                self.__vehicle.remove_message_listener(name, self)
+
+    def __add_listener(self, name: str):
+        match self.__type:
+            case ListenerTypes.ATTRIBUTE_LISTENER:
+                self.__vehicle.add_attribute_listener(name, self)
+            case ListenerTypes.MESSAGE_LISTENER:
+                self.__vehicle.add_message_listener(name, self)
 
 
 # Functions

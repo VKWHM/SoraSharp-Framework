@@ -12,21 +12,23 @@ from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
 from VehicleManager.exceptions import MissionError, MissionPreparingError
 from VehicleManager.schemas import MissionCommand, MissionCommandTypes
+from VehicleManager.utils import DependencyInjector
 
 
 class DroneMissionPlanner(metaclass=ABCMeta):
     """
     Drone mission planner base class.
     """
-    __vehicle: Vehicle
+    __di: DependencyInjector = DependencyInjector()
     __logger: Logger
     __func: List[str]
     __generator: GeneratorType | None
     __steps: int
 
     def __init__(self, vehicle, logger):
+        self.__di.register(vehicle, "vehicle")
+        self.__di.register(logger, "logger")
         self.__logger = logger
-        self.__vehicle = vehicle
         self.__generator = None
         self.__funcs = [func_name for func_name in dir(self) if func_name.startswith("step_")]
         self.__steps = len(self.__funcs)
@@ -58,11 +60,11 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             except StopIteration:
                 self.__generator = None
         try:
-            func = getattr(self, self.__funcs.pop())
+            func = self.__di.resolve(getattr(self, self.__funcs.pop()))
         except IndexError:
             raise StopIteration
         self.__logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
-        command = func(self.__vehicle)
+        command = func()
         assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType), \
             "Step functions must be return MissionCommand or Generator of MissionCommand."
         if isinstance(command, GeneratorType):

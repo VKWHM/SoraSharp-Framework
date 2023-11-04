@@ -261,7 +261,8 @@ class DroneController(Controller):
                         self.vehicle.simple_goto(*command.arguments)
 
                         self._listener.register("location.global_relative_frame",
-                                          (lambda value: get_distance_metres(value, location) <= 2))
+                                                (lambda value: get_distance_metres(value, location) <= 2 and abs(
+                                                    value.alt - location.alt) <= 2), 3)
                         self.logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
                         self._listener.event.wait()
 
@@ -276,7 +277,7 @@ class DroneController(Controller):
                             "step_info": f"Step {mission.current_step}: Turning {degree} degrees"
                         })
                         self._condition_yaw(degree)
-                        self._listener.register("heading", (lambda value: abs(value - degree) <= 5))
+                        self._listener.register("heading", (lambda value: abs(value - degree) <= 3))
                         self.logger.info(f"Vehicle is turning to {degree} degrees.")
                         self._listener.event.wait()
 

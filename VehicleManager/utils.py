@@ -50,6 +50,26 @@ class GPSLocation(LocationGlobalRelative):
         return [self.lat, self.lon, self.alt]
 
 
+class DependencyInjector:
+    def __init__(self):
+        self.dependencies = {}
+
+    def register(self, dependency, name=None):
+        if name is None:
+            name = dependency.__name__
+        self.dependencies[name] = dependency
+
+    def resolve(self, func):
+        def wrapper(*args, **kwargs):
+            arg_names = func.__code__.co_varnames
+            for arg_name in arg_names:
+                if arg_name in self.dependencies:
+                    kwargs[arg_name] = self.dependencies[arg_name]
+            return func(*args, **kwargs)
+
+        return wrapper
+
+
 class CustomLogFormatter(logging.Formatter):
     def format(self, record):
         timestamp = self.format_timestamp(record.created)

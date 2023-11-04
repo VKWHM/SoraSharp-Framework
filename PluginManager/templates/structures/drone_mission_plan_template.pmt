@@ -1,11 +1,4 @@
-import logging
-from typing import Type
-
-from dronekit import Vehicle
-
 from VehicleManager.planners import DroneMissionPlanner, DroneMissionRequirements
-
-logger = logging.getLogger(__name__)
 
 
 class Requirements(DroneMissionRequirements):
@@ -24,11 +17,13 @@ class Plan(DroneMissionPlanner):
     """
     This class represents a drone mission plan using step_ functions.
     Each step_ function defines a specific action or command to be executed in sequence.
-
+    Auto wiring dependencies:
+        - vehicle (Vehicle): Dronekit vehicle object.
+        - logger (Logger): Logger object.
     Note: The step_ functions return mission commands that will be executed in order.
     """
 
-    def step_1(self, vehicle: Type[Vehicle], *args, **kwargs):
+    def step_1(self):
         """
         The step_1 function will always return a MISSION_CMD_TAKEOFF command.
         """

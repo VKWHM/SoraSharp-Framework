@@ -9,7 +9,7 @@ from pymavlink import mavutil
 
 from VehicleManager.exceptions import MissionError
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.schemas import MissionCommandTypes
+from VehicleManager.schemas import MissionCommandTypes, MissionCommand
 from VehicleManager.utils import get_distance_metres, StatusListener
 from .base_controller import Controller
 
@@ -191,6 +191,10 @@ class DroneController(Controller):
         Raises:
             MissionError: If any error occurs during mission execution.
         """
+        location: LocationGlobalRelative
+        mission: DroneMissionPlanner
+        command: MissionCommand | None
+
         if not self.connected:
             raise MissionError("Vehicle is not connected.")
 
@@ -207,7 +211,7 @@ class DroneController(Controller):
             raise MissionError("The mission planner must be provided.")
 
         assert issubclass(self._mission_plan, DroneMissionPlanner), "Mission plan must inherit from DroneMissionPlanner"
-        mission: DroneMissionPlanner = self._mission_plan(self.vehicle, self.logger)
+        mission = self._mission_plan(self.vehicle, self.logger)
 
         self._listener = StatusListener(self.vehicle)
         command = next(mission, None)
@@ -223,7 +227,7 @@ class DroneController(Controller):
             "takeoff_alt": target_alt,
         })
         self.model.last_takeoff = timezone.now()
-        location: LocationGlobalRelative = self.vehicle.location.global_relative_frame
+        location = self.vehicle.location.global_relative_frame
         self.model.last_home_coordinates = (location.lat, location.lon, target_alt)
         self.model.save()
         try:
@@ -326,7 +330,7 @@ class DroneController(Controller):
 
             else:
                 self.vehicle.mode = "RTL"
-                self.logger.debug(f"Misson is completed. Vehicle is returning to launch.")
+                self.logger.info(f"Misson is completed. Vehicle is returning to launch.")
             time.sleep(2)
             self.on_mission = False
 

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from abc import ABCMeta
 from logging import Logger
+from threading import Thread
 from types import GeneratorType
-from typing import Dict, List, final, TYPE_CHECKING, Optional, Any
+from typing import Dict, List, final, TYPE_CHECKING, Optional, Any, Callable
 
 if TYPE_CHECKING:
     from VehicleManager.models import VehicleModel
@@ -11,25 +12,27 @@ if TYPE_CHECKING:
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
 from VehicleManager.exceptions import MissionError, MissionPreparingError
-from VehicleManager.schemas import MissionCommand, MissionCommandTypes
-from VehicleManager.utils import DependencyInjector
+from VehicleManager.schemas import MissionCommand, MissionCommandTypes, QueueCommand, QueueCommandTypes
+from VehicleManager.utils import DependencyInjector, MissionQueue
 
 
 class DroneMissionPlanner(metaclass=ABCMeta):
     """
     Drone mission planner base class.
     """
-    __di: DependencyInjector = DependencyInjector()
-    __logger: Logger
+    _di: DependencyInjector = DependencyInjector()
+    _logger: Logger
     __func: List[str]
     __generator: GeneratorType | None
     __steps: int
+    _queue: MissionQueue | None
 
     def __init__(self, vehicle, logger):
-        self.__di.register(vehicle, "vehicle")
-        self.__di.register(logger, "logger")
-        self.__logger = logger
+        self._di.register(vehicle, "vehicle")
+        self._di.register(logger, "logger")
+        self._logger = logger
         self.__generator = None
+        self._queue = None
         self.__funcs = [func_name for func_name in dir(self) if func_name.startswith("step_")]
         self.__steps = len(self.__funcs)
         if not len(self.__funcs):
@@ -59,18 +62,84 @@ class DroneMissionPlanner(metaclass=ABCMeta):
                 return next(self.__generator)
             except StopIteration:
                 self.__generator = None
+
+        if isinstance(self._queue, MissionQueue):
+            command = self._queue.get()
+            assert isinstance(command, QueueCommand), "Command must be a QueueCommand instance."
+            match command.name:
+                case QueueCommandTypes.FAILURE:
+                    self._queue = None
+                    assert isinstance(command.arguments[0], Exception), "Command arguments must be an Exception."
+                    raise command.arguments[0]
+
+                case QueueCommandTypes.FINISH:
+                    self._queue = None
+
+                case QueueCommandTypes.CMD:
+                    assert isinstance(command.arguments[0],
+                                      MissionCommand), "Command arguments must be a MissionCommand."
+                    return command.arguments[0]
+
         try:
-            func = self.__di.resolve(getattr(self, self.__funcs.pop()))
+            func = self._di.resolve(getattr(self, self.__funcs.pop()))
         except IndexError:
             raise StopIteration
-        self.__logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
+        self._logger.debug(f"Calling step {self.__steps - len(self.__funcs)} function...")
         command = func()
-        assert isinstance(command, MissionCommand) or isinstance(command, GeneratorType), \
-            "Step functions must be return MissionCommand or Generator of MissionCommand."
         if isinstance(command, GeneratorType):
             self.__generator = command
             return next(self)
+
+        if isinstance(command, QueueCommand) and command.name == QueueCommandTypes.INIT:
+            thread = command.arguments[0]
+            assert isinstance(thread, Thread), "Thread must be a Thread instance."
+            thread.start()
+            assert isinstance(self._queue, MissionQueue), "Queue must be a MissionQueue instance."
+            command = self._queue.get()
+            assert isinstance(command, QueueCommand), "Command must be a QueueCommand instance."
+            match command.name:
+                case QueueCommandTypes.FAILURE:
+                    self._queue = None
+                    assert isinstance(command.arguments[0], Exception), "Command arguments must be an Exception."
+                    raise command.arguments[0]
+
+                case QueueCommandTypes.CMD:
+                    assert isinstance(command.arguments[0],
+                                      MissionCommand), "Command arguments must be a MissionCommand."
+                    return command.arguments[0]
+
+                case _:
+                    raise ValueError(f"Invalid command type: {command.name}")
+
+        assert isinstance(command, MissionCommand), "Command must be a MissionCommand instance."
         return command
+
+    @classmethod
+    def MISSION_QUEUE_DECORATOR(cls, func: Callable[..., None]) -> Callable[..., QueueCommand]:
+        """
+        Parallel mission function decorator. This decorator will run the mission function in a separate thread.
+        The command putted in the queue will be executing concurrently.
+        Args:
+            func (Callable[[Queue], None]): Mission function.
+        Note:
+            The mission function must accept a `queue` argument.
+        """
+
+        def decorator(self, *args, **kwargs):
+            self._queue = MissionQueue()
+
+            def wrapper(queue: MissionQueue):
+                try:
+                    self._di.resolve(func)(self, queue, *args, **kwargs)
+                except Exception as e:
+                    queue.put(QueueCommand(QueueCommandTypes.FAILURE, e))
+                finally:
+                    queue.put(QueueCommand(QueueCommandTypes.FINISH, None))
+
+            thread = Thread(target=wrapper, kwargs={"queue": self._queue})
+            return QueueCommand(QueueCommandTypes.INIT, thread)
+
+        return decorator
 
     @staticmethod
     def MISSION_CMD_TAKEOFF(altitude: float | int) -> MissionCommand:

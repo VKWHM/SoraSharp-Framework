@@ -3,6 +3,7 @@ import math
 import re
 import time
 import warnings
+from queue import Queue
 from threading import Event
 from typing import Callable
 
@@ -10,7 +11,7 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from dronekit import LocationGlobalRelative, Vehicle
 
-from VehicleManager.schemas import ListenerTypes
+from VehicleManager.schemas import ListenerTypes, QueueCommand, QueueCommandTypes
 
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=FutureWarning)
@@ -165,6 +166,16 @@ class StatusListener:
                 self.__vehicle.add_attribute_listener(name, self)
             case ListenerTypes.MESSAGE_LISTENER:
                 self.__vehicle.add_message_listener(name, self)
+
+
+class MissionQueue(Queue):
+    def put(self, data, *args, **kwargs):
+        if not isinstance(data, QueueCommand):
+            data = QueueCommand(QueueCommandTypes.CMD, data)
+        super().put(data, *args, **kwargs)
+
+    def get(self, *args, **kwargs) -> QueueCommand:
+        return super().get(*args, **kwargs)
 
 
 # Functions

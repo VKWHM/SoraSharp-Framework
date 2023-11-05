@@ -1,12 +1,19 @@
 from collections import namedtuple
 from enum import Enum
-from threading import Event
-from typing import NamedTuple
+from threading import Event, Thread
+from typing import NamedTuple, Tuple
 
 
 class ListenerTypes(Enum):
     MESSAGE_LISTENER = 0
     ATTRIBUTE_LISTENER = 1
+
+
+class QueueCommandTypes(Enum):
+    INIT = "init"
+    CMD = "cmd"
+    FAILURE = "failure"
+    FINISH = "finish"
 
 
 class MissionCommandTypes(Enum):
@@ -19,16 +26,25 @@ class MissionCommandTypes(Enum):
     TERMINATE: str = "mission_cmd_terminate"
 
 
-class MissionCommand(namedtuple("MissionCommand", ("name", "arguments"))):
-    name: MissionCommandTypes
-    arguments: tuple
+class BaseCommand(namedtuple("BaseCommand", ("name", "arguments"))):
 
     # noinspection PyArgumentList
     def __new__(cls, name, *args):
         return super().__new__(cls, name, tuple(args))
 
 
+class MissionCommand(BaseCommand):
+    name: MissionCommandTypes
+    arguments: tuple
+
+
+class QueueCommand(BaseCommand):
+    name: QueueCommandTypes
+    arguments: Tuple[Thread | MissionCommand | Exception]
+
+
 class WaitEvents(NamedTuple):
     name: str
     message: str
     event: Event
+

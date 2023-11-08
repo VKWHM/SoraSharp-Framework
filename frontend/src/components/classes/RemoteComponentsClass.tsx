@@ -5,7 +5,7 @@ import {usePlugins} from "../utils/Hooks";
 import {RemoteComponent} from "../RemoteComponents";
 
 export class RemoteComponentsClass {
-    constructor(public components: RemoteComponentClass[]) {
+    constructor(public components: RemoteComponentClass[], public setComponents: React.Dispatch<React.SetStateAction<RemoteComponentClass[]>>) {
         this.components = components.sort((a, b) => {
             if (a.app_name < b.app_name) {
                 return -1;
@@ -15,12 +15,30 @@ export class RemoteComponentsClass {
             }
             return 0;
         })
+        for (const component of this.components) {
+            component.main = this;
+        }
+    }
+
+    is(status: boolean): RemoteComponentClass[] {
+        return this.components.filter(component => component.status === status);
     }
 
 }
 
 export class RemoteComponentClass {
+    public main?: RemoteComponentsClass;
+    public status: boolean = true;
     constructor(public name: string, public app_name: string, public component: JSX.Element, public layout?: ReactGridLayout.Layout) {
+    }
+
+    public set(to: boolean): void {
+        if (this.main) {
+            this.status = to;
+            this.main.setComponents(prev => {
+                return [...prev.filter(c => c.app_name === this.app_name ? this : c)]
+            })
+        }
     }
 
 }
@@ -61,5 +79,5 @@ export function useRCPlugins(vehicle?: IVehicleInfo): RemoteComponentsClass {
         }
 
     }, [plugins.state, vehicle]);
-    return new RemoteComponentsClass(objects);
+    return new RemoteComponentsClass(objects, setObjects);
 }

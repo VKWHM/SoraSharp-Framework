@@ -172,7 +172,7 @@ export default function Vehicles() {
                                         id: 0,
                                         last_takeoff: "",
                                         name: "",
-                                        type: 0,
+                                        type: 1,
                                         use_camera: false,
                                         use_servo: false,
                                         servo_pins: [],
@@ -463,6 +463,9 @@ export function DialogWithForm({
             if (isAxiosError(e) && e.response) {
                 if (e.response.status === 400) {
                     for (const key of Object.keys(e.response.data)) {
+                        if (Object.keys(e.response.data).includes(key)) {
+                            setOpen(false);
+                        }
                         // @ts-ignore
                         error[key] = e.response.data[key][0];
                     }

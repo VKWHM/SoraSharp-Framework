@@ -11,8 +11,28 @@ services:
   server:
     build:
       context: .
+    container_name: sorasharp-framework
+    user: appuser
+    volumes:
+      - ./logs:/app/logs
+      - ./db:/app/db
+      - ./PluginManager/plugins:/app/PluginManager/plugins
     ports:
-      - 80:80
+      - 8000:8000
+    environment:
+      DJANGO_SETTINGS_MODULE: core.settings_prod
+    depends_on:
+      - redis
+  redis:
+    image: redis
+    restart: always
+    expose:
+      - 6379
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 # The commented out section below is an example of how to define a PostgreSQL
 # database that your application can use. `depends_on` tells Docker Compose to

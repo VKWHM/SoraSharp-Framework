@@ -31,7 +31,7 @@
   },
   "scripts": {
     "start": "react-app-rewired start",
-    "build": "react-app-rewired build && rm -rf ./static/{js,css,media}; mv -f ./build/static/* ./static/. && mv -f ./build/index.html ./templates/index.html && rm -rf ./build",
+    "build": "react-app-rewired build && mv -f ./build/static/* ./static/. && mv -f ./build/index.html ./templates/index.html && rm -rf ./build",
     "test": "react-app-rewired test",
     "eject": "react-scripts eject"
   },

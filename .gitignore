@@ -5,7 +5,7 @@ mypy.ini
 *.pot
 *.pyc
 __pycache__
-db.sqlite3
+db/db.sqlite3
 media
 
 # Backup files # 

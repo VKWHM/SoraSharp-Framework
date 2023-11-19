@@ -5,6 +5,7 @@ Automat==22.10.0
 certifi==2023.7.22
 cffi==1.15.1
 channels==4.0.0
+channels-redis==4.1.0
 click==8.1.7
 constantly==15.1.0
 coordinates-converter==0.1.0
@@ -22,6 +23,9 @@ idna==3.4
 incremental==22.10.0
 lxml==4.9.3
 monotonic==1.6
+msgpack==1.0.7
+mypy==1.6.1
+mypy-extensions==1.0.0
 pyasn1==0.5.0
 pyasn1-modules==0.3.0
 pycparser==2.21
@@ -30,6 +34,7 @@ pyOpenSSL==23.2.0
 pyproj==3.6.0
 pytz==2023.3
 PyYAML==6.0.1
+redis==5.0.1
 service-identity==23.1.0
 six==1.16.0
 sqlparse==0.4.4

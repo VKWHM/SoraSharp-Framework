@@ -12,8 +12,8 @@ from django.urls import path
 
 from PluginManager import urls
 from SoraSharp import TYPE_MISSION_CONTROLLER
-from SoraSharp.utils.static_files_installer import (append_to_statics,
-                                                    remove_from_statics)
+# from SoraSharp.utils.static_files_installer import (append_to_statics,
+#                                                    remove_from_statics)
 
 logger = logging.getLogger("PluginManager.utils.app_installer")
 
@@ -48,7 +48,8 @@ def uninstall_app(objects) -> None:
     for plugin in objects:
         if apps.is_installed(plugin.python_path):
             if plugin.type != TYPE_MISSION_CONTROLLER:
-                remove_from_statics(plugin.app_name)
+                # Deprecated
+                # remove_from_statics(plugin.app_name)
                 plugin_urls = plugin.include_urls()
                 if plugin_urls:
                     plugin_urlpath = path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name)
@@ -79,7 +80,8 @@ def install_app(objects: QuerySet | List) -> None:
                     plugin.is_migrated = True
                     plugin.save()
 
-                append_to_statics(plugin.app_name)
+                # Deprecated
+                # append_to_statics(plugin.app_name)
                 plugin_urls = plugin.include_urls()
                 if plugin_urls:
                     urls.urlpatterns.append(path(plugin.app_name.lower() + "/", plugin_urls, name=plugin.app_name))

@@ -55,7 +55,7 @@ export function useRCPlugins(vehicle?: IVehicleInfo): RemoteComponentsClass {
                 .do()
                 .map(({app_name, information: {name}}) => {
                     const remoteElement: JSX.Element = <RemoteComponent
-                        url={`${window.location.protocol}//${window.location.hostname}:8000/static/${app_name}/js/main.js`}
+                        url={`${window.location.protocol}//${window.location.hostname}:8000/api/plugins/${app_name}/js`}
                         name={app_name}
                         key={app_name}
                         fallback={<div>Loading...</div>}

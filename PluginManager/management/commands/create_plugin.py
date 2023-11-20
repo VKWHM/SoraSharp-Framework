@@ -100,6 +100,8 @@ class Command(BaseCommand):
         elif plugin_type == TYPE_CONTROL_HELPER:
             # os.makedirs(templates_dir)
             shutil.unpack_archive(os.path.join(ABSOLUTE_PATH, "templates", "SSPFDevFiles.tgz"), plugin_dir)
+            for file in ['admin.py', 'tests.py']:
+                os.remove(os.path.join(plugin_dir, file))
             with (
                 open(urls_file, 'w') as urls_file,
                 open(os.path.join(plugin_dir, 'src', 'Main.js'), 'w') as script_file,

@@ -43,8 +43,8 @@ class Plugin(models.Model):
     def files_valid(self) -> (bool, str):
         match self.type:
             case "control_helper":
-                is_valid = os.path.exists(os.path.join(self.get_path(), "static", "js", "main.js"))
-                msg = "" if is_valid else f"File 'static/js/main.js' not found in {self.app_name} plugin."
+                is_valid = os.path.exists(os.path.join(self.get_path(), "assets", "js", "main.js"))
+                msg = "" if is_valid else f"File 'assets/js/main.js' not found in {self.app_name} plugin."
             case "mission_controller":
                 is_valid = os.path.exists(os.path.join(self.get_path(), "mission.py"))
                 msg = "" if is_valid else f"File 'mission.py' not found in {self.app_name} plugin."

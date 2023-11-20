@@ -4,7 +4,7 @@ from abc import ABCMeta
 from logging import Logger
 from threading import Thread
 from types import GeneratorType
-from typing import Dict, List, final, TYPE_CHECKING, Optional, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, final
 
 if TYPE_CHECKING:
     from VehicleManager.models import VehicleModel
@@ -12,7 +12,8 @@ if TYPE_CHECKING:
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
 from VehicleManager.exceptions import MissionError, MissionPreparingError
-from VehicleManager.schemas import MissionCommand, MissionCommandTypes, QueueCommand, QueueCommandTypes
+from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
+                                    QueueCommand, QueueCommandTypes)
 from VehicleManager.utils import DependencyInjector, MissionQueue
 
 

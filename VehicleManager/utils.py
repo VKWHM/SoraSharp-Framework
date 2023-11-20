@@ -11,7 +11,8 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from dronekit import LocationGlobalRelative, Vehicle
 
-from VehicleManager.schemas import ListenerTypes, QueueCommand, QueueCommandTypes
+from VehicleManager.schemas import (ListenerTypes, QueueCommand,
+                                    QueueCommandTypes)
 
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=FutureWarning)

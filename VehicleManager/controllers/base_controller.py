@@ -5,7 +5,8 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from threading import Event, Thread
-from typing import Dict, NoReturn, Self, Type, Union, DefaultDict, TYPE_CHECKING, Tuple, Any
+from typing import (TYPE_CHECKING, Any, DefaultDict, Dict, NoReturn, Self,
+                    Tuple, Type, Union)
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -16,11 +17,11 @@ from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
                                        VehicleConnectionError)
 from VehicleManager.planners import DroneMissionPlanner
 from VehicleManager.schemas import WaitEvents
-from VehicleManager.utils import WebSocketLogHandler, StatusListener
+from VehicleManager.utils import StatusListener, WebSocketLogHandler
 
 if TYPE_CHECKING:
-    from VehicleManager.models import VehicleModel
     from PluginManager.models import Plugin
+    from VehicleManager.models import VehicleModel
 
 logger = logging.getLogger("VehicleManager.controller.base_controller")
 

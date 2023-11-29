@@ -95,9 +95,10 @@ class Controller(metaclass=ABCMeta):
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
 
-        self.__handler = WebSocketLogHandler(self.group_name, logging.DEBUG)
+        self.__handler = WebSocketLogHandler(self.group_name)
         self.logger = logging.getLogger(self.model.name)
         self.logger.addHandler(self.__handler)
+        self.logger.setLevel(logging.DEBUG)
 
     @property
     def connected(self):
@@ -143,7 +144,7 @@ class Controller(metaclass=ABCMeta):
                 'text': self._status,
             })
 
-            if counter % 3 == 0:
+            if counter % 2 == 0:
                 await self._broadcast_mission_status()
 
             try:
@@ -174,7 +175,7 @@ class Controller(metaclass=ABCMeta):
                 })
 
             counter += 1
-            await asyncio.sleep(.5)
+            await asyncio.sleep(.7)
         else:
             await self._channel_layer.group_send(self.group_name, {
                 'type': 'terminate',

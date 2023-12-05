@@ -1,3 +1,5 @@
+from django.contrib.auth import password_validation as validators
+from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from SoraSharp.models import User
@@ -8,7 +10,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'nick_name', 'password', 'name', 'is_superuser', 'is_active', 'last_login')
+        fields = (
+        'id', 'username', 'nick_name', 'password', 'reset_password', 'name', 'is_superuser', 'is_active', 'last_login')
         extra_kwargs = {
             'password': {'write_only': True},
             'nick_name': {'write_only': True}
@@ -27,6 +30,7 @@ class UserSerializer(serializers.ModelSerializer):
         instance.username = validated_data.get('username', instance.username)
         instance.nick_name = validated_data.get('nick_name', instance.nick_name)
         instance.is_active = validated_data.get('is_active', instance.is_active)
+        instance.reset_password = validated_data.get('reset_password', instance.reset_password)
 
         password = validated_data.get('password')
         if password:
@@ -41,7 +45,7 @@ class SelfUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'name', 'nick_name', 'last_login', 'is_superuser', 'password')
+        fields = ('id', 'name', 'nick_name', 'last_login', 'is_superuser', 'password', 'reset_password')
         extra_kwargs = {
             'password': {'write_only': True},
             'nick_name': {'write_only': True}
@@ -54,6 +58,7 @@ class SelfUserSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         instance.nick_name = validated_data.get('nick_name', instance.nick_name)
+        instance.reset_password = validated_data.get('reset_password', instance.reset_password)
 
         password = validated_data.get('password')
         if password:
@@ -61,3 +66,11 @@ class SelfUserSerializer(serializers.ModelSerializer):
 
         instance.save()
         return instance
+
+    @staticmethod
+    def validate_password(value):
+        try:
+            validators.validate_password(value)
+        except ValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value

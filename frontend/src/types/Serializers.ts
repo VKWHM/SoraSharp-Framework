@@ -3,8 +3,9 @@ export interface ISUser {
     id: number,
     is_superuser: boolean,
     name: string,
-    nick_name?:string,
+    reset_password: boolean,
     password?: string,
+    nick_name?:string,
     last_login: null | string,
 }
 

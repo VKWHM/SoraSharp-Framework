@@ -42,11 +42,18 @@ export function useRequest() {
     });
     request.interceptors.response.use(response => response, error => {
         if (error.response) {
-            if (error.response.status === 403) {
-                alert(`Error 403: Session Expired. Please relogin to access again.`);
-                setAuthenticated(false);
-            } else if (error.response.status !== undefined && error.response.data !== undefined) {
-                alert(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
+            switch (error.response.status) {
+                case 403:
+                    alert(`Error 403: Please login to access again.`);
+                    setAuthenticated(false);
+                    break;
+                case 451:
+                    alert(`Error 451: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
+                    break;
+                case 500:
+                    alert(`Error 500: Internal Server Error`);
+                    break;
+
             }
         }
         return Promise.reject(error);

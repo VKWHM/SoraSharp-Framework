@@ -97,6 +97,7 @@ export default function Plugins() {
                             </TabsHeader >
                         </Tabs >
                         <div >
+                            {/*TODO: Plugins file upload*/}
                             <Button
                                 disabled={true}
                                 className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
@@ -256,6 +257,7 @@ const Row = memo(function ({plugin, pluginClass}: RowProps) {
                         }
                     </IconButton>
                 </Tooltip>
+                {/*TODO: Plugin Delete button*/}
                 <Tooltip content={`Delete ${information.name}`}>
                     <IconButton
                         disabled={true}

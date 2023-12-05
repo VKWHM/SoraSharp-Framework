@@ -12,6 +12,7 @@ from django.urls import path
 
 from PluginManager import urls
 from SoraSharp import TYPE_MISSION_CONTROLLER
+
 # from SoraSharp.utils.static_files_installer import (append_to_statics,
 #                                                    remove_from_statics)
 

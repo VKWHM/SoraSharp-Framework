@@ -250,7 +250,6 @@ class DroneController(Controller):
             })
 
             self.logger.info("Vehicle reached target altitude.")
-            self.logger.debug("Simple test log")
 
             while (command := next(mission, None)) is not None:
                 if not self.on_mission:

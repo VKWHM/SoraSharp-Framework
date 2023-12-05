@@ -26,7 +26,7 @@
 #
 #     class Meta:
 #         model = User
-#         fields = ("username", "nick_name", "password", 'password_reset')
+#         fields = ("username", "nick_name", "password", 'reset_password')
 #         field_classes = {"username": UsernameField}
 #
 #     def __init__(self, *args, **kwargs):
@@ -34,7 +34,7 @@
 #         self.fields[self._meta.model.USERNAME_FIELD].widget.attrs[
 #             "autofocus"
 #         ] = True
-#         self.fields['password_reset'].widget.attrs['checked'] = 'checked'
+#         self.fields['reset_password'].widget.attrs['checked'] = 'checked'
 #
 #     def save(self, commit=True):
 #         user = super().save(commit=False)

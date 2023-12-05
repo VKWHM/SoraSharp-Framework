@@ -38,6 +38,7 @@ export default function Users() {
         id: 0,
         is_active: false,
         is_superuser: false,
+        reset_password: true,
         last_login: "",
         name: "",
         nick_name: "",
@@ -102,6 +103,7 @@ export default function Users() {
                                         id: 0,
                                         username: "",
                                         name: "",
+                                        reset_password: true,
                                         is_active: true,
                                         is_superuser: false,
                                         last_login: "",
@@ -504,7 +506,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                     >
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
-                                                defaultChecked={true}
+                                                defaultChecked={user.reset_password}
                                                 disabled={(self?.id === user.id)}
                                                 crossOrigin={`form`}
                                                 id="vertical-list-svelte"
@@ -512,6 +514,9 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                                 className="hover:before:opacity-0"
                                                 containerProps={{
                                                     className: "p-0",
+                                                }}
+                                                onChange={event => {
+                                                    setUser({...user, reset_password: Boolean(event.target.checked)})
                                                 }}
                                             />
                                         </ListItemPrefix>

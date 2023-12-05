@@ -7,7 +7,6 @@ import {faRightFromBracket} from "@fortawesome/free-solid-svg-icons";
 import {Button, Typography} from "@material-tailwind/react";
 import Users from "../components/Users";
 import Plugins from "../components/Plugins";
-import {useSelfUser} from "../components/utils/Hooks";
 import Vehicles from "../components/Vehicles";
 import Page from "../components/elements/Page";
 import {authContext, darkModeContext, selfContext} from "../components/utils/Contexts";
@@ -15,10 +14,9 @@ import {authContext, darkModeContext, selfContext} from "../components/utils/Con
 export default function Dashboard() {
     const Auth = new Authentication(useContext(authContext));
     const {darkMode} = useContext(darkModeContext);
+    const self = useContext(selfContext);
     const navigate = useNavigate();
-    const [self] = useSelfUser();
     return (
-        <selfContext.Provider value={self} >
             <Page>
                 <div className={`flex container justify-end mx-auto items-center py-3 `} >
                     <div className={`grid justify-items-end`} >
@@ -48,6 +46,5 @@ export default function Dashboard() {
                     <Vehicles />
                 </div >
             </Page>
-        </selfContext.Provider >
     );
 }

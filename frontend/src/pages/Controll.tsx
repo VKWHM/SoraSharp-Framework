@@ -153,7 +153,7 @@ export default function Controll() {
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 160, md: 160, sm: 160, xs: 160};
     const layout: ReactGridLayout.Layout[] = [
-        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 2},
+        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 4},
         {i: "key_2", x: 0, y: 0, w: 4, h: 1, minW: 4}
     ]
 

@@ -33,7 +33,7 @@ class SignIn(PubliclyAccessibleMixin, APIView):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return Response({"message": "Login successful"}, status=status.HTTP_200_OK)
+            return Response({"message": "Login successful", }, status=status.HTTP_200_OK)
         else:
             return Response({"message": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -131,7 +131,7 @@ class SelfUserGetUpdateView(APIView):
 #         form = SetPasswordForm(request.user, request.POST)
 #         if form.is_valid():
 #             user = form.save(commit=False)
-#             user.password_reset = False
+#             user.reset_password = False
 #             user.save()
 #             messages.success(request, "Password Change Succuessfuly.")
 #             return None

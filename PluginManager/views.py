@@ -29,3 +29,6 @@ def plugins_update_view(request: Request, id: int) -> Response:
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     except Plugin.DoesNotExist:
         raise NotFound("Plugin not found.")
+
+# TODO: Add plugin delete view
+# TODO: Add plugin upload view

@@ -22,7 +22,7 @@ export const authContext = createContext<AuthContext>({
     setAuthenticated: auth => {}
 });
 
-export const alertContext = createContext((text: string) => {
+export const alertContext = createContext((text: string, color: undefined | "blue" | "green" | "amber" = undefined) => {
 });
 export const selfContext = createContext<ISUser | undefined>(undefined);
 

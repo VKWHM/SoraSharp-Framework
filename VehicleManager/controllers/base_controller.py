@@ -27,7 +27,7 @@ logger = logging.getLogger("VehicleManager.controller.base_controller")
 
 
 class Controller(metaclass=ABCMeta):
-    _instances: Dict[int, Self] = {}
+    instances: Dict[int, Self] = {}
     type: str = NotImplemented
     initialized: bool = False
     model: VehicleModel
@@ -52,11 +52,11 @@ class Controller(metaclass=ABCMeta):
         Returns:
             Controller: An instance of the Controller class.
         """
-        if model.pk not in cls._instances.keys():
+        if model.pk not in cls.instances.keys():
             kwargs["model_instance"] = model
-            cls._instances[int(model.pk)] = super().__new__(cls)
+            cls.instances[int(model.pk)] = super().__new__(cls)
             logger.debug(f"Controller for {model} is created.")
-        return cls._instances[int(model.pk)]
+        return cls.instances[int(model.pk)]
 
     # noinspection PyTypeChecker
     def __init__(self, connection_string: str, baudrate: int, model):

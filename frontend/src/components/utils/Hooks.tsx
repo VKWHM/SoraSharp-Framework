@@ -47,8 +47,9 @@ export function useRequest() {
                     alert(`Error 403: Please login to access again.`);
                     setAuthenticated(false);
                     break;
+                case 404:
                 case 451:
-                    alert(`Error 451: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
+                    alert(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
                     break;
                 case 500:
                     alert(`Error 500: Internal Server Error`);

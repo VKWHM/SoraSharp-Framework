@@ -35,6 +35,11 @@ class VehicleModel(models.Model):
         else:
             raise AttributeError(f"Controller {self.type.controller} not found.")
 
+    def delete(self, using=None, keep_parents=False):
+        if Controller.instances.get(self.id, None) is not None:
+            del Controller.instances[self.id]
+        return super().delete(using, keep_parents)
+
     def __str__(self):
         return self.name
 

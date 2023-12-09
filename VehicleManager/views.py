@@ -93,7 +93,7 @@ class VehicleConnectionCreateDeleteView(SuperuserRequiredMixin, APIView):
         vehicle = self.get_vehicle(id)
         controller = vehicle.get_controller()
         if controller.connected:
-            controller.disconnect()
+            controller.DISCONNECT()
             controller.initialized = False
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -140,5 +140,9 @@ class VehicleGetUpdateDeleteView(SuperuserRequiredMixin, APIView):
 
     def delete(self, request: Request, id: int) -> Response:
         vehicles = self.get_vehicle(id)
+        controller = vehicles.get_controller()
+        if controller.connected:
+            return Response({"detail": "The vehicle is connected. Please disconnect it first."},
+                            status=status.HTTP_400_BAD_REQUEST)
         vehicles.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -1,6 +1,7 @@
 import {IPlugin, PTypes} from "../types/Serializers";
-import React, {memo, useContext, useRef, useState} from "react";
-import {darkModeContext} from "./utils/Contexts";
+import DeletionConfirm from "./elements/DeletionConfirm";
+import React, {memo, useCallback, useContext, useRef, useState} from "react";
+import {alertContext, darkModeContext} from "./utils/Contexts";
 import {
     Button,
     Card,
@@ -30,7 +31,9 @@ import PluginsSerializer from "./classes/PluginsSerializer";
 
 export default function Plugins() {
     const plugins = usePlugins();
-    const [, setPlugin] = useState<IPlugin>();
+    const [handle, setHandle] = useState<() => void>(() => {
+    });
+    const [open, setOpen] = useState<boolean>(false);
     const [statusTab, setStatusTab] = useState<string>("both");
     const [typeTab, setTypeTab] = useState<string>("all");
     const {darkMode} = useContext(darkModeContext);
@@ -43,6 +46,11 @@ export default function Plugins() {
     return (
         <Card
             className={`dark:bg-d-secondary w-full row-span-4 ${!plugins.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+            <DeletionConfirm
+                state={{open, setOpen}}
+                handleClick={handle}>
+                Are you sure you want to delete this plugin?
+            </DeletionConfirm>
             <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
@@ -55,8 +63,8 @@ export default function Plugins() {
                             See information and status of plugins.
                         </Typography>
                     </div>
-                    <div className={`flex gap-2 items-center flex-wrap justify-end`} >
-                        <Tabs value="all" className="w-full md:w-max" >
+                    <div className={`flex gap-2 items-center flex-wrap justify-end`}>
+                        <Tabs value="all" className="w-full md:w-max">
                             <TabsHeader
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
@@ -70,13 +78,13 @@ export default function Plugins() {
                                     {label: "Helper", value: PTypes.CONTROL_HELPER}
                                 ].map(({label, value}) => (
                                     <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
-                                         onClick={(event) => setTypeTab(event.currentTarget.id)} >
+                                         onClick={(event) => setTypeTab(event.currentTarget.id)}>
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
-                                    </Tab >
+                                    </Tab>
                                 ))}
-                            </TabsHeader >
-                        </Tabs >
-                        <Tabs value="both" className="w-full md:w-max" >
+                            </TabsHeader>
+                        </Tabs>
+                        <Tabs value="both" className="w-full md:w-max">
                             <TabsHeader
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
@@ -90,21 +98,21 @@ export default function Plugins() {
                                     {label: "Disabled", value: "disabled"}
                                 ].map(({label, value}) => (
                                     <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
-                                         onClick={(event) => setStatusTab(event.currentTarget.id)} >
+                                         onClick={(event) => setStatusTab(event.currentTarget.id)}>
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
-                                    </Tab >
+                                    </Tab>
                                 ))}
-                            </TabsHeader >
-                        </Tabs >
-                        <div >
+                            </TabsHeader>
+                        </Tabs>
+                        <div>
                             {/*TODO: Plugins file upload*/}
                             <Button
                                 disabled={true}
-                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
-                                <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus} /> <span
-                                className={`text-xs`} >Add plugin</span >
-                            </Button >
-                        </div >
+                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
+                                <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus}/> <span
+                                className={`text-xs`}>Add plugin</span>
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </CardHeader>
@@ -130,9 +138,14 @@ export default function Plugins() {
                     </thead>
 
                     <tbody>
-                    {plugins.do().map((plugin) => <Row key={plugin.id} plugin={plugin}
-                                                       pluginClass={plugins}
-                                                             setPlugin={setPlugin}/>)}
+                    {plugins.do().map((plugin) =>
+                        <Row
+                            key={plugin.id}
+                            plugin={plugin}
+                            pluginClass={plugins}
+                            setHandle={setHandle}
+                            setOpen={setOpen}
+                        />)}
                     </tbody>
                 </table>
             </CardBody>
@@ -142,18 +155,20 @@ export default function Plugins() {
 
 type RowProps = {
     plugin: IPlugin,
-    setPlugin: React.Dispatch<React.SetStateAction<IPlugin | undefined>>,
+    setHandle: React.Dispatch<React.SetStateAction<() => void>>,
+    setOpen: React.Dispatch<React.SetStateAction<boolean>>,
     pluginClass: PluginsSerializer,
 }
 
-const Row = memo(function ({plugin, pluginClass}: RowProps) {
-    const { information, is_enable, type} = plugin;
+const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) {
+    const {information, is_enable, type} = plugin;
     const classes = "p-4 ";
 
     const {darkMode} = useContext(darkModeContext);
 
     const [status, setStatus] = useState<boolean>(is_enable);
     const [loading, setLoading] = useState<boolean>(false);
+    const alert = useContext(alertContext);
     const request = useRequest();
     const tdRef = useRef<HTMLTableDataCellElement>(null);
     const svgRef = useRef<SVGSVGElement>(null);
@@ -171,6 +186,20 @@ const Row = memo(function ({plugin, pluginClass}: RowProps) {
             })
             .catch(error => console.log(error.message))
         setLoading(false);
+    };
+    const deletePluginHandler = async () => {
+        await request.delete(`/api/plugins/${plugin.id}`)
+            .then(response => {
+                if (response.status === 204) {
+                    pluginClass.delete(plugin.id);
+                }
+            })
+            .catch(error => {
+                if (error.response.status === 400) {
+                    alert(`Error 400: ${error.response.data.detail}`);
+                }
+                console.log(error.message)
+            })
     }
 
     let plugin_type;
@@ -183,7 +212,7 @@ const Row = memo(function ({plugin, pluginClass}: RowProps) {
             plugin_type = (<><FontAwesomeIcon icon={faScrewdriverWrench} beatFade/> Helper</>);
             break
         case PTypes.AI_ALGORITHM:
-            plugin_type = (<><FontAwesomeIcon icon={faMicrochip} bounce /> AI Algorithm</>);
+            plugin_type = (<><FontAwesomeIcon icon={faMicrochip} bounce/> AI Algorithm</>);
             break;
     }
     return (
@@ -257,12 +286,15 @@ const Row = memo(function ({plugin, pluginClass}: RowProps) {
                         }
                     </IconButton>
                 </Tooltip>
-                {/*TODO: Plugin Delete button*/}
                 <Tooltip content={`Delete ${information.name}`}>
                     <IconButton
-                        disabled={true}
                         className={`shadow dark:bg-d-quaternary/70`}
-                        size={"sm"} {...!darkMode && {variant: "text"}}>
+                        size={"sm"} {...!darkMode && {variant: "text"}}
+                        onClick={() => {
+                            setHandle(() => deletePluginHandler);
+                            setOpen(true);
+                        }}
+                    >
                         <FontAwesomeIcon
                             className={`text-gray-800 font-semibold dark:text-gray-400`}
                             icon={faTrashCan}/>
@@ -270,7 +302,7 @@ const Row = memo(function ({plugin, pluginClass}: RowProps) {
                 </Tooltip>
             </td>
             <td ref={tdRef}
-                 className={'transition-[left] duration-700 dark:text-gray-100 absolute top-0 -left-[1100px] w-[calc(100%-140px)] h-full odd:bg-gray-200/80 dark:odd:bg-blue-gray-900/80 flex flex-col py-3 px-2 overflow-scroll gap-1'}>
+                className={'transition-[left] duration-700 dark:text-gray-100 absolute top-0 -left-[1100px] w-[calc(100%-140px)] h-full odd:bg-gray-200/80 dark:odd:bg-blue-gray-900/80 flex flex-col py-3 px-2 overflow-scroll gap-1'}>
                 <span className={`text-sm text-left`} id={information.author}>
                     <span className={`font-bold`}>Author: </span>{information.author}
                 </span>

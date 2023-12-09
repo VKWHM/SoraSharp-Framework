@@ -93,7 +93,7 @@ class VehicleConnectionCreateDeleteView(SuperuserRequiredMixin, APIView):
         vehicle = self.get_vehicle(id)
         controller = vehicle.get_controller()
         if controller.connected:
-            controller.DISCONNECT()
+            controller.disconnect()
             controller.initialized = False
         return Response(status=status.HTTP_204_NO_CONTENT)
 

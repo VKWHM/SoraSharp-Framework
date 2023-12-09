@@ -1,5 +1,7 @@
 import importlib
 import os
+import shutil
+from datetime import datetime
 
 from django.db import models
 from django.urls import include
@@ -19,6 +21,14 @@ class PluginInfo(models.Model):
         return self.name
 
 
+def upload_to(instance, filename):
+    date_prefix = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    name, ext = os.path.splitext(os.path.basename(filename))
+    filename = f"{name}_{date_prefix}{ext}"
+
+    return f'plugins/{filename}'
+
+
 class Plugin(models.Model):
     app_name = models.SlugField(max_length=100, default='', unique=True)
     information = models.ForeignKey(PluginInfo, on_delete=models.CASCADE)
@@ -27,6 +37,20 @@ class Plugin(models.Model):
     type = models.CharField(max_length=255, choices=TYPES)
     vehicle = models.ForeignKey(VehicleTypes, on_delete=models.DO_NOTHING, null=True)
     python_path = models.CharField(max_length=100)
+    file = models.FileField(
+        upload_to=upload_to,
+        null=True,
+    )
+
+    def delete(self, force=True, using=None, keep_parents=False):
+        if not force and self.is_enable:
+            raise RuntimeError(f"The {self.information.name} plugin is enabled. Please disable it first.")
+        if not self.file.name:
+            raise RuntimeError(f"The {self.information.name} plugin is local. Please delete it manually.")
+        self.file.delete()
+        if os.path.exists(os.path.join(PLUGINS_DIR, self.app_name)):
+            shutil.rmtree(os.path.join(PLUGINS_DIR, self.app_name))
+        return super().delete(using, keep_parents)
 
     def include_urls(self):
         urls = False

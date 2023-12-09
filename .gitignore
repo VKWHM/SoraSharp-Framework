@@ -1,3 +1,6 @@
+# Mypy
+mypy.ini
+
 # Django #
 *.pot
 *.pyc

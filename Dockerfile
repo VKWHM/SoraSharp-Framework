@@ -10,18 +10,15 @@ FROM nikolaik/python-nodejs:python3.11-nodejs20-slim as builder
 WORKDIR /app/frontend
 
 # Copy only the package.json and package-lock.json files to leverage Docker caching
-COPY frontend/ .
+COPY frontend/package*.json .
 
 # Install npm dependencies
 RUN --mount=type=cache,target=/root/.cache/npm \
     npm install
 
+COPY frontend/ .
 
-# Copy the rest of the application code
-
-# Run npm build
 RUN npm run build
-
 # Stage 2: Final image
 
 
@@ -71,7 +68,6 @@ COPY --chown=appuser:appuser . .
 
 RUN sed -i 's/collections/collections.abc/g' /usr/local/lib/python`python3 --version | cut -d ' ' -f 2 | cut -d '.' -f 1,2`/site-packages/dronekit/__init__.py
 
-RUN python3 manage.py migrate
 
 # Change file permissions
 # Switch to the non-privileged user to run the application.
@@ -81,4 +77,4 @@ USER appuser
 EXPOSE 8000
 
 # Run the application.
-CMD python3 manage.py runserver 0.0.0.0:8000
+ENTRYPOINT ["/app/docker-entrypoint.sh"]

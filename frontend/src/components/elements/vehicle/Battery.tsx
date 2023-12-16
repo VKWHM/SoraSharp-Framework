@@ -14,8 +14,8 @@ import {darkModeContext} from "$/components/utils/Contexts.tsx";
 type Props = {
     battery: IBattery | undefined,
 }
-const min_voltage = (voltage: number) => Math.floor(voltage / 3.7) * 3.7;
-const max_voltage = (voltage: number) => Math.floor(voltage / 3.7) * 4.2;
+const min_voltage = (voltage: number) => Math.floor(voltage / 3.27) * 3.27;
+const max_voltage = (voltage: number) => Math.floor(voltage / 3.27) * 4.2;
 
 export default memo(function Battery({battery}: Props) {
     const {darkMode} = useContext(darkModeContext);

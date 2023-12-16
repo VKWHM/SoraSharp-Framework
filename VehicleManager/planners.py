@@ -281,8 +281,8 @@ class DroneMissionRequirements(metaclass=ABCMeta):
         if not (self.battery is NotImplemented or self.battery is None):
             assert isinstance(self.battery, float), "Battery must be a float."
             assert 0 <= self.battery <= 100, "Battery must be between 0 and 100."
-            max_vol = lambda vol: (vol // 3.7) * 4.2
-            min_vol = lambda vol: (vol // 3.7) * 3.7
+            max_vol = lambda vol: (vol // 3.27) * 4.2
+            min_vol = lambda vol: (vol // 3.27) * 3.27
             vol = self.vehicle.battery.voltage
             percentage = (vol - min_vol(vol)) / (max_vol(vol) - min_vol(vol)) * 100
             if self.battery > percentage:

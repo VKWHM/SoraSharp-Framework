@@ -66,7 +66,7 @@ def vehicle_controlling(request: Request, id: int) -> Response:
     except (MissionPreparingError, ArmingError) as e:
         controller.logger.warning(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
-    except MissionError as e:
+    except (MissionError, AssertionError) as e:
         controller.logger.error(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
 

@@ -514,7 +514,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                     >
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
-                                                defaultChecked={user.reset_password}
+                                                defaultChecked={user?.reset_password}
                                                 disabled={(self?.id === user.id)}
                                                 crossOrigin={`form`}
                                                 id="vertical-list-svelte"

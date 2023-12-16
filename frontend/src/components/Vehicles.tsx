@@ -559,7 +559,7 @@ export function DialogWithForm({
                                            error={error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0}
                                            onChange={(event) => {
                                                setVehicle({...vehicle, connection_endpoint: event.target.value})
-                                               if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/\w+|COM\d+)$/.test(event.target.value)) {
+                                               if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/[\w.-]+|COM\d+)$/.test(event.target.value)) {
                                                    setError({
                                                        ...error,
                                                        connection_endpoint: "Required. such as an IP address and port (e.g., 192.168.1.25:14550), a Linux serial port (e.g., /dev/ttyUSB0), or a Windows serial port (e.g., COM10).",

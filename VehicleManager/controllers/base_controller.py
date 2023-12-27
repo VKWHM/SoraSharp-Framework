@@ -15,7 +15,7 @@ from pymavlink import mavutil
 
 from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
                                        VehicleConnectionError)
-from VehicleManager.planners import DroneMissionPlanner
+from VehicleManager.planners import DroneMissionPlanner, DroneMissionRequirements
 from VehicleManager.schemas import WaitEvents
 from VehicleManager.utils import StatusListener, WebSocketLogHandler
 
@@ -35,6 +35,7 @@ class Controller(metaclass=ABCMeta):
     _status: DefaultDict[str, Union[Dict, Any]]
     _mission_status: DefaultDict
     _mission_plan: Union[Type[DroneMissionPlanner], None]
+    _mission_requirements: Union[Type[DroneMissionRequirements], None]
     _start_event: Event
     _connection_event: Event
     _connected: bool
@@ -76,6 +77,7 @@ class Controller(metaclass=ABCMeta):
         self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
         self._mission_plan = None
+        self._mission_requirements = None
         self._start_event = Event()
         self._connection_event = Event()
         self._connection_event.set()
@@ -207,7 +209,7 @@ class Controller(metaclass=ABCMeta):
             return True
         return False
 
-    def set_mission_plugin(self, plugin: Plugin) -> NoReturn | None:
+    def set_mission_plugin(self, plugin: Plugin, fields: Dict[str, Dict[str, Any]] = None) -> NoReturn | None:
         """
         Set the mission plugin for the controller.
 
@@ -224,8 +226,16 @@ class Controller(metaclass=ABCMeta):
                     self.logger.info(f"Require parameters for setting mission. {msg}")
                     event.wait()
         mission_module = getattr(plugin.get_module(), "mission")
-        mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
+        if self._mission_requirements is None or self._mission_requirements.plugin_id != plugin.id:
+            self._mission_requirements: DroneMissionRequirements = mission_module.Requirements(self.vehicle, self.model, plugin.id)
+        req_fields = self._mission_requirements.parse_fields()  # type: ignore
+        if len(req_fields) and fields is None:
+            return req_fields
+        elif len(req_fields) and fields is not None:
+            validated_data = self._mission_requirements.validate_fields(fields)  # type: ignore
+            for key, value in validated_data.items():
+                setattr(self._mission_plan, key, value)
         async_to_sync(self._broadcast_mission_status)({"mission_plugin_id": plugin.id})
         self.logger.info(f"Mission plugin {plugin} is set.")
         return None

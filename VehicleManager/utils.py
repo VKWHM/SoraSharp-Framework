@@ -23,9 +23,7 @@ with warnings.catch_warnings():
 
 ## 32°21'21"
 class GPSLocation(LocationGlobalRelative):
-    def __init__(self, *args):
-        lat = args[0]
-        lon = args[1]
+    def __init__(self, lat: str, lon: str, alt: float):
         pattern = re.compile(r"(([0-9.-]+)°)?(([0-9.-]+)')?(([0-9.-]+)[('')|\"])?")
         lat_result = pattern.search(lat)
         lon_result = pattern.search(lon)
@@ -45,8 +43,9 @@ class GPSLocation(LocationGlobalRelative):
             lat_dd = convert_degrees_to_decimal(lat_deg, lat_min, lat_sec)
             lon_dd = convert_degrees_to_decimal(lon_deg, lon_min, lon_sec)
         else:
-            (lat_dd, lon_dd) = float(lat), float(lon)
-        super().__init__(lat_dd, lon_dd, float(args[2]))
+            lat_dd = float(lat)
+            lon_dd = float(lon)
+        super().__init__(lat_dd, lon_dd, alt)
 
     def export(self):
         return [self.lat, self.lon, self.alt]

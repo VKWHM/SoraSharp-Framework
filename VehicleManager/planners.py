@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from abc import ABCMeta
 from logging import Logger
 from threading import Thread
@@ -14,7 +15,7 @@ from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 from VehicleManager.exceptions import MissionError, MissionPreparingError
 from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
                                     QueueCommand, QueueCommandTypes)
-from VehicleManager.utils import DependencyInjector, MissionQueue
+from VehicleManager.utils import DependencyInjector, MissionQueue, GPSLocation
 
 
 # TODO: Add dynamic parameter feature to missions
@@ -273,9 +274,11 @@ class DroneMissionRequirements(metaclass=ABCMeta):
     camera: bool = NotImplemented
     capabilities: Dict[str, Any] = NotImplemented
     autopilot_version: str = NotImplemented
+    fields: Dict[str, Dict[str, Any]] = NotImplemented
 
     @final
-    def __init__(self, vehicle: Vehicle, model: VehicleModel):
+    def __init__(self, vehicle: Vehicle, model: VehicleModel, plugin_id: int):
+        self.plugin_id = plugin_id
         self.vehicle = vehicle
         self.model = model
         if not (self.battery is NotImplemented or self.battery is None):
@@ -309,3 +312,78 @@ class DroneMissionRequirements(metaclass=ABCMeta):
             assert isinstance(self.autopilot_version, str), "Autopilot version must be a string."
             if self.vehicle.version != self.autopilot_version:
                 raise MissionPreparingError(f"Autopilot version must be {self.autopilot_version}.")
+
+    def validate_fields(self, data: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+        results = {}
+        for k,v in data.items():
+            if k not in self.fields:
+                raise MissionPreparingError(f"Invalid field: {k}")
+            match v['type']:
+                case "string":
+                    results[k] = str(v.get('value', v.get('default')))
+                case "number":
+                    results[k] = float(v.get('value', v.get('default'))) if self.fields[k]['type'] == float else int(v.get('value', v.get('default')))
+                case "boolean":
+                    assert isinstance(v.get('value', v.get('default')), bool), f"Field {k} must be a boolean."
+                    results[k] = bool(v.get('value', v.get('default')))
+                case "location_global_relative":
+                    assert isinstance(v.get('value', v.get('default')), dict), f"Field {k} must be a dictionary."
+                    try:
+                        results[k] = LocationGlobalRelative(**v.get('value', v.get('default')))
+                    except Exception as e:
+                        raise MissionPreparingError(f"Field {k} is invalid: {e}")
+                case "gps_location":
+                    assert isinstance(v['value'], dict), f"Field {k} must be a dictionary."
+                    try:
+                        results[k] = GPSLocation(**v.get('value', v.get('default')))
+                    except Exception as e:
+                        raise MissionPreparingError(f"Field {k} is invalid: {e}")
+        return results
+
+    def parse_fields(self) -> Dict[str, Any]:
+        """
+        Get the fields of the mission requirements.
+        """
+        if self.fields is NotImplemented or self.fields is None or len(self.fields) == 0:
+            return {}
+        fields = copy.deepcopy(self.fields)
+        for name, field in fields.items():
+            assert isinstance(field, dict), "Field must be a dictionary."
+            assert "type" in field, "Field must have a type."
+            assert "name" in field, "Field must have a name."
+            assert "description" in field, "Field must have a description."
+            assert any(
+                [field['type'] == t for t in [str, int, float, bool, LocationGlobalRelative, GPSLocation]]), \
+                "Field type must be a string, integer, float, boolean, LocationGlobalRelative or GPSLocation."
+            assert isinstance(field["name"], str), "Field name must be a string."
+            assert isinstance(field["description"], str), "Field description must be a string."
+            if field.get('required') is not None:
+                assert isinstance(field["required"], bool), "Field required must be a boolean."
+            if field.get('default') is not None:
+                assert isinstance(field["default"], field["type"]), "Field default must be a field type."
+            if field['type'] == LocationGlobalRelative:
+                field['type'] = "location_global_relative"
+                if field.get("default") is not None:
+                    field["default"] = {
+                        "lat": field["default"].lat,
+                        "lon": field["default"].lon,
+                        "alt": field["default"].alt
+                    }
+            elif field['type'] == GPSLocation:
+                field['type'] = "gps_location"
+                if field.get("default") is not None:
+                    field["default"] = {
+                        "lat": field["default"].lat,
+                        "lon": field["default"].lon,
+                        "alt": field["default"].alt
+                    }
+            elif field['type'] == bool:
+                field['type'] = "boolean"
+            elif field['type'] == int or field['type'] == float:
+                field['type'] = "number"
+            elif field['type'] == str:
+                field['type'] = "string"
+            else:
+                raise ValueError(f"Invalid field type: {field['type']}")
+
+        return fields

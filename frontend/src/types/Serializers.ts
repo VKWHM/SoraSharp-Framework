@@ -1,4 +1,3 @@
-
 export interface ISUser {
     id: number,
     is_superuser: boolean,
@@ -101,4 +100,15 @@ export interface IMission {
     current_step?: number,
     step_info?: string,
     takeoff_alt?: number,
+}
+
+export interface IMissionRequirements {
+    [key: string]: {
+        "type": "string" | "number" | "boolean" | "location_global_relative" | "gps_location",
+        "required"?: boolean,
+        "description": string,
+        "name": string,
+        "default"?: any,
+        "value"?: any,
+    },
 }

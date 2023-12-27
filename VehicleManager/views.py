@@ -54,9 +54,11 @@ def vehicle_controlling(request: Request, id: int) -> Response:
                 controller.logger.info(f"Change mode to {mode}")
                 controller.vehicle.mode = mode
                 return Response(status=status.HTTP_202_ACCEPTED)
-            case {"command": "set_mission", "id": mission_id} if isinstance(mission_id, int):
+            case {"command": "set_mission", "id": mission_id, **dict_} if isinstance(mission_id, int):
                 plugin = Plugin.objects.get(id=mission_id, type=TYPE_MISSION_CONTROLLER, is_enable=True)
-                controller.set_mission_plugin(plugin)
+                s = controller.set_mission_plugin(plugin, dict_.get("data", None))
+                if isinstance(s, dict):
+                    return Response(s, status=status.HTTP_200_OK)
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "start_mission"}:
                 controller.start_mission()

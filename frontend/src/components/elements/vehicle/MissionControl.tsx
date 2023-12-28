@@ -241,6 +241,11 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
     });
     const [first, setFirst] = useState(true);
     useEffect(() => {
+        if (state.open && sessionStorage.getItem(`requirements_${plugin!.id}`)) {
+            setRequirements(JSON.parse(sessionStorage.getItem(`requirements_${plugin!.id}`)!) as IMissionRequirements);
+        }
+    }, [state.open]);
+    useEffect(() => {
             if (first) {
                 setFirst(false);
                 return;
@@ -296,6 +301,7 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                     }
                 }
             })
+        sessionStorage.setItem(`requirements_${plugin!.id}`, JSON.stringify(requirements));
         setSubmitStatus({active: false, loading: true})
         setSubmitStatus({active: true, loading: false});
         setTimeout(handleOpen, 200);
@@ -439,7 +445,6 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                                                }
                                                                value.value = event.target.value;
                                                                setRequirements(prev => ({...prev, [key]: value}));
-
                                                            }
                                                            }
 
@@ -469,8 +474,6 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                                         >
                                                             <ListItemPrefix className="mr-3">
                                                                 <Checkbox
-                                                                    // disabled={(self?.id === user.id)}
-                                                                    // defaultChecked={user?.is_active}
                                                                     crossOrigin={`form`}
                                                                     id="vertical-list-react"
                                                                     ripple={false}
@@ -478,6 +481,7 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                                                     containerProps={{
                                                                         className: "p-0",
                                                                     }}
+                                                                    checked={value.value || value.default}
                                                                     onChange={event => {
                                                                         setRequirements(prev => ({
                                                                             ...prev,

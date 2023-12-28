@@ -3,9 +3,10 @@ from __future__ import annotations
 import copy
 from abc import ABCMeta
 from logging import Logger
-from threading import Thread
+from threading import Event, Thread
 from types import GeneratorType
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, final
+from typing import (TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union,
+                    final)
 
 if TYPE_CHECKING:
     from VehicleManager.models import VehicleModel
@@ -15,8 +16,7 @@ from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 from VehicleManager.exceptions import MissionError, MissionPreparingError
 from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
                                     QueueCommand, QueueCommandTypes)
-from VehicleManager.utils import DependencyInjector, MissionQueue, GPSLocation
-
+from VehicleManager.utils import DependencyInjector, GPSLocation, MissionQueue
 
 # TODO: Add dynamic parameter feature to missions
 
@@ -56,6 +56,21 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         Get the current step in the mission.
         """
         return self.__steps - len(self.__funcs)
+
+    def back(self, step: int = 1) -> None:
+        """
+        Go back to the previous step.
+
+        Args:
+            step (int, optional): Number of steps to go back. Defaults to 1.
+        """
+        if self.__steps - len(self.__funcs) - step < 0:
+            raise MissionError("Cannot go back.")
+        self.__funcs.extend(
+            sorted([func_name for func_name in dir(self) if func_name.startswith("step_")], reverse=True)[
+            self.__steps - len(self.__funcs) - 1:self.__steps - len(self.__funcs) + step - 1]
+        )
+        self._logger.debug(f"Going back {step} step(s)...")
 
     def __next__(self) -> MissionCommand:
         """
@@ -159,9 +174,9 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         assert (isinstance(altitude, float) or isinstance(altitude, int)), "Altitude must be a float or int."
         return MissionCommand(MissionCommandTypes.TAKEOFF, float(altitude))
 
-    @staticmethod
-    def MISSION_CMD_GOTO_WAYPOINT(location: LocationGlobalRelative,
-                                  airspeed: Optional[float | int] = None) -> MissionCommand:
+    def MISSION_CMD_GOTO_WAYPOINT(self, location: LocationGlobalRelative,
+                                  airspeed: Optional[float | int] = None,
+                                  break_condition: Optional[Union[Callable[..., bool], Event]] = None) -> MissionCommand:
         """
         Generate a goto waypoint mission command.
 
@@ -173,10 +188,17 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             MissionCommand: A named tuple containing mission command and its arguments.
         """
         assert isinstance(location, LocationGlobalRelative), "Location must be a LocationGlobalRelative instance."
+        arguments = [location]
         if airspeed is not None:
             assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
-            return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, location, float(airspeed))
-        return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, location)
+            arguments.append(float(airspeed))
+        if break_condition is not None:
+            assert isinstance(break_condition, Callable) or isinstance(break_condition, Event), \
+                "Break condition must be a callable or Event."
+            if isinstance(break_condition, Callable):
+                break_condition = self._di.resolve(break_condition)
+            arguments.append(break_condition)
+        return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, *arguments)
 
     @staticmethod
     def MISSION_CMD_SET_YAW(degree: int, relative: bool = False) -> MissionCommand:
@@ -315,14 +337,15 @@ class DroneMissionRequirements(metaclass=ABCMeta):
 
     def validate_fields(self, data: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         results = {}
-        for k,v in data.items():
+        for k, v in data.items():
             if k not in self.fields:
                 raise MissionPreparingError(f"Invalid field: {k}")
             match v['type']:
                 case "string":
                     results[k] = str(v.get('value', v.get('default')))
                 case "number":
-                    results[k] = float(v.get('value', v.get('default'))) if self.fields[k]['type'] == float else int(v.get('value', v.get('default')))
+                    results[k] = float(v.get('value', v.get('default'))) if self.fields[k]['type'] == float else int(
+                        v.get('value', v.get('default')))
                 case "boolean":
                     assert isinstance(v.get('value', v.get('default')), bool), f"Field {k} must be a boolean."
                     results[k] = bool(v.get('value', v.get('default')))

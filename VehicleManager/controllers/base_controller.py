@@ -15,7 +15,8 @@ from pymavlink import mavutil
 
 from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
                                        VehicleConnectionError)
-from VehicleManager.planners import DroneMissionPlanner, DroneMissionRequirements
+from VehicleManager.planners import (DroneMissionPlanner,
+                                     DroneMissionRequirements)
 from VehicleManager.schemas import WaitEvents
 from VehicleManager.utils import StatusListener, WebSocketLogHandler
 

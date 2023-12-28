@@ -11,7 +11,6 @@ from PluginManager.types import PluginAppInfo
 from SoraSharp import TYPE_CONTROL_HELPER, TYPE_MISSION_CONTROLLER, TYPES
 from VehicleManager.models import VehicleTypes
 
-
 # TODO: Save the plugin details in the database
 
 class Command(BaseCommand):

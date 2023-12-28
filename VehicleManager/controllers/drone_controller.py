@@ -1,5 +1,7 @@
 import logging
 import time
+from threading import Event
+from typing import Callable
 
 from asgiref.sync import async_to_sync
 from django.utils import timezone
@@ -258,17 +260,25 @@ class DroneController(Controller):
                 match command.name:
                     case MissionCommandTypes.GOTO_WAYPOINT:
                         location = command.arguments[0]
+                        break_condition = None
                         async_to_sync(self._broadcast_mission_status)({
                             "current_step": mission.current_step,
                             "step_info": f"Step {mission.current_step}: Go to lat:{location.lat:.2f} lon:{location.lon:.2f} alt:{location.alt:.2f}"
                         })
-                        self.vehicle.simple_goto(*command.arguments)
-
+                        if isinstance(command.arguments[-1], Callable) or isinstance(command.arguments[-1], Event):
+                            break_condition = command.arguments[-1]
+                            self.vehicle.simple_goto(*command.arguments[:-1])
+                        else:
+                            self.vehicle.simple_goto(*command.arguments)
                         self._listener.register("location.global_relative_frame",
                                                 (lambda value: get_distance_metres(value, location) <= 2 and abs(
-                                                    value.alt - location.alt) <= 2), 3)
+                                                    value.alt - location.alt) <= 2), 3, break_on_true=break_condition)
                         self.logger.info(f"Vehicle is going to {location.lat}, {location.lon}, {location.alt} meters.")
                         self._listener.event.wait()
+                        if self._listener.broken:
+                            self.vehicle.simple_goto(self.vehicle.location.global_relative_frame)
+                            self.logger.warning(f"Step {mission.current_step} is canceled.")
+                            mission.back()
 
                     case MissionCommandTypes.SET_YAW:
                         degree, relative = command.arguments

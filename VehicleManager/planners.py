@@ -18,7 +18,6 @@ from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
                                     QueueCommand, QueueCommandTypes)
 from VehicleManager.utils import DependencyInjector, GPSLocation, MissionQueue
 
-# TODO: Add dynamic parameter feature to missions
 
 class DroneMissionPlanner(metaclass=ABCMeta):
     """
@@ -37,11 +36,21 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         self._logger = logger
         self.__generator = None
         self._queue = None
-        self.__funcs = [func_name for func_name in dir(self) if func_name.startswith("step_")]
+
+        def sort_funcs(name):
+            try:
+                return int(name.split("step_")[1])
+            except ValueError:
+                raise MissionError(f"Invalid step function name: {name}")
+
+        self.__funcs = sorted(
+            [func_name for func_name in dir(self) if func_name.startswith("step_")],
+            reverse=True,
+            key=sort_funcs,
+        )
         self.__steps = len(self.__funcs)
         if not len(self.__funcs):
             raise MissionError("Any mission function not found.")
-        self.__funcs.sort(reverse=True)
 
     @property
     def steps(self) -> int:
@@ -176,7 +185,8 @@ class DroneMissionPlanner(metaclass=ABCMeta):
 
     def MISSION_CMD_GOTO_WAYPOINT(self, location: LocationGlobalRelative,
                                   airspeed: Optional[float | int] = None,
-                                  break_condition: Optional[Union[Callable[..., bool], Event]] = None) -> MissionCommand:
+                                  break_condition: Optional[
+                                      Union[Callable[..., bool], Event]] = None) -> MissionCommand:
         """
         Generate a goto waypoint mission command.
 
@@ -291,11 +301,11 @@ class DroneMissionPlanner(metaclass=ABCMeta):
 
 
 class DroneMissionRequirements(metaclass=ABCMeta):
-    battery: float = NotImplemented
-    servo: int = NotImplemented
-    camera: bool = NotImplemented
-    capabilities: Dict[str, Any] = NotImplemented
-    autopilot_version: str = NotImplemented
+    battery: Optional[float] = NotImplemented
+    servo: Optional[int] = NotImplemented
+    camera: Optional[bool] = NotImplemented
+    capabilities: Optional[Dict[str, Any]] = NotImplemented
+    autopilot_version: Optional[str] = NotImplemented
     fields: Dict[str, Dict[str, Any]] = NotImplemented
 
     @final
@@ -352,13 +362,23 @@ class DroneMissionRequirements(metaclass=ABCMeta):
                 case "location_global_relative":
                     assert isinstance(v.get('value', v.get('default')), dict), f"Field {k} must be a dictionary."
                     try:
-                        results[k] = LocationGlobalRelative(**v.get('value', v.get('default')))
+                        value = v.get('value', v.get('default'))
+                        results[k] = LocationGlobalRelative(
+                            float(value['lat']),
+                            float(value['lon']),
+                            float(value['alt'])
+                        )
                     except Exception as e:
                         raise MissionPreparingError(f"Field {k} is invalid: {e}")
                 case "gps_location":
                     assert isinstance(v['value'], dict), f"Field {k} must be a dictionary."
                     try:
-                        results[k] = GPSLocation(**v.get('value', v.get('default')))
+                        value = v.get('value', v.get('default'))
+                        results[k] = GPSLocation(
+                            str(value['lat']),
+                            str(value['lon']),
+                            float(value['alt'])
+                        )
                     except Exception as e:
                         raise MissionPreparingError(f"Field {k} is invalid: {e}")
         return results

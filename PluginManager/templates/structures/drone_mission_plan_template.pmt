@@ -6,11 +6,21 @@ class Requirements(DroneMissionRequirements):
     This class is used to check the requirements for the mission.
     If attributes are None, the requirements will be ignored.
     """
-    battery = None  # This is a float value between 0 and 1 to check the battery percentage.
+    battery = None  # This is a percentage value to check the battery level.
     servo = None  # This is an integer value to check the number of servos required.
     camera = None  # This is a boolean value to check if the vehicle has a camera.
     capabilities = None  # This is a dictionary to check the capabilities of the vehicle.
     autopilot_version = None  # This is a string value to check the autopilot version.
+
+    fields = {}  # This is a dictionary that contains the fields required for the mission.
+                # The keys are the field names and the values are the field options.
+                # The field options are a dictionary with the following keys:
+                #   - name: The name of the field.
+                #   - description: The description of the field.
+                #   - type: The type of the field. (str, int, float, bool, LocationGlobalRelative, GPSLocation)
+                #   - default: The default value of the field. (optional)
+                #   - required: A boolean value to indicate if the field is required. (optional)
+
 
 
 class Plan(DroneMissionPlanner):

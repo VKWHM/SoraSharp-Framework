@@ -9,7 +9,6 @@ node_modules
 coverage
 
 # production
-build
 static
 
 # misc
@@ -28,6 +27,4 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-dist
-dist-ssr
 *.local

@@ -1,7 +1,7 @@
-import {IUser} from "../types/Serializers";
-import ConfirmDialog from "./elements/DeletionConfirm";
+import {IUser} from "$/types/Serializers.ts";
+import ConfirmDialog from "$/components/elements/DeletionConfirm";
 import React, {useContext, useEffect, useMemo, useState} from "react";
-import {darkModeContext, selfContext} from "./utils/Contexts";
+import {darkModeContext, selfContext} from "$/components/utils/Contexts.tsx";
 import {
     Button,
     Card,
@@ -349,7 +349,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                         <CardBody className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Username"
                                            size="lg"
@@ -383,7 +383,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Nickname"
                                            size="lg"
@@ -417,7 +417,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                 </div>
                                 <div>
 
-                                    <Input crossOrigin={"form"} label="Password" size="lg" type={`password`}
+                                    <Input crossOrigin={""} label="Password" size="lg" type={`password`}
                                            color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
@@ -451,7 +451,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                 </div>
                                 <div>
 
-                                    <Input crossOrigin={"form"} label="Repeat Password" size="lg" type={`password`}
+                                    <Input crossOrigin={""} label="Repeat Password" size="lg" type={`password`}
                                            color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
@@ -483,7 +483,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                             <Checkbox
                                                 disabled={(self?.id === user.id)}
                                                 defaultChecked={user?.is_active}
-                                                crossOrigin={`form`}
+                                                crossOrigin={`anonymous`}
                                                 id="vertical-list-react"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -516,7 +516,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                             <Checkbox
                                                 defaultChecked={user?.reset_password}
                                                 disabled={(self?.id === user.id)}
-                                                crossOrigin={`form`}
+                                                crossOrigin={`anonymous`}
                                                 id="vertical-list-svelte"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"

@@ -1,5 +1,5 @@
-import {IPlugin, VTypes} from "../../types/Serializers";
-import BaseSerializer from "./BaseSerializer";
+import {IPlugin, VTypes} from "$/types/Serializers.ts";
+import BaseSerializer from "$/components/classes/BaseSerializer";
 
 export default class PluginsSerializer extends BaseSerializer<IPlugin> {
     protected _vehicle: null | VTypes = null;

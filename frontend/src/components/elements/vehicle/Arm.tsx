@@ -1,7 +1,7 @@
-import React, {memo} from "react";
+import {memo} from "react";
 import {Button} from "@material-tailwind/react";
-import {useRequest} from "../../utils/Hooks";
-import {ReadyStatus} from "../../../pages/Controll";
+import {useRequest} from "$/components/utils/Hooks.tsx";
+import {ReadyStatus} from "$/pages/Control.tsx";
 import {useParams} from "react-router-dom";
 
 type Props = {

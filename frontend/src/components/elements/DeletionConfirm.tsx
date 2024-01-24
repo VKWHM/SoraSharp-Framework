@@ -1,5 +1,5 @@
 import React, {useContext, useState} from "react";
-import {darkModeContext} from "../utils/Contexts";
+import {darkModeContext} from "$/components/utils/Contexts.tsx";
 import {Button, Card, CardFooter, CardHeader, Dialog, DialogBody, Typography} from "@material-tailwind/react";
 
 type ConfirmProps = {

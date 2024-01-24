@@ -1,7 +1,7 @@
-import {IPlugin, PTypes} from "../types/Serializers";
-import DeletionConfirm from "./elements/DeletionConfirm";
-import React, {memo, useCallback, useContext, useRef, useState} from "react";
-import {alertContext, darkModeContext} from "./utils/Contexts";
+import {IPlugin, PTypes} from "$/types/Serializers.ts";
+import DeletionConfirm from "$/components/elements/DeletionConfirm";
+import React, {memo, useContext, useRef, useState} from "react";
+import {alertContext, darkModeContext} from "$/components/utils/Contexts.tsx";
 import {
     Button,
     Card,

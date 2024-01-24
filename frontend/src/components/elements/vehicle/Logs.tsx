@@ -1,7 +1,7 @@
-import React, {useContext, useEffect, useMemo, useRef, useState} from "react";
+import {useContext, useEffect, useMemo, useRef, useState} from "react";
 import {IconButton, Tab, Tabs, TabsHeader, Tooltip, Typography} from "@material-tailwind/react";
-import {Message} from "../../../pages/Controll";
-import {darkModeContext, socketContext} from "../../utils/Contexts";
+import {Message} from "$/pages/Control.tsx";
+import {darkModeContext, socketContext} from "$/components/utils/Contexts.tsx";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faFloppyDisk, faTrashCan} from "@fortawesome/free-solid-svg-icons";
 

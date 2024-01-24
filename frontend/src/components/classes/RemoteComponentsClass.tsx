@@ -1,8 +1,8 @@
 import React, {JSX, useEffect, useState} from "react";
 import ReactGridLayout from "react-grid-layout";
-import {IVehicleInfo, PTypes} from "../../types/Serializers";
-import {usePlugins} from "../utils/Hooks";
-import {RemoteComponent} from "../RemoteComponents";
+import {IVehicleInfo, PTypes} from "$/types/Serializers.ts";
+import {usePlugins} from "$/components/utils/Hooks.tsx";
+import {RemoteComponent} from "$/components/RemoteComponents.ts";
 
 export class RemoteComponentsClass {
     constructor(public components: RemoteComponentClass[], public setComponents: React.Dispatch<React.SetStateAction<RemoteComponentClass[]>>) {

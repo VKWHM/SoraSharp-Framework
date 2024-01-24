@@ -1,6 +1,6 @@
-import {IVehicleInfo} from "../types/Serializers";
-import DeletionConfirm from "./elements/DeletionConfirm";
-import React, {JSX, useContext, useEffect, useMemo, useState} from "react";
+import {IVehicleInfo} from "$/types/Serializers.ts";
+import DeletionConfirm from "$/components/elements/DeletionConfirm";
+import {JSX, Fragment, useContext, useEffect, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {alertContext, darkModeContext} from "./utils/Contexts";
 import {
@@ -12,7 +12,6 @@ import {
     Checkbox,
     Chip,
     Dialog,
-    DialogBody,
     IconButton,
     Input,
     List,
@@ -57,9 +56,9 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
     if (id === 0) {
         return icon && text
             ? Object.entries(typesName).map(([key, value], index) => (
-                <React.Fragment key={index}>
+                <Fragment key={index}>
                     {typesIcon[Number(key)]} <span className={`text-xs`}>{value}</span>
-                </React.Fragment>
+                </Fragment>
             ))
             : icon
                 ? Object.values(typesIcon).map((value) => (value))
@@ -67,9 +66,9 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
     }
     return icon && text
         ? (
-            <React.Fragment>
+            <Fragment>
                 {typesIcon[id]} <span className={`text-xs`}>{typesName[id]}</span>
-            </React.Fragment>
+            </Fragment>
         )
         : icon
             ? (typesIcon[id])
@@ -105,7 +104,7 @@ export default function Vehicles() {
         try {
             const response = await request.post<{ token: string }>(`/api/vehicles/${vehicle.id}/connection`);
             if (response.status === 204) {
-                navigation(`/controll/${vehicle.id}`);
+                navigation(`/control/${vehicle.id}`);
             }
         } catch (e) {
             console.log(e);
@@ -517,7 +516,7 @@ export function DialogWithForm({
                         <CardBody className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Name"
                                            size="lg"
@@ -550,7 +549,7 @@ export function DialogWithForm({
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Connection Endpoint"
                                            size="lg"
@@ -604,7 +603,7 @@ export function DialogWithForm({
                                 <div>
                                     <Input
                                         disabled={!vehicle.use_camera}
-                                        crossOrigin={"form"}
+                                        crossOrigin={""}
                                         color={`${darkMode ? "white" : "black"}`}
                                         className={`${!vehicle.use_camera && "dark:bg-blue-gray-700/60 dark:text-white"}`}
                                         label="Camera Endpoint"
@@ -637,7 +636,7 @@ export function DialogWithForm({
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            disabled={!vehicle.use_servo}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Servo Pins"
@@ -683,7 +682,7 @@ export function DialogWithForm({
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
                                                 defaultChecked={vehicle.use_camera}
-                                                crossOrigin={`form`}
+                                                crossOrigin={""}
                                                 id="vertical-list-react"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -721,7 +720,7 @@ export function DialogWithForm({
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
                                                 defaultChecked={vehicle.use_servo}
-                                                crossOrigin={`form`}
+                                                crossOrigin={""}
                                                 id="vertical-list-svelte"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -761,7 +760,7 @@ export function DialogWithForm({
                                                     <Radio
                                                         // defaultChecked={(vehicle.type === (index + 1))}
                                                         defaultChecked={true}
-                                                        crossOrigin={`form`}
+                                                        crossOrigin={""}
                                                         name="horizontal-list"
                                                         id={`horizontal-list-${index}`}
                                                         ripple={false}

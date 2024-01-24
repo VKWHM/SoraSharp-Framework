@@ -1,10 +1,10 @@
-import React, {useContext, useReducer} from 'react';
-import Form from "../components/elements/Form";
-import DarkModeToggle from "../components/elements/DarkModeToggle";
-import Container from "../components/elements/Container";
+import {useContext, useReducer} from 'react';
+import Form from "$/components/elements/Form";
+import DarkModeToggle from "$/components/elements/DarkModeToggle";
+import Container from "$/components/elements/Container";
 import {Input, Typography} from "@material-tailwind/react";
-import {alertContext, authContext, darkModeContext, selfContext} from "../components/utils/Contexts";
-import {useRequest} from "../components/utils/Hooks";
+import {alertContext, authContext, darkModeContext, selfContext} from "$/components/utils/Contexts";
+import {useRequest} from "$/components/utils/Hooks";
 interface State {
     password: {
         value: string,
@@ -122,7 +122,7 @@ export default function ResetPassword() {
                             <Form button_text={"Reset"} handler={submitHandler}>
                                 <div>
                                     <Input
-                                        crossOrigin={"Form"}
+                                        crossOrigin={""}
                                         type="password"
                                         name="password"
                                         label="Password"
@@ -141,7 +141,7 @@ export default function ResetPassword() {
                                 </div>
                                 <div>
                                     <Input
-                                        crossOrigin={"Form"}
+                                        crossOrigin={""}
                                         type="password"
                                         name="password2"
                                         label="Repeat Password"

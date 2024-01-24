@@ -6,11 +6,11 @@ import viteTsconfigPaths from 'vite-tsconfig-paths'
 export default defineConfig({
   base: '',
   server: {
-    open: "templates/index.html",
     port: 3000
   },
   build: {
-    outDir: "static/"
+    outDir: "static/",
   },
-  plugins: [react(), viteTsconfigPaths()],
+
+  plugins: [viteTsconfigPaths(), react()],
 })

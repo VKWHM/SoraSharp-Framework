@@ -1,11 +1,11 @@
-import {IPlugin, ISUser, IUser, IVehicleInfo} from "../../types/Serializers";
+import {IPlugin, ISUser, IUser, IVehicleInfo} from "$/types/Serializers.ts";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
-import {Authentication} from "./Authentication";
-import {alertContext, authContext} from "./Contexts";
-import PluginsSerializer from "../classes/PluginsSerializer";
-import UsersSerializer from "../classes/UsersSerializer";
-import VehiclesSerializer from "../classes/VehiclesSerializer";
+import {Authentication} from "$/components/utils/Authentication.tsx";
+import {alertContext, authContext} from "$/components/utils/Contexts.tsx";
+import PluginsSerializer from "$/components/classes/PluginsSerializer";
+import UsersSerializer from "$/components/classes/UsersSerializer";
+import VehiclesSerializer from "$/components/classes/VehiclesSerializer";
 
 export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);

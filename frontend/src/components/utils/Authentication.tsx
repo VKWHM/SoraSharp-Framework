@@ -1,4 +1,4 @@
-import React, {JSX, useContext} from 'react';
+import {JSX, useContext} from 'react';
 import {Navigate} from "react-router";
 import axios from "axios";
 import {alertContext, AuthContext, authContext, selfContext} from "./Contexts";

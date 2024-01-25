@@ -3,6 +3,7 @@ import {Navigate} from "react-router";
 import axios from "axios";
 import {alertContext, AuthContext, authContext, selfContext} from "./Contexts";
 import {useSelfUser} from "./Hooks";
+import {URL_ORIGIN} from "$/components/utils/Url.ts";
 
 
 type Props = {
@@ -31,7 +32,7 @@ export function RequireAuth({ children, check_password_reset }: Props): JSX.Elem
 export class Authentication {
     constructor(private context: AuthContext ) {}
     static async getCsrf(): Promise<string> {
-        return axios.get<{csrftoken: string}>(`${window.location.protocol}//${window.location.hostname}:8000/api/get_csrf_token`).then(response => {
+        return axios.get<{csrftoken: string}>(`${URL_ORIGIN}/api/get_csrf_token`).then(response => {
             return response.data.csrftoken;
         }).catch(() => {
             return ""
@@ -42,7 +43,7 @@ export class Authentication {
             axios.defaults.headers["X-CSRFToken"] = await Authentication.getCsrf();
 
         }
-        const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password}, {
+        const code = await axios.post(`${URL_ORIGIN}/api/login`, {username, password}, {
             withCredentials: true,
         })
             .then(response => response.status)
@@ -64,7 +65,7 @@ export class Authentication {
     }
 
     async logout() {
-        await axios.get(`${window.location.protocol}//${window.location.hostname}:8000/api/logout`);
+        await axios.get(`${URL_ORIGIN}/api/logout`);
         this.context.setAuthenticated(false);
     }
 }

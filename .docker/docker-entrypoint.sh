@@ -1,6 +1,4 @@
 #!/bin/bash
-echo "Collecting static files...";
-/app/venv/bin/python3.11 manage.py collectstatic --no-input;
 if  /app/venv/bin/python3.11 manage.py showmigrations --list | grep -qsE '^\s?\[\s\]'; then
     if  /app/venv/bin/python3.11 manage.py showmigrations --list | grep -qsE '^\s?\[\s\]\s0001_initial$'; then
       echo "Migrating database...";

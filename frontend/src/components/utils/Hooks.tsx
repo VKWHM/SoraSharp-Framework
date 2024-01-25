@@ -6,13 +6,14 @@ import {alertContext, authContext} from "$/components/utils/Contexts.tsx";
 import PluginsSerializer from "$/components/classes/PluginsSerializer";
 import UsersSerializer from "$/components/classes/UsersSerializer";
 import VehiclesSerializer from "$/components/classes/VehiclesSerializer";
+import {URL_ORIGIN, HOST} from "$/components/utils/Url.ts";
 
-export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
+export function useWebsocket(path: string): [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);
     const [refresh, setRefresh] = useState<number>(0);
 
     useEffect(() => {
-        const newSocket = new WebSocket(`ws://${window.location.hostname}:8000${path}`);
+        const newSocket = new WebSocket(`ws://${HOST}${path}`);
         newSocket.addEventListener('open', () => {
             setSocket(newSocket);
         });
@@ -29,12 +30,13 @@ export function useWebsocket(path: string) : [WebSocket | null, () => void, Reac
 
     return [socket, () => setRefresh(prev => prev + 1), setSocket];
 }
+
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);
     const request = axios.create();
     const alert = useContext(alertContext);
     request.interceptors.request.use(async (config) => {
-        config.url = `${window.location.protocol}//${window.location.hostname}:8000${config.url}`;
+        config.url = `${URL_ORIGIN}${config.url}`;
         if (authenticated && config.method !== "get") {
             config.headers["X-CSRFToken"] = await Authentication.getCsrf();
         }
@@ -109,6 +111,7 @@ export function useVehicles(): VehiclesSerializer {
     }, []);
     return new VehiclesSerializer(vehicles, setVehicles);
 }
+
 export function useVehicle(id: number): [IVehicleInfo | undefined, React.Dispatch<React.SetStateAction<IVehicleInfo | undefined>>] {
     const request = useRequest();
     const [vehicle, setVehicle] = useState<IVehicleInfo>();

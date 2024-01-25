@@ -37,7 +37,7 @@ services:
   nginx:
     image: nginx:alpine
     ports:
-      - 8000:8000
+      - 80:80
     environment:
       - TZ=Europe/Istanbul
     volumes:
@@ -59,3 +59,4 @@ services:
       retries: 5
 volumes:
  staticfiles:
+

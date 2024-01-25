@@ -8,20 +8,24 @@
 # database or a cache. For examples, see the Awesome Compose repository:
 # https://github.com/docker/awesome-compose
 
+# This configuration work fine with connections accross the networks but not with serial connections
+# TODO: Make it work with serial connections
 services:
   framework:
-    hostname: framework
+    hostname: sfw
     build:
       context: .
-    container_name: sorasharp
-    user: appuser
+      dockerfile: .docker/Dockerfile
+    container_name: app
+    user: sorasharp
     volumes:
       - ./logs:/app/logs
       - ./db:/app/db
       - ./PluginManager/plugins:/app/PluginManager/plugins
+      - ./media:/app/media
     ports:
       - 8000:8000
-      - 0.0.0.0:14500-14599:14500-14599/udp
+      - 0.0.0.0:14500-14510:14500-14510/udp
     environment:
       DJANGO_SETTINGS_MODULE: core.settings_prod
     depends_on:

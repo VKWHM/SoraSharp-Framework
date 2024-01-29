@@ -5,7 +5,7 @@ from django.urls import re_path
 
 from .. import PLUGINS_DIR, urls
 from ..models import Plugin
-from ..views import plugins_list_view, plugins_update_view
+from ..views import plugins_list_view, plugins_update_delete_view
 
 
 def plugins_path(return_as_module=False) -> List[str]:
@@ -31,6 +31,6 @@ def track_plugins() -> Dict:
 def urls_loader() -> None:
     patterns = [
         re_path(r"^$", plugins_list_view, name="list-plugins"),
-        re_path(r"^(?P<id>\d+)/?$", plugins_update_view, name="update-plugin"),
+        re_path(r"^(?P<id>\d+)/?$", plugins_update_delete_view, name="update-delete-plugin"),
     ]
     urls.urlpatterns += patterns

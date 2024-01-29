@@ -10,7 +10,7 @@ class UserModelTestCase(TestCase):
         self.assertEqual(user.username, "testuser")
         self.assertFalse(user.is_superuser)
         self.assertFalse(user.is_active)
-        self.assertFalse(user.password_reset)
+        self.assertFalse(user.reset_password)
 
     def test_create_superuser(self):
         User = get_user_model()
@@ -20,7 +20,7 @@ class UserModelTestCase(TestCase):
         self.assertEqual(superuser.username, "adminuser")
         self.assertTrue(superuser.is_superuser)
         self.assertTrue(superuser.is_active)
-        self.assertFalse(superuser.password_reset)
+        self.assertFalse(superuser.reset_password)
 
     def test_create_superuser_invalid_fields(self):
         User = get_user_model()

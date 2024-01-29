@@ -1,7 +1,6 @@
-import React, {useEffect, useContext} from 'react';
+import {useContext, useEffect} from 'react';
 import {IconButton, Tooltip} from "@material-tailwind/react";
-import {darkModeContext} from "../utils/Contexts";
-
+import {darkModeContext} from "$/components/utils/Contexts.tsx";
 
 
 const DarkModeToggle = () => {

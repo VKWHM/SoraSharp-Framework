@@ -1,6 +1,7 @@
-import {IUser} from "../types/Serializers";
+import {IUser} from "$/types/Serializers.ts";
+import ConfirmDialog from "$/components/elements/DeletionConfirm";
 import React, {useContext, useEffect, useMemo, useState} from "react";
-import {darkModeContext, selfContext} from "./utils/Contexts";
+import {darkModeContext, selfContext} from "$/components/utils/Contexts.tsx";
 import {
     Button,
     Card,
@@ -10,7 +11,6 @@ import {
     Checkbox,
     Chip,
     Dialog,
-    DialogBody,
     IconButton,
     Input,
     List,
@@ -30,6 +30,7 @@ import UsersSerializer from "./classes/UsersSerializer";
 
 export default function Users() {
     const users = useUsers();
+    const request = useRequest()
     const [tab, setTab] = useState<string>("both");
     const {darkMode} = useContext(darkModeContext);
     const self = useContext(selfContext);
@@ -38,13 +39,14 @@ export default function Users() {
         id: 0,
         is_active: false,
         is_superuser: false,
+        reset_password: true,
         last_login: "",
         name: "",
         nick_name: "",
         password: "",
         username: ""
     })
-    const [key, setKey] = useState(0);
+    const [handleDelete, setHandleDelete] = useState<() => void>(() => {})
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     if (tab !== "both") {
@@ -55,10 +57,11 @@ export default function Users() {
             className={`w-full row-span-4 dark:bg-d-secondary ${!users.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             {users.state && (
                 <>
-                    <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
+                    <DialogWithForm user={user} state={{open: formOpen, setOpen: setFormOpen}}
                                     usersClass={users}/>
-                    <ConfirmDialog user={user} usersClass={users}
-                                   state={{open: confirmOpen, setOpen: setConfirmOpen}}/>
+                    <ConfirmDialog handleClick={handleDelete} state={{open: confirmOpen, setOpen: setConfirmOpen}}>
+                        Are you sure you want to delete user ?
+                    </ConfirmDialog>
                 </>
             )}
             <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
@@ -97,11 +100,11 @@ export default function Users() {
                         <div >
                             <Button
                                 onClick={() => {
-                                    setKey(prev => ++prev)
                                     setUser({
                                         id: 0,
                                         username: "",
                                         name: "",
+                                        reset_password: true,
                                         is_active: true,
                                         is_superuser: false,
                                         last_login: "",
@@ -194,7 +197,6 @@ export default function Users() {
                                         <td className={`${classes} flex gap-2 justify-end`}>
                                             <Tooltip content={`Edit ${u.username}`}>
                                                 <IconButton onClick={() => {
-                                                    setKey(prev => prev + 1);
                                                     setUser({...u});
                                                     setFormOpen(true);
                                                 }}
@@ -207,8 +209,15 @@ export default function Users() {
                                             </Tooltip>
                                             {id !== self?.id && (
                                                 <Tooltip content={`Delete ${u.username}`}>
-                                                    <IconButton onClick={() => {
-                                                        setUser(u);
+                                                    <IconButton onClick={ () => {
+                                                        setHandleDelete(() => async () => {
+                                                                await request.delete(`/api/users/${u.id}`)
+                                                                    .then((response) => {
+                                                                    if (response.status === 204) {
+                                                                        users.delete(u.id)
+                                                                    }})
+                                                                    .catch(error => console.log(error.message));
+                                                            })
                                                         setConfirmOpen(true);
                                                     }}
                                                                 className={`shadow dark:bg-d-quaternary/70`}
@@ -233,10 +242,7 @@ export default function Users() {
 }
 
 type DialogProps = {
-    userState: {
-        user: IUser & { password2?: string },
-        setUser: React.Dispatch<React.SetStateAction<IUser & { password2?: string }>>,
-    },
+    user: IUser,
     usersClass: UsersSerializer,
     state: {
         open: boolean,
@@ -244,7 +250,8 @@ type DialogProps = {
     },
 }
 
-export function DialogWithForm({userState: {user, setUser}, state, usersClass}: DialogProps) {
+export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
+    const [user, setUser] = useState<IUser & { password2?: string }>({...u});
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const self = useContext(selfContext);
@@ -265,6 +272,9 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
         nick_name: "",
     });
     const [first, setFirst] = useState(true);
+    useEffect(() => {
+        setUser({...u});
+    }, [u]);
     useEffect(() => {
         if (first) {
             setFirst(false);
@@ -339,7 +349,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                         <CardBody className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Username"
                                            size="lg"
@@ -373,7 +383,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Nickname"
                                            size="lg"
@@ -407,7 +417,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                 </div>
                                 <div>
 
-                                    <Input crossOrigin={"form"} label="Password" size="lg" type={`password`}
+                                    <Input crossOrigin={""} label="Password" size="lg" type={`password`}
                                            color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
@@ -441,7 +451,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                 </div>
                                 <div>
 
-                                    <Input crossOrigin={"form"} label="Repeat Password" size="lg" type={`password`}
+                                    <Input crossOrigin={""} label="Repeat Password" size="lg" type={`password`}
                                            color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
@@ -473,7 +483,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                             <Checkbox
                                                 disabled={(self?.id === user.id)}
                                                 defaultChecked={user?.is_active}
-                                                crossOrigin={`form`}
+                                                crossOrigin={`anonymous`}
                                                 id="vertical-list-react"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -504,14 +514,17 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                     >
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
-                                                defaultChecked={true}
+                                                defaultChecked={user?.reset_password}
                                                 disabled={(self?.id === user.id)}
-                                                crossOrigin={`form`}
+                                                crossOrigin={`anonymous`}
                                                 id="vertical-list-svelte"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
                                                 containerProps={{
                                                     className: "p-0",
+                                                }}
+                                                onChange={event => {
+                                                    setUser({...user, reset_password: Boolean(event.target.checked)})
                                                 }}
                                             />
                                         </ListItemPrefix>
@@ -549,59 +562,5 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                 </Card>
             </Dialog>
         </>
-    );
-}
-
-type ConfirmProps = {
-    user: IUser | undefined,
-    usersClass: UsersSerializer,
-    state: {
-        open: boolean,
-        setOpen
-            :
-            React.Dispatch<React.SetStateAction<boolean>>,
-    },
-}
-
-function ConfirmDialog({user, usersClass, state: {open, setOpen}}: ConfirmProps) {
-    const {darkMode} = useContext(darkModeContext);
-    const handleOpen = () => setOpen(!open)
-    const request = useRequest();
-    const handleClick = async () => {
-        await request.delete(`/api/users/${user?.id}`).then((response) => {
-            if (response.status === 204) {
-                usersClass.delete(user!.id)
-            }
-            handleOpen();
-        });
-    }
-    return (
-        <Dialog
-            size="sm"
-            open={open}
-            handler={handleOpen}
-            className="bg-transparent shadow-none"
-        >
-            <Card className="mx-auto w-full dark:bg-d-secondary">
-                <CardHeader
-                    variant="gradient"
-                    {...!darkMode && {color: "red"}}
-                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
-                >
-                    <Typography variant="h4" color="white">
-                        User Deletion Confirm
-                    </Typography>
-                </CardHeader>
-                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'}>
-                    Are you sure you want to delete user {user?.username}
-                </DialogBody>
-                <CardFooter className="pt-3">
-                    <Button {...!darkMode && {variant: "gradient"}} className={`dark:bg-d-quaternary/70`}
-                            onClick={handleClick} fullWidth>
-                        Delete
-                    </Button>
-                </CardFooter>
-            </Card>
-        </Dialog>
     );
 }

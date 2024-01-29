@@ -12,6 +12,8 @@ from SoraSharp import TYPE_CONTROL_HELPER, TYPE_MISSION_CONTROLLER, TYPES
 from VehicleManager.models import VehicleTypes
 
 
+# TODO: Save the plugin details in the database
+
 class Command(BaseCommand):
     help = 'Automates the creation of a plugin for the PluginManager app'
 
@@ -23,7 +25,7 @@ class Command(BaseCommand):
         parser.add_argument('--vehicle', choices=[type_.name for type_ in VehicleTypes.objects.all()], help=' '.join([
             "Choose the vehicle of plugin:",
             "(" + ', '.join([f"{type_.name}" for i, type_ in enumerate(VehicleTypes.objects.all())]) + ")",
-            ]))
+        ]))
         parser.add_argument('--type', choices=[message[0] for message in TYPES], help=' '.join([
             "Choose the variant of plugin:",
             "(" + ', '.join([f"{message[1]}" for i, message in enumerate(TYPES)]) + ")",
@@ -56,7 +58,8 @@ class Command(BaseCommand):
                 ])) or 0)
                 try:
                     plugin_vehicle = VehicleTypes.objects.get(id=id_).name
-                except: ...
+                except:
+                    ...
                 else:
                     break
         else:
@@ -76,8 +79,8 @@ class Command(BaseCommand):
             'plugin_appname': plugin_name,
             'author': f'"{author}"',
             'version': version,
-            'description': '"' + description.replace('"', '\\"')+ '"',
-            }
+            'description': '"' + description.replace('"', '\\"') + '"',
+        }
         details_file_content = render_to_string('structures/details_template.pmt', context)
 
         # templates_dir = os.path.join(plugin_dir, 'templates')
@@ -100,6 +103,8 @@ class Command(BaseCommand):
         elif plugin_type == TYPE_CONTROL_HELPER:
             # os.makedirs(templates_dir)
             shutil.unpack_archive(os.path.join(ABSOLUTE_PATH, "templates", "SSPFDevFiles.tgz"), plugin_dir)
+            for file in ['admin.py', 'tests.py']:
+                os.remove(os.path.join(plugin_dir, file))
             with (
                 open(urls_file, 'w') as urls_file,
                 open(os.path.join(plugin_dir, 'src', 'Main.js'), 'w') as script_file,

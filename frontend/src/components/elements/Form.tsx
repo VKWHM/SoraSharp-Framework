@@ -1,5 +1,5 @@
 import React from 'react';
-import {FormProps} from "../../types/Elements";
+import {FormProps} from "$/types/Elements.ts";
 import {Button} from "@material-tailwind/react";
 
 interface Props extends FormProps {

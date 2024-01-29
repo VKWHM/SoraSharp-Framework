@@ -1,7 +1,8 @@
-import {IVehicleInfo} from "../types/Serializers";
-import React, {JSX, useContext, useEffect, useMemo, useState} from "react";
+import {IVehicleInfo} from "$/types/Serializers.ts";
+import DeletionConfirm from "$/components/elements/DeletionConfirm";
+import {JSX, Fragment, useContext, useEffect, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
-import {darkModeContext} from "./utils/Contexts";
+import {alertContext, darkModeContext} from "./utils/Contexts";
 import {
     Button,
     Card,
@@ -11,7 +12,6 @@ import {
     Checkbox,
     Chip,
     Dialog,
-    DialogBody,
     IconButton,
     Input,
     List,
@@ -56,9 +56,9 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
     if (id === 0) {
         return icon && text
             ? Object.entries(typesName).map(([key, value], index) => (
-                <React.Fragment key={index}>
+                <Fragment key={index}>
                     {typesIcon[Number(key)]} <span className={`text-xs`}>{value}</span>
-                </React.Fragment>
+                </Fragment>
             ))
             : icon
                 ? Object.values(typesIcon).map((value) => (value))
@@ -66,9 +66,9 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
     }
     return icon && text
         ? (
-            <React.Fragment>
+            <Fragment>
                 {typesIcon[id]} <span className={`text-xs`}>{typesName[id]}</span>
-            </React.Fragment>
+            </Fragment>
         )
         : icon
             ? (typesIcon[id])
@@ -82,6 +82,7 @@ export default function Vehicles() {
     const vehicles = useVehicles();
     const navigation = useNavigate();
     const request = useRequest();
+    const alert = useContext(alertContext);
     const [vehicle, setVehicle] = useState<IVehicleInfo>({
         camera_endpoint: "",
         connection_baudrate: 0,
@@ -94,7 +95,7 @@ export default function Vehicles() {
         use_servo: false,
         servo_pins: []
     })
-    const [key, setKey] = useState(Math.random());
+    const [handle, setHandle] = useState<() => void>(() => {});
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     const [loading, setLoading] = useState<number>(0);
@@ -103,7 +104,7 @@ export default function Vehicles() {
         try {
             const response = await request.post<{ token: string }>(`/api/vehicles/${vehicle.id}/connection`);
             if (response.status === 204) {
-                navigation(`/controll/${vehicle.id}`);
+                navigation(`/control/${vehicle.id}`);
             }
         } catch (e) {
             console.log(e);
@@ -121,10 +122,11 @@ export default function Vehicles() {
             className={`w-full row-span-4 dark:bg-d-secondary ${!vehicles.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             {vehicles.state && (
                 <>
-                    <DialogWithForm key={"dialog" + key.toString()} state={{open: formOpen, setOpen: setFormOpen}}
-                                    vehiclesClass={vehicles} vehicleState={{vehicle, setVehicle}}/>
-                    <ConfirmDialog key={"confirm" + key.toString()} state={{open: confirmOpen, setOpen: setConfirmOpen}}
-                                   vehiclesClass={vehicles} vehicle={vehicle}/>
+                    <DialogWithForm state={{open: formOpen, setOpen: setFormOpen}}
+                                    vehiclesClass={vehicles} vehicle={vehicle}/>
+                    <DeletionConfirm handleClick={handle} state={{open: confirmOpen, setOpen: setConfirmOpen}}>
+                        Are you sure you want to delete this vehicle?
+                    </DeletionConfirm>
                 </>
             )}
             <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
@@ -164,7 +166,6 @@ export default function Vehicles() {
                         <div>
                             <Button
                                 onClick={() => {
-                                    setKey(prev => ++prev)
                                     setVehicle({
                                         camera_endpoint: "",
                                         connection_baudrate: 0,
@@ -225,6 +226,20 @@ export default function Vehicles() {
                                 } = vehicle;
                                 const date = last_takeoff !== null ? new Date(last_takeoff) : false;
                                 const classes = "p-4";
+                                const deleteVehicle = async () => {
+                                    await request.delete(`/api/vehicles/${id}`)
+                                        .then((response) => {
+                                            if (response.status === 204) {
+                                                vehicles.delete(id);
+                                            }
+                                        })
+                                        .catch((e) => {
+                                            if (e.response.status === 400) {
+                                                alert(`Error 400: ${e.response.data.detail}`);
+                                            }
+                                            console.log(e.message);
+                                        });
+                                }
                                 return (
                                     <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`}>
                                         <td className={classes}>
@@ -328,7 +343,6 @@ export default function Vehicles() {
                                                 <IconButton
                                                     disabled={loading === id}
                                                     onClick={() => {
-                                                        setKey(prev => prev + 1);
                                                         setVehicle(vehicle);
                                                         setFormOpen(true);
                                                     }}
@@ -343,7 +357,7 @@ export default function Vehicles() {
                                                 <IconButton
                                                     disabled={loading === id}
                                                     onClick={() => {
-                                                        setVehicle(vehicle);
+                                                        setHandle(() => deleteVehicle);
                                                         setConfirmOpen(true);
                                                     }}
                                                     className={`shadow dark:bg-d-quaternary/70`}
@@ -368,10 +382,7 @@ export default function Vehicles() {
 }
 
 type DialogProps = {
-    vehicleState: {
-        vehicle: (IVehicleInfo & { servo?: string }),
-        setVehicle: React.Dispatch<React.SetStateAction<IVehicleInfo & { servo?: string }>>,
-    }
+    vehicle: IVehicleInfo,
     vehiclesClass: VehiclesSerializer,
     state: {
         open: boolean,
@@ -380,10 +391,11 @@ type DialogProps = {
 }
 
 export function DialogWithForm({
-                                   vehicleState: {vehicle, setVehicle},
+                                   vehicle: v,
                                    state: {open, setOpen},
                                    vehiclesClass
                                }: DialogProps) {
+    const [vehicle, setVehicle] = useState<IVehicleInfo & { servo?: string }>(v);
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const [submitStatus, setSubmitStatus] = useState({
@@ -405,6 +417,9 @@ export function DialogWithForm({
         servo_pins: undefined
     });
     const [first, setFirst] = useState(true);
+    useEffect(() => {
+        setVehicle(v);
+    }, [v]);
     useEffect(() => {
         if (first) {
             if (vehicle.use_servo) {
@@ -501,7 +516,7 @@ export function DialogWithForm({
                         <CardBody className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Name"
                                            size="lg"
@@ -534,7 +549,7 @@ export function DialogWithForm({
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Connection Endpoint"
                                            size="lg"
@@ -543,7 +558,7 @@ export function DialogWithForm({
                                            error={error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0}
                                            onChange={(event) => {
                                                setVehicle({...vehicle, connection_endpoint: event.target.value})
-                                               if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/\w+|COM\d+)$/.test(event.target.value)) {
+                                               if (!/^(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+|\/dev\/[\w.-]+|COM\d+)$/.test(event.target.value)) {
                                                    setError({
                                                        ...error,
                                                        connection_endpoint: "Required. such as an IP address and port (e.g., 192.168.1.25:14550), a Linux serial port (e.g., /dev/ttyUSB0), or a Windows serial port (e.g., COM10).",
@@ -588,7 +603,7 @@ export function DialogWithForm({
                                 <div>
                                     <Input
                                         disabled={!vehicle.use_camera}
-                                        crossOrigin={"form"}
+                                        crossOrigin={""}
                                         color={`${darkMode ? "white" : "black"}`}
                                         className={`${!vehicle.use_camera && "dark:bg-blue-gray-700/60 dark:text-white"}`}
                                         label="Camera Endpoint"
@@ -621,7 +636,7 @@ export function DialogWithForm({
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            disabled={!vehicle.use_servo}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Servo Pins"
@@ -667,7 +682,7 @@ export function DialogWithForm({
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
                                                 defaultChecked={vehicle.use_camera}
-                                                crossOrigin={`form`}
+                                                crossOrigin={""}
                                                 id="vertical-list-react"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -705,7 +720,7 @@ export function DialogWithForm({
                                         <ListItemPrefix className="mr-3">
                                             <Checkbox
                                                 defaultChecked={vehicle.use_servo}
-                                                crossOrigin={`form`}
+                                                crossOrigin={""}
                                                 id="vertical-list-svelte"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -745,7 +760,7 @@ export function DialogWithForm({
                                                     <Radio
                                                         // defaultChecked={(vehicle.type === (index + 1))}
                                                         defaultChecked={true}
-                                                        crossOrigin={`form`}
+                                                        crossOrigin={""}
                                                         name="horizontal-list"
                                                         id={`horizontal-list-${index}`}
                                                         ripple={false}
@@ -789,70 +804,5 @@ export function DialogWithForm({
                 </Card>
             </Dialog>
         </>
-    );
-}
-
-type ConfirmProps = {
-    vehicle: IVehicleInfo | undefined,
-    vehiclesClass: VehiclesSerializer,
-    state: {
-        open: boolean,
-        setOpen: React.Dispatch<React.SetStateAction<boolean>>,
-    },
-}
-
-function ConfirmDialog({vehicle, vehiclesClass, state: {open, setOpen}}: ConfirmProps) {
-    const {darkMode} = useContext(darkModeContext);
-    const [loading, setLoading] = useState<boolean>(false);
-    const handleOpen = () => setOpen(!open)
-    const request = useRequest();
-    const handleClick = async () => {
-        setLoading(true);
-        await request.delete(`/api/vehicles/${vehicle?.id}`).then((response) => {
-            if (response.status === 204) {
-                vehiclesClass.delete(vehicle!.id);
-            }
-        });
-        setLoading(false);
-        handleOpen();
-    }
-    return (
-        <Dialog
-            size="sm"
-            open={open}
-            handler={handleOpen}
-            className="bg-transparent shadow-none"
-        >
-            <Card className="mx-auto w-full dark:bg-d-secondary">
-                <CardHeader
-                    variant="gradient"
-                    {...!darkMode && {color: "red"}}
-                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
-                >
-                    <Typography variant="h4" color="white" className={'text-center'}>
-                        Vehicle Deletion Confirm
-                    </Typography>
-                </CardHeader>
-                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'}>
-                    Are you sure you want to delete vehicle {vehicle?.name} ?
-                </DialogBody>
-                <CardFooter className="pt-3">
-                    <Button onClick={handleClick} {...!darkMode && {variant: "gradient"}} fullWidth
-                            className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
-                            disabled={loading}> {!loading ? "Delete" : (
-                        <>
-                            Loading <svg className="animate-spin  h-4 w-4 text-white"
-                                         xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor"
-                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        </>
-                    )}
-                    </Button>
-                </CardFooter>
-            </Card>
-        </Dialog>
     );
 }

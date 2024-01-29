@@ -66,7 +66,7 @@ def vehicle_controlling(request: Request, id: int) -> Response:
     except (MissionPreparingError, ArmingError) as e:
         controller.logger.warning(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
-    except MissionError as e:
+    except (MissionError, AssertionError) as e:
         controller.logger.error(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
 
@@ -140,5 +140,9 @@ class VehicleGetUpdateDeleteView(SuperuserRequiredMixin, APIView):
 
     def delete(self, request: Request, id: int) -> Response:
         vehicles = self.get_vehicle(id)
+        controller = vehicles.get_controller()
+        if controller.connected:
+            return Response({"detail": "The vehicle is connected. Please disconnect it first."},
+                            status=status.HTTP_400_BAD_REQUEST)
         vehicles.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

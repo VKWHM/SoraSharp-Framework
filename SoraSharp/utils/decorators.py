@@ -1,4 +1,5 @@
 from functools import wraps
+from typing import Callable
 
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
@@ -16,7 +17,7 @@ class SuperuserRequiredMixin(UserPassesTestMixin):
         raise PermissionDenied()
 
 
-def superuser_required(view_func):
+def superuser_required(view_func: Callable) -> Callable:
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         if not request.user.is_superuser:

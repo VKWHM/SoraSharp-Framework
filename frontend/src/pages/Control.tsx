@@ -1,8 +1,8 @@
 import {useNavigate, useParams} from "react-router-dom";
-import {useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
-import {IVehicleStatus} from "../types/Serializers";
+import {useRequest, useVehicle, useWebsocket} from "$/components/utils/Hooks.tsx";
+import {IVehicleStatus} from "$/types/Serializers.ts";
 import React, {memo, useContext, useEffect, useReducer, useState} from "react";
-import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
+import {ResponsiveGrid} from "$/components/elements/ResponsiveGrid.tsx";
 import {
     Button,
     Card,
@@ -18,8 +18,8 @@ import {
     Tooltip,
     Typography
 } from "@material-tailwind/react";
-import DarkModeToggle from "../components/elements/DarkModeToggle";
-import Page from "../components/elements/Page";
+import DarkModeToggle from "$/components/elements/DarkModeToggle";
+import Page from "$/components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faLock,
@@ -30,16 +30,16 @@ import {
     faUnlockKeyhole,
     faXmark
 } from "@fortawesome/free-solid-svg-icons";
-import GPS from "../components/elements/vehicle/GPS";
-import Battery from "../components/elements/vehicle/Battery";
-import Mode from "../components/elements/vehicle/Mode";
-import Arm from "../components/elements/vehicle/Arm";
-import Alt from "../components/elements/vehicle/Altitude";
-import Logs from "../components/elements/vehicle/Logs";
-import MissionControll from "../components/elements/vehicle/MissionControll";
-import {darkModeContext, layoutContext, socketContext} from "../components/utils/Contexts";
+import GPS from "$/components/elements/vehicle/GPS";
+import Battery from "$/components/elements/vehicle/Battery";
+import Mode from "$/components/elements/vehicle/Mode";
+import Arm from "$/components/elements/vehicle/Arm";
+import Alt from "$/components/elements/vehicle/Altitude";
+import Logs from "$/components/elements/vehicle/Logs";
+import MissionControl from "$/components/elements/vehicle/MissionControl.tsx";
+import {darkModeContext, layoutContext, socketContext} from "$/components/utils/Contexts";
 import ReactGridLayout from "react-grid-layout";
-import {RemoteComponentsClass, useRCPlugins} from "../components/classes/RemoteComponentsClass";
+import {RemoteComponentsClass, useRCPlugins} from "$/components/classes/RemoteComponentsClass";
 
 export type Message<T = any> = {
     type: "status" | "modes" | "log" | "ready_state" | "mission",
@@ -118,7 +118,7 @@ function reducer(state: IVehicle, action: Message): IVehicle {
     }
 }
 
-export default function Controll() {
+export default function Control() {
     const [layouts, setLayouts] = useState<any>({});
     const addLayout = (name: string, layout: ReactGridLayout.Layout) => {
         // @ts-ignore
@@ -153,7 +153,7 @@ export default function Controll() {
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 160, md: 160, sm: 160, xs: 160};
     const layout: ReactGridLayout.Layout[] = [
-        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 2},
+        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 4},
         {i: "key_2", x: 0, y: 0, w: 4, h: 1, minW: 4}
     ]
 
@@ -207,7 +207,7 @@ export default function Controll() {
         <Page >
             <Card
                 variant={'filled'}
-                className={`px-5 py-3 w-[calc(100%+15px)] fixed z-20 dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
+                className={`px-5 py-3 w-[calc(100%+15px)] fixed z-20 dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
                 <div
                     className={`absolute w-2/3 h-full top-0 left-0 bg-gradient-to-r via-transparent ${ready_status_color}`} ></div >
                 <div className={'flex justify-between items-center z-10 gap-5'} >
@@ -317,9 +317,9 @@ export default function Controll() {
                                         layout={layout.concat(Object.keys(layouts).sort().map((name) => layouts[name]))}
                                         pin={pin} >
                             <Logs />
-                            <MissionControll alt={vehicle.status?.location?.alt}
-                                             ready_status={vehicle.ready_state.level} vehicle={info}
-                                             ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true} />
+                            <MissionControl alt={vehicle.status?.location?.alt}
+                                            ready_status={vehicle.ready_state.level} vehicle={info}
+                                            ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true} />
                             {components.is(true).map(component => (
                                 <React.Fragment key={component.app_name + "_card202G"}>
                                     <Typography key={component.app_name + "_label"}

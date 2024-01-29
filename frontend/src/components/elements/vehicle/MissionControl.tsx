@@ -1,11 +1,11 @@
-import React, {useContext, useEffect, useMemo, useState} from "react";
+import {useContext, useEffect, useMemo, useState} from "react";
 import {Button, Option, Select, Step, Stepper, Typography} from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faGear, faPlaneArrival, faPlaneDeparture} from "@fortawesome/free-solid-svg-icons";
-import {Message, ReadyStatus} from "../../../pages/Controll";
-import {usePlugins, useRequest} from "../../utils/Hooks";
-import {darkModeContext, socketContext} from "../../utils/Contexts";
-import {IMission, IVehicleInfo, PTypes} from "../../../types/Serializers";
+import {Message, ReadyStatus} from "$/pages/Control.tsx";
+import {usePlugins, useRequest} from "$/components/utils/Hooks";
+import {darkModeContext, socketContext} from "$/components/utils/Contexts";
+import {IMission, IVehicleInfo, PTypes} from "$/types/Serializers";
 import {isAxiosError} from "axios";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
     ready_for_fly?: boolean,
     alt?: number,
 }
-export default function MissionControll({vehicle, ready_status: status, ready_for_fly, alt}: Props) {
+export default function MissionControl({vehicle, ready_status: status, ready_for_fly, alt}: Props) {
     const {darkMode} = useContext(darkModeContext);
     const {socket} = useContext(socketContext);
     const plugins = usePlugins();
@@ -51,7 +51,10 @@ export default function MissionControll({vehicle, ready_status: status, ready_fo
                     label="Mission Plans"
                     size="lg"
                     onChange={async value => {
-                        await request.post(`/api/vehicles/${vehicle?.id}/command`, {command: "set_mission", id: +value!})
+                        await request.post(`/api/vehicles/${vehicle?.id}/command`, {
+                            command: "set_mission",
+                            id: +value!
+                        })
                             .then(response => {
                                 if (response.status === 202 && selectBox.error) {
                                     setSelectBox({...selectBox, error: false});

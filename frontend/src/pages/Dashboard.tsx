@@ -1,24 +1,22 @@
-import React, {useContext} from 'react';
+import {useContext} from 'react';
 import {useNavigate} from "react-router-dom";
-import DarkModeToggle from "../components/elements/DarkModeToggle";
-import {Authentication} from "../components/utils/Authentication";
+import DarkModeToggle from "$/components/elements/DarkModeToggle";
+import {Authentication} from "$/components/utils/Authentication";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faRightFromBracket} from "@fortawesome/free-solid-svg-icons";
 import {Button, Typography} from "@material-tailwind/react";
-import Users from "../components/Users";
-import Plugins from "../components/Plugins";
-import {useSelfUser} from "../components/utils/Hooks";
-import Vehicles from "../components/Vehicles";
-import Page from "../components/elements/Page";
-import {authContext, darkModeContext, selfContext} from "../components/utils/Contexts";
+import Users from "$/components/Users";
+import Plugins from "$/components/Plugins";
+import Vehicles from "$/components/Vehicles";
+import Page from "$/components/elements/Page";
+import {authContext, darkModeContext, selfContext} from "$/components/utils/Contexts.tsx";
 
 export default function Dashboard() {
     const Auth = new Authentication(useContext(authContext));
     const {darkMode} = useContext(darkModeContext);
+    const self = useContext(selfContext);
     const navigate = useNavigate();
-    const [self] = useSelfUser();
     return (
-        <selfContext.Provider value={self} >
             <Page>
                 <div className={`flex container justify-end mx-auto items-center py-3 `} >
                     <div className={`grid justify-items-end`} >
@@ -48,6 +46,5 @@ export default function Dashboard() {
                     <Vehicles />
                 </div >
             </Page>
-        </selfContext.Provider >
     );
 }

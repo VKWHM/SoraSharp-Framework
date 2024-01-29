@@ -1,8 +1,9 @@
 import React, {JSX, useEffect, useState} from "react";
 import ReactGridLayout from "react-grid-layout";
-import {IVehicleInfo, PTypes} from "../../types/Serializers";
-import {usePlugins} from "../utils/Hooks";
-import {RemoteComponent} from "../RemoteComponents";
+import {IVehicleInfo, PTypes} from "$/types/Serializers.ts";
+import {usePlugins} from "$/components/utils/Hooks.tsx";
+import {RemoteComponent} from "$/components/RemoteComponents.ts";
+import {URL_ORIGIN} from "$/components/utils/Url.ts";
 
 export class RemoteComponentsClass {
     constructor(public components: RemoteComponentClass[], public setComponents: React.Dispatch<React.SetStateAction<RemoteComponentClass[]>>) {
@@ -55,7 +56,7 @@ export function useRCPlugins(vehicle?: IVehicleInfo): RemoteComponentsClass {
                 .do()
                 .map(({app_name, information: {name}}) => {
                     const remoteElement: JSX.Element = <RemoteComponent
-                        url={`${window.location.protocol}//${window.location.hostname}:8000/static/${app_name}/js/main.js`}
+                        url={`${URL_ORIGIN}/api/plugins/${app_name}/js`}
                         name={app_name}
                         key={app_name}
                         fallback={<div>Loading...</div>}

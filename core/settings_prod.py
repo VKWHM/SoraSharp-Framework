@@ -24,15 +24,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-@wwg!92h_-z^60(xjop00v-s418wo_pbpue%9ixy-4j*7cpy%u'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'nginx']
+CSRF_TRUSTED_ORIGINS = ['http://nginx']
 #
 # Application definition
 
 INSTALLED_APPS = [
     'daphne',
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -48,10 +48,12 @@ ASGI_APPLICATION = 'core.asgi.application'
 
 CHANNEL_LAYERS = {
     "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [("redis", 6379)],
+        },
     },
 }
-
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -92,7 +94,7 @@ TEMPLATES = [
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': BASE_DIR / 'db/db.sqlite3',
     }
 }
 
@@ -116,7 +118,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 AUTH_USER_MODEL = "SoraSharp.User"  # new
-LOGIN_REDIECT_URL = '/dashboard'
+# LOGIN_REDIRECT_URL = '/dashboard'
 LOGIN_URL = '/'
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
@@ -135,7 +137,7 @@ EXCLUDE_TEST_DIRS = ['frontend', "PluginManager/plugins"]
 
 STATIC_URL = '/static/'
 
-STATICFILES_DIRS = []
+STATIC_ROOT = BASE_DIR / "frontend/static"
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
@@ -179,7 +181,7 @@ LOGGING = {
     # Define the django log module's settings
     'root': {
         'level': "INFO",
-        'handlers': ['console'],
+        'handlers': ['console', 'file'],
     },
     'loggers': {
         'django': {
@@ -190,40 +192,3 @@ LOGGING = {
         },
     },
 }
-
-if DEBUG:
-    INSTALLED_APPS = ['corsheaders', *INSTALLED_APPS]
-    CORS_ORIGIN_ALLOW_ALL = True
-    CORS_ORIGIN_WHITELIST = (
-           'http://localhost:3000',
-           'http://localhost:8000',
-    )
-
-    MIDDLEWARE = ['corsheaders.middleware.CorsMiddleware', *MIDDLEWARE]
-    CORS_ALLOW_HEADERS = [
-        "content-type",
-        "x-csrftoken",
-    ]
-    CSRF_COOKIE_SAMESITE = 'Strict'
-    SESSION_COOKIE_SAMESITE = 'Strict'
-    CSRF_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_HTTPONLY = True
-    CORS_ALLOW_METHODS = (
-        "DELETE",
-        "GET",
-        "OPTIONS",
-        "PATCH",
-        "POST",
-        "PUT",
-    )
-    CORS_ALLOW_CREDENTIALS = True
-    CORS_URLS_REGEX = r"^/(api|static)/.*$"
-    CORS_ALLOWED_ORIGINS = [
-        "http://localhost:3000",
-        "http://localhost:8000",
-    ]
-    CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:3000",
-        "http://localhost:8000",
-    ]
-    SECURE_CROSS_ORIGIN_OPENER_POLICY = True

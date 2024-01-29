@@ -1,18 +1,19 @@
-import {IPlugin, ISUser, IUser, IVehicleInfo} from "../../types/Serializers";
+import {IPlugin, ISUser, IUser, IVehicleInfo} from "$/types/Serializers.ts";
 import axios from "axios";
 import React, {useContext, useEffect, useState} from "react";
-import {Authentication} from "./Authentication";
-import {alertContext, authContext} from "./Contexts";
-import PluginsSerializer from "../classes/PluginsSerializer";
-import UsersSerializer from "../classes/UsersSerializer";
-import VehiclesSerializer from "../classes/VehiclesSerializer";
+import {Authentication} from "$/components/utils/Authentication.tsx";
+import {alertContext, authContext} from "$/components/utils/Contexts.tsx";
+import PluginsSerializer from "$/components/classes/PluginsSerializer";
+import UsersSerializer from "$/components/classes/UsersSerializer";
+import VehiclesSerializer from "$/components/classes/VehiclesSerializer";
+import {URL_ORIGIN, HOST} from "$/components/utils/Url.ts";
 
-export function useWebsocket(path: string) : [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
+export function useWebsocket(path: string): [WebSocket | null, () => void, React.Dispatch<React.SetStateAction<WebSocket | null>>] {
     const [socket, setSocket] = useState<WebSocket | null>(null);
     const [refresh, setRefresh] = useState<number>(0);
 
     useEffect(() => {
-        const newSocket = new WebSocket(`ws://${window.location.hostname}:8000${path}`);
+        const newSocket = new WebSocket(`ws://${HOST}${path}`);
         newSocket.addEventListener('open', () => {
             setSocket(newSocket);
         });
@@ -29,12 +30,13 @@ export function useWebsocket(path: string) : [WebSocket | null, () => void, Reac
 
     return [socket, () => setRefresh(prev => prev + 1), setSocket];
 }
+
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);
     const request = axios.create();
     const alert = useContext(alertContext);
     request.interceptors.request.use(async (config) => {
-        config.url = `${window.location.protocol}//${window.location.hostname}:8000${config.url}`;
+        config.url = `${URL_ORIGIN}${config.url}`;
         if (authenticated && config.method !== "get") {
             config.headers["X-CSRFToken"] = await Authentication.getCsrf();
         }
@@ -42,11 +44,19 @@ export function useRequest() {
     });
     request.interceptors.response.use(response => response, error => {
         if (error.response) {
-            if (error.response.status === 403) {
-                alert(`Error 403: Session Expired. Please relogin to access again.`);
-                setAuthenticated(false);
-            } else if (error.response.status !== undefined && error.response.data !== undefined) {
-                alert(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
+            switch (error.response.status) {
+                case 403:
+                    alert(`Error 403: Please login to access again.`);
+                    setAuthenticated(false);
+                    break;
+                case 404:
+                case 451:
+                    alert(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
+                    break;
+                case 500:
+                    alert(`Error 500: Internal Server Error`);
+                    break;
+
             }
         }
         return Promise.reject(error);
@@ -101,6 +111,7 @@ export function useVehicles(): VehiclesSerializer {
     }, []);
     return new VehiclesSerializer(vehicles, setVehicles);
 }
+
 export function useVehicle(id: number): [IVehicleInfo | undefined, React.Dispatch<React.SetStateAction<IVehicleInfo | undefined>>] {
     const request = useRequest();
     const [vehicle, setVehicle] = useState<IVehicleInfo>();

@@ -9,8 +9,9 @@ from pymavlink import mavutil
 
 from VehicleManager.exceptions import MissionError
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.schemas import MissionCommandTypes, MissionCommand
-from VehicleManager.utils import get_distance_metres, StatusListener
+from VehicleManager.schemas import MissionCommand, MissionCommandTypes
+from VehicleManager.utils import StatusListener, get_distance_metres
+
 from .base_controller import Controller
 
 logger = logging.getLogger("VehicleManager.controller.drone_controller")
@@ -249,7 +250,6 @@ class DroneController(Controller):
             })
 
             self.logger.info("Vehicle reached target altitude.")
-            self.logger.debug("Simple test log")
 
             while (command := next(mission, None)) is not None:
                 if not self.on_mission:

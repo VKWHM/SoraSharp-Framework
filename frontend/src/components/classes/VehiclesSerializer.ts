@@ -1,5 +1,5 @@
-import BaseSerializer from "./BaseSerializer";
-import {IVehicleInfo} from "../../types/Serializers";
+import BaseSerializer from "$/components/classes/BaseSerializer";
+import {IVehicleInfo} from "$/types/Serializers.ts";
 
 export default class VehiclesSerializer extends BaseSerializer<IVehicleInfo> {
     map = {

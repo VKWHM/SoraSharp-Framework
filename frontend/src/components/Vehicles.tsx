@@ -118,7 +118,7 @@ export default function Vehicles() {
         })
     }
     return (
-        <Card
+        <Card placeholder={undefined}
             className={`w-full row-span-4 dark:bg-d-secondary ${!vehicles.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             {vehicles.state && (
                 <>
@@ -129,21 +129,21 @@ export default function Vehicles() {
                     </DeletionConfirm>
                 </>
             )}
-            <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
+            <CardHeader placeholder={undefined} floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
-                        <Typography variant="h5" {...!darkMode && {color: "blue-gray"}}
+                        <Typography placeholder={undefined}  variant="h5" {...!darkMode && {color: "blue-gray"}}
                                     className={`dark:text-d-quinary`}>
                             Vehicles list
                         </Typography>
-                        <Typography variant="small" {...!darkMode && {color: "gray"}}
+                        <Typography placeholder={undefined}  variant="small" {...!darkMode && {color: "gray"}}
                                     className="mt-1 font-normal dark:text-gray-400">
                             See settings for vehicles
                         </Typography>
                     </div>
                     <div className={`flex gap-2 items-center flex-wrap justify-end`}>
                         <Tabs value="all" className="w-full md:w-max">
-                            <TabsHeader
+                            <TabsHeader placeholder={undefined}
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
                                     className:
@@ -156,7 +156,7 @@ export default function Vehicles() {
                                     {label: "Camera", value: "camera"},
                                     {label: "None", value: "none"},
                                 ].map(({label, value}) => (
-                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
                                          onClick={(event) => setTab(event.currentTarget.id)}>
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
                                     </Tab>
@@ -164,7 +164,7 @@ export default function Vehicles() {
                             </TabsHeader>
                         </Tabs>
                         <div>
-                            <Button
+                            <Button placeholder={undefined}
                                 onClick={() => {
                                     setVehicle({
                                         camera_endpoint: "",
@@ -188,7 +188,7 @@ export default function Vehicles() {
                     </div>
                 </div>
             </CardHeader>
-            <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
+            <CardBody placeholder={undefined} className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
                 <table className="w-full min-w-max table-auto text-center">
                     <thead>
                     <tr>
@@ -197,7 +197,7 @@ export default function Vehicles() {
                                 key={head}
                                 className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
                             >
-                                <Typography
+                                <Typography placeholder={undefined}
                                     variant="small"
                                     {...!darkMode && {color: "blue-gray"}}
                                     className="font-normal leading-none opacity-70 dark:text-white"
@@ -245,13 +245,13 @@ export default function Vehicles() {
                                         <td className={classes}>
                                             <div className="flex items-center gap-3 justify-center">
                                                 <div className="flex flex-col">
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal dark:text-white">
                                                         {name}
                                                     </Typography>
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal opacity-70 dark:text-white flex flex-wrap justify-center gap-1"
@@ -264,13 +264,13 @@ export default function Vehicles() {
                                         <td className={classes}>
                                             <div className="flex items-center gap-3 justify-center">
                                                 <div className="flex flex-col">
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal dark:text-white">
                                                         {connection_endpoint}
                                                     </Typography>
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal opacity-70 dark:text-white"
@@ -309,7 +309,7 @@ export default function Vehicles() {
                                             </div>
                                         </td>
                                         <td className={classes}>
-                                            <Typography
+                                            <Typography placeholder={undefined}
                                                 variant="small"
                                                 {...!darkMode && {color: "blue-gray"}}
                                                 className="font-normal dark:text-white">
@@ -318,7 +318,7 @@ export default function Vehicles() {
                                         </td>
                                         <td className={`${classes} flex gap-2 justify-end`}>
                                             <Tooltip content={`Connect to ${vehicle.name}`}>
-                                                <IconButton onClick={() => connectToVehicle(vehicle)}
+                                                <IconButton placeholder={undefined} onClick={() => connectToVehicle(vehicle)}
                                                             disabled={loading !== 0}
                                                             className={`shadow dark:bg-d-quaternary/70`}
                                                             size={"sm"} {...!darkMode && {variant: "text"}}>
@@ -340,7 +340,7 @@ export default function Vehicles() {
                                                 </IconButton>
                                             </Tooltip>
                                             <Tooltip content={`Edit ${name}`}>
-                                                <IconButton
+                                                <IconButton placeholder={undefined}
                                                     disabled={loading === id}
                                                     onClick={() => {
                                                         setVehicle(vehicle);
@@ -354,7 +354,7 @@ export default function Vehicles() {
                                                 </IconButton>
                                             </Tooltip>
                                             <Tooltip content={`Delete ${name}`}>
-                                                <IconButton
+                                                <IconButton placeholder={undefined}
                                                     disabled={loading === id}
                                                     onClick={() => {
                                                         setHandle(() => deleteVehicle);
@@ -496,24 +496,25 @@ export function DialogWithForm({
     // @ts-ignore
     return (
         <>
-            <Dialog
+            <Dialog placeholder={undefined}
                 size="lg"
                 open={open}
                 handler={handleOpen}
                 className="bg-transparent shadow-none"
             >
-                <Card className="mx-auto w-full dark:bg-d-secondary">
+                <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
                     <CardHeader
+                        placeholder={undefined}
                         variant="gradient"
                         color={`${!darkMode ? "blue" : "blue-gray"}`}
                         className="mb-4 grid h-20 place-items-center "
                     >
-                        <Typography variant="h3" color="white">
+                        <Typography placeholder={undefined}  variant="h3" color="white">
                             {vehicle.id !== 0 ? `Edit Vehicle` : `Create Vehicle`}
                         </Typography>
                     </CardHeader>
                     <form action="" onSubmit={submitHandler}>
-                        <CardBody className="flex gap-4">
+                        <CardBody placeholder={undefined} className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
                                     <Input crossOrigin={""}
@@ -541,7 +542,7 @@ export function DialogWithForm({
 
                                     />
                                     {error.name !== undefined && error.name.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.name}
@@ -574,7 +575,7 @@ export function DialogWithForm({
                                         //
                                     />
                                     {error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.connection_endpoint}
@@ -583,6 +584,7 @@ export function DialogWithForm({
                                 </div>
                                 <div>
                                     <Select
+                                        placeholder={undefined}
                                         className={'dark:text-gray-300'}
                                         menuProps={{className: "max-h-56 dark:bg-d-secondary dark:border-d-secondary"}}
                                         label="Connection Baudrate"
@@ -628,7 +630,7 @@ export function DialogWithForm({
                                         }
                                     />
                                     {error.camera_endpoint !== undefined && error.camera_endpoint.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.camera_endpoint}
@@ -664,7 +666,7 @@ export function DialogWithForm({
                                         //
                                     />
                                     {error.servo_pins !== undefined && error.servo_pins.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.servo_pins}
@@ -672,14 +674,14 @@ export function DialogWithForm({
                                     )}
                                 </div>
                             </div>
-                            <List className={'flex-1'}>
-                                <ListItem
+                            <List placeholder={undefined} className={'flex-1'}>
+                                <ListItem placeholder={undefined}
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-react"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix placeholder={undefined} className="mr-3">
                                             <Checkbox
                                                 defaultChecked={vehicle.use_camera}
                                                 crossOrigin={""}
@@ -700,11 +702,11 @@ export function DialogWithForm({
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined}  color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Camera
                                             </Typography>
-                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined}  variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Vehicle will use camera.
                                             </Typography>
@@ -712,12 +714,13 @@ export function DialogWithForm({
                                     </label>
                                 </ListItem>
                                 <ListItem
+                                    placeholder={undefined}
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-svelte"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix placeholder={undefined} className="mr-3">
                                             <Checkbox
                                                 defaultChecked={vehicle.use_servo}
                                                 crossOrigin={""}
@@ -738,25 +741,25 @@ export function DialogWithForm({
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined}  color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Servo
                                             </Typography>
-                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined}  variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Vehicle will use servo.
                                             </Typography>
                                         </div>
                                     </label>
                                 </ListItem>
-                                <List className="grid grid-cols-2">
+                                <List placeholder={undefined} className="grid grid-cols-2">
                                     {(Types({icon: false, text: true, darkMode}) as string[]).map((type: string, index: number) => (
-                                        <ListItem key={index} className="p-0 auto-cols-fr">
+                                        <ListItem placeholder={undefined} key={index} className="p-0 auto-cols-fr">
                                             <label
                                                 htmlFor={`horizontal-list-${index}`}
                                                 className="flex w-full cursor-pointer items-center px-3 py-2"
                                             >
-                                                <ListItemPrefix className="mr-3">
+                                                <ListItemPrefix placeholder={undefined} className="mr-3">
                                                     <Radio
                                                         // defaultChecked={(vehicle.type === (index + 1))}
                                                         defaultChecked={true}
@@ -774,7 +777,7 @@ export function DialogWithForm({
                                                         }}
                                                     />
                                                 </ListItemPrefix>
-                                                <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                                <Typography placeholder={undefined}  color={`${darkMode ? "white" : "blue-gray"}`}
                                                             className="font-medium">
                                                     {type}
                                                 </Typography>
@@ -784,8 +787,8 @@ export function DialogWithForm({
                                 </List>
                             </List>
                         </CardBody>
-                        <CardFooter className="pt-0">
-                            <Button type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                        <CardFooter placeholder={undefined} className="pt-0">
+                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
                                     className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
                                 <>

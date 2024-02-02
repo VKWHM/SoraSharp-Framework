@@ -34,13 +34,14 @@ export default memo(function Battery({battery}: Props) {
     }
     return (
         <div className={`flex items-center `}>
-            <FontAwesomeIcon icon={icon} rotation={270} size={'2xl'} className={`dark:text-white col-span-1 row-span-4 text-blue-gray-900 ${!battery ? "opacity-30" : "opacity-90"} `}/>
+            <FontAwesomeIcon icon={icon} rotation={270} size={'2xl'}
+                             className={`dark:text-white col-span-1 row-span-4 text-blue-gray-900 ${!battery ? "opacity-30" : "opacity-90"} `}/>
             <div>
-                <Typography {...!darkMode && {color: "blue-gray"}}
+                <Typography placeholder={undefined} {...!darkMode && {color: "blue-gray"}}
                             className={`dark:text-gray-300 text-xs font-bold ${!battery && "opacity-30"}`}>
                     {!battery ? "-" : `${(percentage!).toFixed(2)}%`}
                 </Typography>
-                <Typography {...!darkMode && {color: "blue-gray"}}
+                <Typography placeholder={undefined} {...!darkMode && {color: "blue-gray"}}
                             className={`dark:text-gray-300 text-xs font-bold ${!battery && "opacity-30"}`}>
                     {!battery ? "-" : `${battery.voltage}V`}
                 </Typography>

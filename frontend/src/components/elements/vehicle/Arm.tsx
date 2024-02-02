@@ -18,12 +18,12 @@ export default memo(function Mode({armed, ready_state}: Props) {
         await request.post(`/api/vehicles/${id}/command`, {command: "arm"}).catch(error => console.log(error))
     }
     return (
-        <Button
-            disabled={armed === undefined || ready_state !== ReadyStatus.READY}
-            variant={'gradient'}
-            color={!armed ? 'deep-orange' : 'orange'}
-            size={'sm'}
-            onClick={arm}
+        <Button placeholder={undefined}
+                disabled={armed === undefined || ready_state !== ReadyStatus.READY}
+                variant={'gradient'}
+                color={!armed ? 'deep-orange' : 'orange'}
+                size={'sm'}
+                onClick={arm}
         >
             {armed ? "Armed" : "Disarmed"}
         </Button>

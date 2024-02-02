@@ -6,7 +6,7 @@ type ConfirmProps = {
     handleClick: () => void,
     state: {
         open: boolean,
-        setOpen:React.Dispatch<React.SetStateAction<boolean>>,
+        setOpen: React.Dispatch<React.SetStateAction<boolean>>,
     },
     children?: React.ReactNode,
 }
@@ -22,27 +22,28 @@ export default function DeletionConfirm({handleClick, state: {open, setOpen}, ch
         handleOpen();
     };
     return (
-        <Dialog
-            size="sm"
-            open={open}
-            handler={handleOpen}
-            className="bg-transparent shadow-none"
+        <Dialog placeholder={undefined}
+                size="sm"
+                open={open}
+                handler={handleOpen}
+                className="bg-transparent shadow-none"
         >
-            <Card className="mx-auto w-full dark:bg-d-secondary">
-                <CardHeader
-                    variant="gradient"
-                    {...!darkMode && {color: "red"}}
-                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
+            <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
+                <CardHeader placeholder={undefined}
+                            variant="gradient"
+                            {...!darkMode && {color: "red"}}
+                            className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
                 >
-                    <Typography variant="h4" color="white">
+                    <Typography placeholder={undefined} variant="h4" color="white">
                         Deletion Confirm
                     </Typography>
                 </CardHeader>
-                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'}>
+                <DialogBody placeholder={undefined} divider
+                            className={'text-center dark:border-blue-gray-600 dark:text-white'}>
                     {children}
                 </DialogBody>
-                <CardFooter className="pt-3">
-                    <Button onClick={handle} {...!darkMode && {variant: "gradient"}} fullWidth
+                <CardFooter placeholder={undefined} className="pt-3">
+                    <Button placeholder={undefined} onClick={handle} {...!darkMode && {variant: "gradient"}} fullWidth
                             className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                             disabled={loading}> {!loading ? "Delete" : (
                         <>

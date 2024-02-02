@@ -44,28 +44,28 @@ export default function Plugins() {
         plugins.type(typeTab as PTypes);
     }
     return (
-        <Card
-            className={`dark:bg-d-secondary w-full row-span-4 ${!plugins.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+       <Card placeholder={undefined}
+             className={`dark:bg-d-secondary w-full row-span-4 ${!plugins.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             <DeletionConfirm
                 state={{open, setOpen}}
                 handleClick={handle}>
                 Are you sure you want to delete this plugin?
             </DeletionConfirm>
-            <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
+            <CardHeader placeholder={undefined} floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
-                        <Typography variant="h5" {...!darkMode && {color: "blue-gray"}}
+                        <Typography placeholder={undefined} variant="h5" {...!darkMode && {color: "blue-gray"}}
                                     className={`dark:text-d-quinary`}>
                             Plugins list
                         </Typography>
-                        <Typography variant="small" {...!darkMode && {color: "gray"}}
+                        <Typography placeholder={undefined} variant="small" {...!darkMode && {color: "gray"}}
                                     className="mt-1 font-normal dark:text-gray-400">
                             See information and status of plugins.
                         </Typography>
                     </div>
                     <div className={`flex gap-2 items-center flex-wrap justify-end`}>
                         <Tabs value="all" className="w-full md:w-max">
-                            <TabsHeader
+                            <TabsHeader placeholder={undefined}
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
                                     className:
@@ -77,7 +77,7 @@ export default function Plugins() {
                                     {label: "Mission", value: PTypes.MISSION_CONTROLLER},
                                     {label: "Helper", value: PTypes.CONTROL_HELPER}
                                 ].map(({label, value}) => (
-                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
                                          onClick={(event) => setTypeTab(event.currentTarget.id)}>
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
                                     </Tab>
@@ -85,7 +85,7 @@ export default function Plugins() {
                             </TabsHeader>
                         </Tabs>
                         <Tabs value="both" className="w-full md:w-max">
-                            <TabsHeader
+                            <TabsHeader placeholder={undefined}
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
                                     className:
@@ -97,7 +97,7 @@ export default function Plugins() {
                                     {label: "Enabled", value: "enabled"},
                                     {label: "Disabled", value: "disabled"}
                                 ].map(({label, value}) => (
-                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
                                          onClick={(event) => setStatusTab(event.currentTarget.id)}>
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
                                     </Tab>
@@ -107,6 +107,7 @@ export default function Plugins() {
                         <div>
                             {/*TODO: Plugins file upload*/}
                             <Button
+                                placeholder={undefined}
                                 disabled={true}
                                 className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
                                 <FontAwesomeIcon className="h-4 w-4" icon={faPlugCirclePlus}/> <span
@@ -116,7 +117,7 @@ export default function Plugins() {
                     </div>
                 </div>
             </CardHeader>
-            <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
+            <CardBody placeholder={undefined} className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
                 <table className="w-full min-w-max table-auto text-center">
                     <thead>
                     <tr>
@@ -125,7 +126,7 @@ export default function Plugins() {
                                 key={head}
                                 className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
                             >
-                                <Typography
+                                <Typography placeholder={undefined}
                                     variant="small"
                                     {...!darkMode && {color: "blue-gray"}}
                                     className="font-normal leading-none opacity-70 dark:text-white"
@@ -220,13 +221,13 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
             <td className={classes}>
                 <div className="flex items-center gap-3 justify-center">
                     <div className="flex flex-col">
-                        <Typography
+                        <Typography placeholder={undefined}
                             variant="small"
                             {...!darkMode && {color: "blue-gray"}}
                             className="font-normal dark:text-white">
                             {information.name}
                         </Typography>
-                        <Typography
+                        <Typography placeholder={undefined}
                             variant="small"
                             {...!darkMode && {color: "blue-gray"}}
                             className="font-normal opacity-70 dark:text-white"
@@ -247,7 +248,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
                 </div>
             </td>
             <td className={classes}>
-                <Typography
+                <Typography placeholder={undefined}
                     variant="h6"
                     {...!darkMode && {color: "blue-gray"}}
                     className="font-normal px-5 flex justify-center gap-3 items-center dark:text-white"
@@ -257,7 +258,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
             </td>
             <td className={`${classes} flex gap-2 justify-end`}>
                 <Tooltip content={`More Information`}>
-                    <IconButton onClick={more}
+                    <IconButton placeholder={undefined} onClick={more}
                                 className={`shadow dark:bg-d-quaternary/70`}
                                 size={"sm"} {...!darkMode && {variant: "text"}}>
                         <FontAwesomeIcon
@@ -267,7 +268,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
                     </IconButton>
                 </Tooltip>
                 <Tooltip content={`${status ? "Disable" : "Enable"} ${information.name}`}>
-                    <IconButton onClick={changePluginStatus}
+                    <IconButton placeholder={undefined} onClick={changePluginStatus}
                                 className={`shadow dark:bg-d-quaternary/70`}
                                 size={"sm"} {...!darkMode && {variant: "text"}}>
                         {loading ? (
@@ -287,7 +288,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
                     </IconButton>
                 </Tooltip>
                 <Tooltip content={`Delete ${information.name}`}>
-                    <IconButton
+                    <IconButton placeholder={undefined}
                         className={`shadow dark:bg-d-quaternary/70`}
                         size={"sm"} {...!darkMode && {variant: "text"}}
                         onClick={() => {

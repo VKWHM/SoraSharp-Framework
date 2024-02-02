@@ -134,7 +134,7 @@ export default function ResetPassword() {
                                     {state.password.error && (
                                         <Typography
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
-                                        >
+                                            placeholder={undefined}                                        >
                                             {state.password.error}
                                         </Typography>
                                     )}
@@ -152,7 +152,7 @@ export default function ResetPassword() {
                                     {state.password2.error && (
                                         <Typography
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
-                                        >
+                                            placeholder={undefined}                                        >
                                             {state.password2.error}
                                         </Typography>
                                     )}

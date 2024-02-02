@@ -52,13 +52,13 @@ export default function Logs() {
         <div
              className={`${darkMode ? "bg-gray-900" : "bg-gray-200"} h-full w-full rounded-lg p-2`}>
             <div className={'flex justify-between items-center gap-3'}>
-                <Typography variant="h5" {...!darkMode && {color: "blue-gray"}}
+                <Typography placeholder={undefined} variant="h5" {...!darkMode && {color: "blue-gray"}}
                             className={`dark:text-gray-300`}>
                     Logs
                 </Typography>
                 <div className={'flex gap-1 items-center'}>
                     <Tabs value="20" className="w-full md:w-max">
-                        <TabsHeader
+                        <TabsHeader placeholder={undefined}
                             className="bg-gray-300 dark:bg-blue-gray-900 p-[2px] text-xs"
                             indicatorProps={{
                                 className:
@@ -72,7 +72,7 @@ export default function Logs() {
                                 {label: "ERROR", value: Levels.ERROR.toString()},
                                 {label: "CRITICAL", value: Levels.CRITICAL.toString()},
                             ].map(({label, value}) => (
-                                <Tab key={value} value={value} id={value} className={'dark:text-gray-200 text-sm'}
+                                <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200 text-sm'}
                                      onClick={(event) => {
                                          if (event.currentTarget.id !== undefined) {
                                              console.log(event.currentTarget.id)
@@ -85,7 +85,7 @@ export default function Logs() {
                         </TabsHeader>
                     </Tabs>
                     <Tooltip content={`Save`}>
-                        <IconButton
+                        <IconButton placeholder={undefined}
                             onClick={() => {
                                 if (logs.size === 0) return;
                                 const a = document.createElement("a");
@@ -102,7 +102,7 @@ export default function Logs() {
                         </IconButton>
                     </Tooltip>
                     <Tooltip content={`Reset`}>
-                        <IconButton
+                        <IconButton placeholder={undefined}
                             onClick={() => {
                                 setLogs(new Set());
                             }}

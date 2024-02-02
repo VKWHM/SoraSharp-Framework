@@ -22,7 +22,7 @@ import {faCircleExclamation, faGear, faPlaneArrival, faPlaneDeparture} from "@fo
 import {Message, ReadyStatus} from "$/pages/Control.tsx";
 import {usePlugins, useRequest} from "$/components/utils/Hooks";
 import {darkModeContext, socketContext} from "$/components/utils/Contexts";
-import {IMission,IMissionRequirements, IPlugin, IVehicleInfo, PTypes} from "$/types/Serializers";
+import {IMission, IMissionRequirements, IPlugin, IVehicleInfo, PTypes} from "$/types/Serializers";
 import {isAxiosError} from "axios";
 
 type Props = {
@@ -70,6 +70,7 @@ export default function MissionControl({vehicle, ready_status: status, ready_for
                 <div className={`w-full h-full flex items-start justify-between gap-3 p-1 `}>
                     <div className={'max-w-[220px] flex flex-wrap gap-4 items-center h-full justify-center'}>
                         <Select
+                            placeholder={undefined}
                             error={selectBox.error}
                             className={`dark:text-gray-300 ${(ReadyStatus.NOT_CONNECTED === status || mission.started) ? "opacity-70 pointer-events-none dark:bg-blue-gray-700/60 dark:border-blue-gray-700/60 bg-blue-gray-100/70 border-blue-gray-100/70" : ""}`}
                             menuProps={{className: "max-h-20 dark:bg-d-secondary dark:border-d-secondary dark:text-gray-300 z-[9999] "}}
@@ -116,6 +117,7 @@ export default function MissionControl({vehicle, ready_status: status, ready_for
                             )}
                         </Select>
                         <Button
+                            placeholder={undefined}
                             disabled={!ready_for_fly || mission.mission_plugin_id === undefined || selectBox.error || mission.started}
                             color={'green'}
                             variant={'gradient'}
@@ -135,6 +137,7 @@ export default function MissionControl({vehicle, ready_status: status, ready_for
                             Start
                         </Button>
                         <Button
+                            placeholder={undefined}
                             disabled={!mission.started}
                             color={'red'}
                             variant={'gradient'}
@@ -155,20 +158,20 @@ export default function MissionControl({vehicle, ready_status: status, ready_for
 
                     <div className={'flex-1 min-w-[230px] flex flex-col gap-3 h-full justify-center'}>
                         <Stepper
-
+                            placeholder={undefined}
                             activeStep={!mission.started ? 0 : (mission.current_step === 1
                                 ? (mission.takeoff_alt !== undefined ? (alt! / mission.takeoff_alt!) : 0)
                                 : (((mission.current_step! - 1) / (mission.total_steps! - 1)) + 1))}
                             lineClassName={"dark:bg-blue-gray-200"}
                             activeLineClassName={"dark:bg-blue-gray-800"}
                         >
-                            <Step className={'dark:bg-blue-gray-200 text-gray-900'}
+                            <Step placeholder={undefined} className={'dark:bg-blue-gray-200 text-gray-900'}
                                   activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                                   completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                             >
                                 <FontAwesomeIcon icon={faPlaneDeparture}/>
                             </Step>
-                            <Step className={'dark:bg-blue-gray-200 text-gray-900 relative'}
+                            <Step placeholder={undefined} className={'dark:bg-blue-gray-200 text-gray-900 relative'}
                                   activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                                   completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                             >
@@ -178,14 +181,14 @@ export default function MissionControl({vehicle, ready_status: status, ready_for
                                                  spinReverse
                                                  className={'absolute bottom-[7px] right-[7px]'} size={'sm'}/>
                             </Step>
-                            <Step className={'dark:bg-blue-gray-200 text-gray-900'}
+                            <Step placeholder={undefined} className={'dark:bg-blue-gray-200 text-gray-900'}
                                   activeClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                                   completedClassName={'dark:ring-0 dark:!bg-blue-gray-800 !text-gray-300'}
                             >
                                 <FontAwesomeIcon icon={faPlaneArrival}/>
                             </Step>
                         </Stepper>
-                        <Typography variant={'small'} {...!darkMode && {color: "blue-gray"}}
+                        <Typography placeholder={undefined} variant={'small'} {...!darkMode && {color: "blue-gray"}}
                                     className="font-normal dark:text-gray-300 px-2">
                             {(mission.started && mission.step_info) ? mission.step_info : "Change mode to GUIDED and ARM vehicle to start Mission."} </Typography>
                     </div>
@@ -227,18 +230,6 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
         loading: false,
         active: false,
     })
-    type Error = {
-        password: string | undefined;
-        password2: string | undefined;
-        nick_name: string | undefined;
-        username: string | undefined
-    }
-    const [error, setError] = useState<Error>({
-        username: "",
-        password: "",
-        password2: "",
-        nick_name: "",
-    });
     const [first, setFirst] = useState(true);
     useEffect(() => {
         if (state.open && sessionStorage.getItem(`requirements_${plugin!.id}`)) {
@@ -308,24 +299,24 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
     }
     return (
         <>
-            <Dialog
-                size={size}
-                open={state.open}
-                handler={handleOpen}
-                className="bg-transparent shadow-none"
+            <Dialog placeholder={undefined}
+                    size={size}
+                    open={state.open}
+                    handler={handleOpen}
+                    className="bg-transparent shadow-none"
             >
-                <Card className="mx-auto w-full dark:bg-d-secondary">
-                    <CardHeader
-                        variant="gradient"
-                        color={`${!darkMode ? "blue" : "blue-gray"}`}
-                        className="mb-4 grid h-20 place-items-center "
+                <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
+                    <CardHeader placeholder={undefined}
+                                variant="gradient"
+                                color={`${!darkMode ? "blue" : "blue-gray"}`}
+                                className="mb-4 grid h-20 place-items-center "
                     >
-                        <Typography variant="h3" color="white">
+                        <Typography placeholder={undefined} variant="h3" color="white">
                             {plugin?.information.name} Plugin Requirements
                         </Typography>
                     </CardHeader>
                     <form action="" onSubmit={submitHandler}>
-                        <CardBody className="flex gap-4">
+                        <CardBody placeholder={undefined} className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 {requirements && Object.entries(requirements).map(([key, value]) => {
                                     switch (value!.type!) {
@@ -417,8 +408,8 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
 
                                                         />
                                                     </div>
-                                                    <Typography
-                                                        className="text-xs ml-2 mt-1 flex items-center gap-1 font-normal text-gray-500"
+                                                    <Typography placeholder={undefined}
+                                                                className="text-xs ml-2 mt-1 flex items-center gap-1 font-normal text-gray-500"
                                                     >
                                                         {value.description}
                                                     </Typography>
@@ -432,7 +423,7 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                                            color={`${darkMode ? "white" : "black"}`}
                                                            label={value.name}
                                                            size="lg"
-                                                               {...value.required && !(value.value || value.default) && {
+                                                           {...value.required && !(value.value || value.default) && {
                                                                icon: <FontAwesomeIcon icon={faCircleExclamation}
                                                                                       color={"red"}/>
                                                            }}
@@ -449,8 +440,8 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                                            }
 
                                                     />
-                                                    <Typography
-                                                        className="text-xs ml-2 mt-1 flex items-center gap-1 font-normal text-gray-500"
+                                                    <Typography placeholder={undefined}
+                                                                className="text-xs ml-2 mt-1 flex items-center gap-1 font-normal text-gray-500"
                                                     >
                                                         {value.description}
                                                     </Typography>
@@ -462,17 +453,17 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                             </div>
                             {has_boolean && (
                                 <div>
-                                    <List className={'flex-1'}>
+                                    <List placeholder={undefined} className={'flex-1'}>
                                         {requirements && Object.entries(requirements).map(([key, value]) => {
                                             if (value.type === "boolean") {
                                                 return (
-                                                    <ListItem
-                                                        className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
+                                                    <ListItem placeholder={undefined}
+                                                              className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                                         <label
                                                             htmlFor="vertical-list-react"
                                                             className="flex w-full cursor-pointer items-center px-3 py-2"
                                                         >
-                                                            <ListItemPrefix className="mr-3">
+                                                            <ListItemPrefix placeholder={undefined} className="mr-3">
                                                                 <Checkbox
                                                                     crossOrigin={`form`}
                                                                     id="vertical-list-react"
@@ -494,12 +485,12 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                                                 />
                                                             </ListItemPrefix>
                                                             <div>
-                                                                <Typography
-                                                                    color={`${darkMode ? "white" : "blue-gray"}`}
-                                                                    className="font-medium">
+                                                                <Typography placeholder={undefined}
+                                                                            color={`${darkMode ? "white" : "blue-gray"}`}
+                                                                            className="font-medium">
                                                                     {value.name}
                                                                 </Typography>
-                                                                <Typography variant="small"
+                                                                <Typography placeholder={undefined} variant="small"
                                                                             color={`${darkMode ? "white" : "gray"}`}
                                                                             className="font-normal opacity-70">
                                                                     {value.description} </Typography>
@@ -514,8 +505,9 @@ function DialogWithForm({data: {requirements, setRequirements}, plugin, id, setS
                                 </div>
                             )}
                         </CardBody>
-                        <CardFooter className="pt-0">
-                            <Button type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                        <CardFooter placeholder={undefined} className="pt-0">
+                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}}
+                                    fullWidth
                                     className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
                                 <>

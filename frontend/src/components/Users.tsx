@@ -53,7 +53,7 @@ export default function Users() {
         users.is(tab === "active");
     }
     return (
-        <Card
+        <Card placeholder={undefined}
             className={`w-full row-span-4 dark:bg-d-secondary ${!users.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             {users.state && (
                 <>
@@ -64,14 +64,14 @@ export default function Users() {
                     </ConfirmDialog>
                 </>
             )}
-            <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
+            <CardHeader placeholder={undefined} floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
-                        <Typography variant="h5" {...!darkMode && {color: "blue-gray"}}
+                        <Typography placeholder={undefined}  variant="h5" {...!darkMode && {color: "blue-gray"}}
                                     className={`dark:text-d-quinary`}>
                             Users list
                         </Typography>
-                        <Typography variant="small" {...!darkMode && {color: "gray"}}
+                        <Typography placeholder={undefined} variant="small" {...!darkMode && {color: "gray"}}
                                     className="mt-1 font-normal dark:text-gray-400">
                             See information about all members
                         </Typography>
@@ -79,6 +79,7 @@ export default function Users() {
                     <div className={`flex gap-2 items-center flex-wrap justify-end`} >
                         <Tabs value="both" className="w-full md:w-max" >
                             <TabsHeader
+                                placeholder={undefined}
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
                                     className:
@@ -90,7 +91,7 @@ export default function Users() {
                                     {label: "Active", value: "active"},
                                     {label: "Inactive", value: "inactive"}
                                 ].map(({label, value}) => (
-                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
                                          onClick={(event) => setTab(event.currentTarget.id)} >
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
                                     </Tab >
@@ -99,6 +100,7 @@ export default function Users() {
                         </Tabs >
                         <div >
                             <Button
+                                placeholder={undefined}
                                 onClick={() => {
                                     setUser({
                                         id: 0,
@@ -119,7 +121,7 @@ export default function Users() {
                     </div>
                 </div>
             </CardHeader>
-            <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
+            <CardBody placeholder={undefined} className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
                 <table className="w-full min-w-max table-auto text-center">
                     <thead>
                     <tr>
@@ -128,7 +130,7 @@ export default function Users() {
                                 key={head}
                                 className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
                             >
-                                <Typography
+                                <Typography placeholder={undefined}
                                     variant="small"
                                     {...!darkMode && {color: "blue-gray"}}
                                     className="font-normal leading-none opacity-70 dark:text-white"
@@ -152,13 +154,13 @@ export default function Users() {
                                         <td className={classes}>
                                             <div className="flex items-center gap-3 justify-center">
                                                 <div className="flex flex-col">
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal dark:text-white">
                                                         {name}
                                                     </Typography>
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal opacity-70 dark:text-white"
@@ -187,7 +189,7 @@ export default function Users() {
                                             </div>
                                         </td>
                                         <td className={classes}>
-                                            <Typography
+                                            <Typography placeholder={undefined}
                                                 variant="small"
                                                 {...!darkMode && {color: "blue-gray"}}
                                                 className="font-normal dark:text-white">
@@ -196,7 +198,7 @@ export default function Users() {
                                         </td>
                                         <td className={`${classes} flex gap-2 justify-end`}>
                                             <Tooltip content={`Edit ${u.username}`}>
-                                                <IconButton onClick={() => {
+                                                <IconButton placeholder={undefined} onClick={() => {
                                                     setUser({...u});
                                                     setFormOpen(true);
                                                 }}
@@ -209,7 +211,7 @@ export default function Users() {
                                             </Tooltip>
                                             {id !== self?.id && (
                                                 <Tooltip content={`Delete ${u.username}`}>
-                                                    <IconButton onClick={ () => {
+                                                    <IconButton placeholder={undefined} onClick={ () => {
                                                         setHandleDelete(() => async () => {
                                                                 await request.delete(`/api/users/${u.id}`)
                                                                     .then((response) => {
@@ -330,23 +332,24 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
     return (
         <>
             <Dialog
+                placeholder={undefined}
                 size="lg"
                 open={state.open}
                 handler={handleOpen}
                 className="bg-transparent shadow-none"
             >
-                <Card className="mx-auto w-full dark:bg-d-secondary">
-                    <CardHeader
+                <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
+                    <CardHeader placeholder={undefined}
                         variant="gradient"
                         color={`${!darkMode ? "blue" : "blue-gray"}`}
                         className="mb-4 grid h-20 place-items-center "
                     >
-                        <Typography variant="h3" color="white">
+                        <Typography placeholder={undefined} variant="h3" color="white">
                             {user.id !== 0 ? `Edit User` : `Create User`}
                         </Typography>
                     </CardHeader>
                     <form action="" onSubmit={submitHandler}>
-                        <CardBody className="flex gap-4">
+                        <CardBody placeholder={undefined} className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
                                     <Input crossOrigin={""}
@@ -375,7 +378,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
 
                                     />
                                     {error.username !== undefined && error.username.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.username}
@@ -408,7 +411,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                            }
                                     />
                                     {error.nick_name !== undefined && error.nick_name.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.nick_name}
@@ -442,7 +445,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                            }
                                     />
                                     {error.password !== undefined && error.password.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.password}
@@ -472,14 +475,15 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                     />
                                 </div>
                             </div>
-                            <List className={'flex-1'}>
+                            <List placeholder={undefined} className={'flex-1'}>
                                 <ListItem
+                                    placeholder={undefined}
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-react"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix placeholder={undefined} className="mr-3">
                                             <Checkbox
                                                 disabled={(self?.id === user.id)}
                                                 defaultChecked={user?.is_active}
@@ -496,23 +500,24 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined} color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 User Active
                                             </Typography>
-                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Enable this user&apos;s activity status. </Typography>
                                         </div>
                                     </label>
                                 </ListItem>
                                 <ListItem
+                                    placeholder={undefined}
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-svelte"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix placeholder={undefined} className="mr-3">
                                             <Checkbox
                                                 defaultChecked={user?.reset_password}
                                                 disabled={(self?.id === user.id)}
@@ -529,11 +534,11 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined} color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Password Reset Required
                                             </Typography>
-                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Require password reset upon first login.
                                             </Typography>
@@ -542,8 +547,8 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                 </ListItem>
                             </List>
                         </CardBody>
-                        <CardFooter className="pt-0">
-                            <Button type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                        <CardFooter placeholder={undefined} className="pt-0">
+                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
                                     className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
                                 <>

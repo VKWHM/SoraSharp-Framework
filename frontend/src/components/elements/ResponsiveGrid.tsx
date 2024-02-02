@@ -19,6 +19,7 @@ interface GridState {
 
 export class ResponsiveGrid extends React.Component<GridProps, GridState> {
     protected savedLayouts?: GridLayout.Layout[]
+
     constructor(props: GridProps) {
         super(props);
 
@@ -56,6 +57,7 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
         window.localStorage.setItem("control_page_responsive_grid_layouts", json)
 
     }
+
     render() {
         const {currentBreakpoint} = this.state;
         const {children, cols, rowHeight} = this.props;
@@ -77,22 +79,22 @@ export class ResponsiveGrid extends React.Component<GridProps, GridState> {
                 >
                     {React.Children.map(children, (child, index) => {
                         return (
-                            <Card
-                                key={"grid_child_" + index.toString()}
+                            <Card placeholder={undefined}
+                                  key={"grid_child_" + index.toString()}
 
-                                data-grid={this.savedLayouts !== undefined && index < this.savedLayouts.length ? this.savedLayouts[index] : this.props.layout !== undefined && this.props.layout[index] !== undefined ? {
-                                    ...this.props.layout[index],
-                                    x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
-                                    y: Math.floor(index / itemsPerRow),
-                                } : {
-                                    x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
-                                    y: Math.floor(index / itemsPerRow),
-                                    w: cols[currentBreakpoint] / itemsPerRow,
-                                    h: 3,
-                                }}
-                                className={`w-full dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] p-2`} >
+                                  data-grid={this.savedLayouts !== undefined && index < this.savedLayouts.length ? this.savedLayouts[index] : this.props.layout !== undefined && this.props.layout[index] !== undefined ? {
+                                      ...this.props.layout[index],
+                                      x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
+                                      y: Math.floor(index / itemsPerRow),
+                                  } : {
+                                      x: (index % itemsPerRow) * (cols[currentBreakpoint] / itemsPerRow),
+                                      y: Math.floor(index / itemsPerRow),
+                                      w: cols[currentBreakpoint] / itemsPerRow,
+                                      h: 3,
+                                  }}
+                                  className={`w-full dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)] p-2`}>
                                 {child}
-                            </Card >
+                            </Card>
                         )
                     })}
                 </GridLayout>

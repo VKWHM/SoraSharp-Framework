@@ -1,8 +1,8 @@
 import {useNavigate, useParams} from "react-router-dom";
-import {useRequest, useVehicle, useWebsocket} from "../components/utils/Hooks";
-import {IVehicleStatus} from "../types/Serializers";
+import {useRequest, useVehicle, useWebsocket} from "$/components/utils/Hooks.tsx";
+import {IVehicleStatus} from "$/types/Serializers.ts";
 import React, {memo, useContext, useEffect, useReducer, useState} from "react";
-import {ResponsiveGrid} from "../components/elements/ResponsiveGrid";
+import {ResponsiveGrid} from "$/components/elements/ResponsiveGrid.tsx";
 import {
     Button,
     Card,
@@ -18,8 +18,8 @@ import {
     Tooltip,
     Typography
 } from "@material-tailwind/react";
-import DarkModeToggle from "../components/elements/DarkModeToggle";
-import Page from "../components/elements/Page";
+import DarkModeToggle from "$/components/elements/DarkModeToggle";
+import Page from "$/components/elements/Page";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faLock,
@@ -30,16 +30,16 @@ import {
     faUnlockKeyhole,
     faXmark
 } from "@fortawesome/free-solid-svg-icons";
-import GPS from "../components/elements/vehicle/GPS";
-import Battery from "../components/elements/vehicle/Battery";
-import Mode from "../components/elements/vehicle/Mode";
-import Arm from "../components/elements/vehicle/Arm";
-import Alt from "../components/elements/vehicle/Altitude";
-import Logs from "../components/elements/vehicle/Logs";
-import MissionControll from "../components/elements/vehicle/MissionControll";
-import {darkModeContext, layoutContext, socketContext} from "../components/utils/Contexts";
+import GPS from "$/components/elements/vehicle/GPS";
+import Battery from "$/components/elements/vehicle/Battery";
+import Mode from "$/components/elements/vehicle/Mode";
+import Arm from "$/components/elements/vehicle/Arm";
+import Alt from "$/components/elements/vehicle/Altitude";
+import Logs from "$/components/elements/vehicle/Logs";
+import MissionControl from "$/components/elements/vehicle/MissionControl.tsx";
+import {darkModeContext, layoutContext, socketContext} from "$/components/utils/Contexts";
 import ReactGridLayout from "react-grid-layout";
-import {RemoteComponentsClass, useRCPlugins} from "../components/classes/RemoteComponentsClass";
+import {RemoteComponentsClass, useRCPlugins} from "$/components/classes/RemoteComponentsClass";
 
 export type Message<T = any> = {
     type: "status" | "modes" | "log" | "ready_state" | "mission",
@@ -118,7 +118,7 @@ function reducer(state: IVehicle, action: Message): IVehicle {
     }
 }
 
-export default function Controll() {
+export default function Control() {
     const [layouts, setLayouts] = useState<any>({});
     const addLayout = (name: string, layout: ReactGridLayout.Layout) => {
         // @ts-ignore
@@ -153,7 +153,7 @@ export default function Controll() {
     const cols = {lg: 8, md: 6, sm: 4, xs: 3};
     const rowHeight = {lg: 160, md: 160, sm: 160, xs: 160};
     const layout: ReactGridLayout.Layout[] = [
-        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 2},
+        {i: "key_1", x: 0, y: 0, w: 4, h: 1, minW: 4},
         {i: "key_2", x: 0, y: 0, w: 4, h: 1, minW: 4}
     ]
 
@@ -207,17 +207,20 @@ export default function Controll() {
         <Page >
             <Card
                 variant={'filled'}
-                className={`px-5 py-3 w-[calc(100%+15px)] fixed z-20 dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`} >
+                className={`px-5 py-3 w-[calc(100%+15px)] fixed z-20 dark:bg-d-secondary shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}
+                placeholder={undefined}>
                 <div
                     className={`absolute w-2/3 h-full top-0 left-0 bg-gradient-to-r via-transparent ${ready_status_color}`} ></div >
                 <div className={'flex justify-between items-center z-10 gap-5'} >
                     <div className={'flex-1 flex justify-between items-center'} >
                         <div >
-                            <Typography variant="h4" {...!darkMode && {color: "blue-gray"}}
+                            <Typography placeholder={undefined}
+                                        variant="h4" {...!darkMode && {color: "blue-gray"}}
                                         className={`dark:text-gray-300`} >
                                 {info?.name || "..."}
                             </Typography >
-                            <Typography variant="small" {...!darkMode && {color: "blue-gray"}}
+                            <Typography placeholder={undefined}
+                                        variant="small" {...!darkMode && {color: "blue-gray"}}
                                         className="font-normal dark:text-gray-300" >
                                 {vehicle.ready_state.msg}
                             </Typography >
@@ -234,7 +237,7 @@ export default function Controll() {
                     <div className={`flex gap-2 justify-end mr-3`} >
                         <DarkModeToggle />
                         <Tooltip content={`${pin ? "Unlock" : "Lock"} Grid`} >
-                            <IconButton onClick={() => {
+                            <IconButton placeholder={undefined} onClick={() => {
                                 setPin(prev => !prev);
                             }}
                                         className={`shadow dark:bg-d-quaternary/70`}
@@ -245,8 +248,8 @@ export default function Controll() {
                             </IconButton >
                         </Tooltip >
                         <Tooltip content={`Plugins Settings`} >
-                            <IconButton onClick={() => {
-                                setOpenPDrawer(true)
+                            <IconButton placeholder={undefined} onClick={() => {
+                                setOpenPDrawer(true);
                             }}
                                         className={`shadow dark:bg-d-quaternary/70`}
                                         size={"sm"} {...!darkMode && {variant: "text"}}>
@@ -256,8 +259,8 @@ export default function Controll() {
                             </IconButton >
                         </Tooltip >
                         <Tooltip content={`Goto Dashboard`} >
-                            <IconButton onClick={() => {
-                                navigate("/dashboard")
+                            <IconButton placeholder={undefined} onClick={() => {
+                                navigate("/dashboard");
                             }}
                                         className={`shadow dark:bg-d-quaternary/70`}
                                         size={"sm"} {...!darkMode && {variant: "text"}}>
@@ -292,7 +295,7 @@ export default function Controll() {
 
                                         setLoading(false);
                                     }
-                                }} >
+                                }} placeholder={undefined} >
                                 {loading ? (
                                     <>connecting
                                         <svg className="animate-spin w-[14px] text-white dark:text-gray-400"
@@ -317,12 +320,13 @@ export default function Controll() {
                                         layout={layout.concat(Object.keys(layouts).sort().map((name) => layouts[name]))}
                                         pin={pin} >
                             <Logs />
-                            <MissionControll alt={vehicle.status?.location?.alt}
-                                             ready_status={vehicle.ready_state.level} vehicle={info}
-                                             ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true} />
+                            <MissionControl alt={vehicle.status?.location?.alt}
+                                            ready_status={vehicle.ready_state.level} vehicle={info}
+                                            ready_for_fly={vehicle.status?.armed === true && vehicle.status.mode?.includes("GUIDED") === true} />
                             {components.is(true).map(component => (
                                 <React.Fragment key={component.app_name + "_card202G"}>
-                                    <Typography key={component.app_name + "_label"}
+                                    <Typography placeholder={undefined}
+                                                key={component.app_name + "_label"}
                                                 variant="small" {...!darkMode && {color: "gray"}}
                                                 className={"absolute -top-2 bg-clip-border dark:bg-d-secondary bg-white rounded-t-xl py-[1px] px-2 left-0 font-normal dark:text-gray-400 -z-10"} >
                                         {component.name}
@@ -350,15 +354,18 @@ type PluginsDrawerProps = {
 const PluginsDrawer = memo(function PluginsDrawer({open, setOpen, RemoteComponentsClass: cClass}: PluginsDrawerProps) {
     const {darkMode} = useContext(darkModeContext);
     return (
-        <Drawer open={open} className={'p-4 dark:bg-d-secondary'} onClose={() => setOpen(false)} >
+        <Drawer open={open} className={'p-4 dark:bg-d-secondary'} onClose={() => setOpen(false)}
+                placeholder={undefined} >
             <div className="mb-6 flex items-center justify-between border-b border-blue-gray-100 pb-2" >
-                <Typography variant="h4" {...!darkMode && {color: "blue-gray"}}
+                <Typography placeholder={undefined}
+                            variant="h4" {...!darkMode && {color: "blue-gray"}}
                             className={`dark:text-gray-300 italic`} >
                     S# Framework
                 </Typography >
-                <IconButton variant="text" color="blue-gray" onClick={() => {
-                    setOpen(false)
-                }}
+                <IconButton placeholder={undefined} variant="text" color="blue-gray"
+                            onClick={() => {
+                                setOpen(false);
+                            }}
                             className={`shadow dark:bg-d-quaternary/70`}
                             size={"sm"} {...!darkMode && {variant: "text"}}>
                     <FontAwesomeIcon
@@ -367,22 +374,24 @@ const PluginsDrawer = memo(function PluginsDrawer({open, setOpen, RemoteComponen
                         icon={faXmark} />
                 </IconButton >
             </div >
-            <List >
+            <List placeholder={undefined} >
                 {cClass.components.map((component, index) => (
                     <ListItem
                         key={"drawer_list_item_" + index}
                         onClick={() => {
                             component.set(!component.status);
                         }}
-                        className={`hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white`} >
-                        <ListItemPrefix >
+                        className={`hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white`}
+                        placeholder={undefined} >
+                        <ListItemPrefix placeholder={undefined} >
                             {component.status ? (
                                 <FontAwesomeIcon icon={faSquareMinus} color={darkMode ? "lightcoral" : "red"} />
                             ) : (
                                 <FontAwesomeIcon icon={faSquarePlus} color={darkMode ? "lightgreen" : "green"} />
                             )}
                         </ListItemPrefix >
-                        <Typography variant={"h6"}{...!darkMode && {color: "blue-gray"}}
+                        <Typography placeholder={undefined}
+                                    variant={"h6"} {...!darkMode && {color: "blue-gray"}}
                                     className={`${component.status ? "" : "opacity-50"} dark:text-gray-300`} >
                             {component.name}
                         </Typography >
@@ -417,23 +426,24 @@ const ConfirmDialog = memo(({vehicle_id: id, state: {open, setOpen}}: ConfirmPro
             size="md"
             open={open}
             handler={handleOpen}
-            className="bg-transparent shadow-none"
-        >
-            <Card className="mx-auto w-full dark:bg-d-secondary" >
+            className="bg-transparent shadow-none" placeholder={undefined}        >
+            <Card className="mx-auto w-full dark:bg-d-secondary" placeholder={undefined} >
                 <CardHeader
-                    variant="gradient"
+                    placeholder={undefined} variant="gradient"
                     {...!darkMode && {color: "red"}}
-                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
-                >
-                    <Typography variant="h4" color="white" className={'text-center'} >
+                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"                >
+                    <Typography variant="h4" color="white" className={'text-center'}
+                                placeholder={undefined} >
                         Communication Disconnect Confirm
                     </Typography >
                 </CardHeader >
-                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'} >
+                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'}
+                            placeholder={undefined} >
                     Are you sure you want to disconnect communication between server and vehicle ?
                 </DialogBody >
-                <CardFooter className="pt-3" >
-                    <Button onClick={handleClick} {...!darkMode && {variant: "gradient"}} fullWidth
+                <CardFooter className="pt-3" placeholder={undefined} >
+                    <Button placeholder={undefined}
+                            onClick={handleClick} {...!darkMode && {variant: "gradient"}} fullWidth
                             className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                             disabled={loading} > {!loading ? "Disconnect" : (
                         <>

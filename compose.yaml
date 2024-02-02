@@ -1,0 +1,62 @@
+# Comments are provided throughout this file to help you get started.
+# If you need more help, visit the Docker compose reference guide at
+# https://docs.docker.com/compose/compose-file/
+
+# Here the instructions define your application as a service called "server".
+# This service is built from the Dockerfile in the current directory.
+# You can add other services your application may depend on here, such as a
+# database or a cache. For examples, see the Awesome Compose repository:
+# https://github.com/docker/awesome-compose
+
+# This configuration work fine with connections accross the networks but not with serial connections
+# TODO: Make it work with serial connections
+services:
+  framework:
+    hostname: sfw
+    build:
+      context: .
+      dockerfile: .docker/Dockerfile
+    container_name: app
+    user: sorasharp
+    volumes:
+      - ./PluginManager/plugins:/app/PluginManager/plugins
+      - ./media:/app/media
+      - ./db:/app/db
+      - ./logs:/app/logs
+      - staticfiles:/app/frontend/static
+    ports:
+      - 0.0.0.0:14550-14560:14550-14560/udp
+    expose:
+      - 8000
+    environment:
+      DJANGO_SETTINGS_MODULE: core.settings_prod
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - 80:80
+    environment:
+      - TZ=Europe/Istanbul
+    volumes:
+      - .docker/nginx.conf:/etc/nginx/nginx.conf
+      - ./media:/app/media
+      - ./logs/nginx:/var/log/nginx
+      - staticfiles:/staticfiles
+    depends_on:
+      - framework
+  redis:
+    image: redis
+    hostname: redis
+    expose:
+      - 6379
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+volumes:
+ staticfiles:
+

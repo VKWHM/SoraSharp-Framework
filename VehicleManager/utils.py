@@ -5,13 +5,14 @@ import time
 import warnings
 from queue import Queue
 from threading import Event
-from typing import Callable
+from typing import Callable, Optional, Union
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from dronekit import LocationGlobalRelative, Vehicle
 
-from VehicleManager.schemas import ListenerTypes, QueueCommand, QueueCommandTypes
+from VehicleManager.schemas import (ListenerTypes, QueueCommand,
+                                    QueueCommandTypes)
 
 with warnings.catch_warnings():
     warnings.filterwarnings("ignore", category=FutureWarning)
@@ -22,9 +23,7 @@ with warnings.catch_warnings():
 
 ## 32°21'21"
 class GPSLocation(LocationGlobalRelative):
-    def __init__(self, *args):
-        lat = args[0]
-        lon = args[1]
+    def __init__(self, lat: str, lon: str, alt: float):
         pattern = re.compile(r"(([0-9.-]+)°)?(([0-9.-]+)')?(([0-9.-]+)[('')|\"])?")
         lat_result = pattern.search(lat)
         lon_result = pattern.search(lon)
@@ -44,8 +43,9 @@ class GPSLocation(LocationGlobalRelative):
             lat_dd = convert_degrees_to_decimal(lat_deg, lat_min, lat_sec)
             lon_dd = convert_degrees_to_decimal(lon_deg, lon_min, lon_sec)
         else:
-            (lat_dd, lon_dd) = float(lat), float(lon)
-        super().__init__(lat_dd, lon_dd, float(args[2]))
+            lat_dd = float(lat)
+            lon_dd = float(lon)
+        super().__init__(lat_dd, lon_dd, alt)
 
     def export(self):
         return [self.lat, self.lon, self.alt]
@@ -112,6 +112,7 @@ class StatusListener:
     __callback: Callable[..., bool] | None
     __sleep_duration: int
     __type: ListenerTypes | None
+    __break_on_true: Callable[..., bool] | Event | None
 
     def __init__(self, vehicle: Vehicle):
         """
@@ -125,6 +126,9 @@ class StatusListener:
         self.__callback = None
         self.__sleep_duration = 0
         self.__type = None
+        self.broken = False
+        self.__break_on_true = None
+
 
     def cancel(self):
         self.__cancel.set()
@@ -133,10 +137,12 @@ class StatusListener:
         self.__cancel.clear()
 
     def register(self, name: str, callback: Callable[..., bool], duration: int = 1,
-                 type_: ListenerTypes = ListenerTypes.ATTRIBUTE_LISTENER):
+                 type_: ListenerTypes = ListenerTypes.ATTRIBUTE_LISTENER, break_on_true: Optional[Union[Callable[..., bool], Event]] = None):
         self.__callback = callback
         self.__sleep_duration = duration
         self.__type = type_
+        self.__break_on_true = break_on_true
+        self.broken = False
         self.__add_listener(name)
         self.event.clear()
 
@@ -151,6 +157,9 @@ class StatusListener:
         if self.__callback(value):
             self.__remove_listener(name)
             time.sleep(self.__sleep_duration)
+            self.event.set()
+        elif self.check_break():
+            self.__remove_listener(name)
             self.event.set()
 
     def __remove_listener(self, name: str):
@@ -167,6 +176,19 @@ class StatusListener:
             case ListenerTypes.MESSAGE_LISTENER:
                 self.__vehicle.add_message_listener(name, self)
 
+    def check_break(self):
+        if self.__break_on_true is None:
+            return False
+        if isinstance(self.__break_on_true, Event):
+            if self.__break_on_true.is_set():
+                self.broken = True
+                return True
+            return False
+        else:
+            if self.__break_on_true():
+                self.broken = True
+                return True
+            return False
 
 class MissionQueue(Queue):
     def put(self, data, *args, **kwargs):

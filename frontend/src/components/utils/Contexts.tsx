@@ -1,5 +1,5 @@
 import React, {createContext} from "react";
-import {ISUser} from "../../types/Serializers";
+import {ISUser} from "$/types/Serializers.ts";
 import ReactGridLayout from "react-grid-layout";
 
 type DarkModeContext = {
@@ -19,10 +19,11 @@ export type AuthContext = {
 }
 export const authContext = createContext<AuthContext>({
     authenticated: false,
-    setAuthenticated: auth => {}
+    setAuthenticated: () => {}
 });
 
-export const alertContext = createContext((text: string) => {
+export type AlertContext = (text: string, color?: "blue" | "green" | "amber") => void;
+export const alertContext = createContext<AlertContext>(() => {
 });
 export const selfContext = createContext<ISUser | undefined>(undefined);
 
@@ -38,8 +39,8 @@ export type LayoutContext = {
 }
 export const layoutContext = createContext<LayoutContext>({
     layouts: {},
-    addLayout: (name: string, layout: ReactGridLayout.Layout) => {},
-    removeLayout: (name: string) => {},
+    addLayout: () => {},
+    removeLayout: () => {},
 });
 
 export default {

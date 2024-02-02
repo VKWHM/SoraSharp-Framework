@@ -1,6 +1,7 @@
-import {IUser} from "../types/Serializers";
+import {IUser} from "$/types/Serializers.ts";
+import ConfirmDialog from "$/components/elements/DeletionConfirm";
 import React, {useContext, useEffect, useMemo, useState} from "react";
-import {darkModeContext, selfContext} from "./utils/Contexts";
+import {darkModeContext, selfContext} from "$/components/utils/Contexts.tsx";
 import {
     Button,
     Card,
@@ -10,7 +11,6 @@ import {
     Checkbox,
     Chip,
     Dialog,
-    DialogBody,
     IconButton,
     Input,
     List,
@@ -30,6 +30,7 @@ import UsersSerializer from "./classes/UsersSerializer";
 
 export default function Users() {
     const users = useUsers();
+    const request = useRequest()
     const [tab, setTab] = useState<string>("both");
     const {darkMode} = useContext(darkModeContext);
     const self = useContext(selfContext);
@@ -38,37 +39,39 @@ export default function Users() {
         id: 0,
         is_active: false,
         is_superuser: false,
+        reset_password: true,
         last_login: "",
         name: "",
         nick_name: "",
         password: "",
         username: ""
     })
-    const [key, setKey] = useState(0);
+    const [handleDelete, setHandleDelete] = useState<() => void>(() => {})
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     if (tab !== "both") {
         users.is(tab === "active");
     }
     return (
-        <Card
+        <Card placeholder={undefined}
             className={`w-full row-span-4 dark:bg-d-secondary ${!users.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
             {users.state && (
                 <>
-                    <DialogWithForm key={key} userState={{user, setUser}} state={{open: formOpen, setOpen: setFormOpen}}
+                    <DialogWithForm user={user} state={{open: formOpen, setOpen: setFormOpen}}
                                     usersClass={users}/>
-                    <ConfirmDialog user={user} usersClass={users}
-                                   state={{open: confirmOpen, setOpen: setConfirmOpen}}/>
+                    <ConfirmDialog handleClick={handleDelete} state={{open: confirmOpen, setOpen: setConfirmOpen}}>
+                        Are you sure you want to delete user ?
+                    </ConfirmDialog>
                 </>
             )}
-            <CardHeader floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
+            <CardHeader placeholder={undefined} floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
                 <div className={`mb-3 flex items-center justify-between gap-8`}>
                     <div>
-                        <Typography variant="h5" {...!darkMode && {color: "blue-gray"}}
+                        <Typography placeholder={undefined}  variant="h5" {...!darkMode && {color: "blue-gray"}}
                                     className={`dark:text-d-quinary`}>
                             Users list
                         </Typography>
-                        <Typography variant="small" {...!darkMode && {color: "gray"}}
+                        <Typography placeholder={undefined} variant="small" {...!darkMode && {color: "gray"}}
                                     className="mt-1 font-normal dark:text-gray-400">
                             See information about all members
                         </Typography>
@@ -76,6 +79,7 @@ export default function Users() {
                     <div className={`flex gap-2 items-center flex-wrap justify-end`} >
                         <Tabs value="both" className="w-full md:w-max" >
                             <TabsHeader
+                                placeholder={undefined}
                                 className="bg-gray-300 dark:bg-blue-gray-900 p-0"
                                 indicatorProps={{
                                     className:
@@ -87,7 +91,7 @@ export default function Users() {
                                     {label: "Active", value: "active"},
                                     {label: "Inactive", value: "inactive"}
                                 ].map(({label, value}) => (
-                                    <Tab key={value} value={value} id={value} className={'dark:text-gray-200'}
+                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
                                          onClick={(event) => setTab(event.currentTarget.id)} >
                                         &nbsp;&nbsp;{label}&nbsp;&nbsp;
                                     </Tab >
@@ -96,12 +100,13 @@ export default function Users() {
                         </Tabs >
                         <div >
                             <Button
+                                placeholder={undefined}
                                 onClick={() => {
-                                    setKey(prev => ++prev)
                                     setUser({
                                         id: 0,
                                         username: "",
                                         name: "",
+                                        reset_password: true,
                                         is_active: true,
                                         is_superuser: false,
                                         last_login: "",
@@ -116,7 +121,7 @@ export default function Users() {
                     </div>
                 </div>
             </CardHeader>
-            <CardBody className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
+            <CardBody placeholder={undefined} className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
                 <table className="w-full min-w-max table-auto text-center">
                     <thead>
                     <tr>
@@ -125,7 +130,7 @@ export default function Users() {
                                 key={head}
                                 className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
                             >
-                                <Typography
+                                <Typography placeholder={undefined}
                                     variant="small"
                                     {...!darkMode && {color: "blue-gray"}}
                                     className="font-normal leading-none opacity-70 dark:text-white"
@@ -149,13 +154,13 @@ export default function Users() {
                                         <td className={classes}>
                                             <div className="flex items-center gap-3 justify-center">
                                                 <div className="flex flex-col">
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal dark:text-white">
                                                         {name}
                                                     </Typography>
-                                                    <Typography
+                                                    <Typography placeholder={undefined}
                                                         variant="small"
                                                         {...!darkMode && {color: "blue-gray"}}
                                                         className="font-normal opacity-70 dark:text-white"
@@ -184,7 +189,7 @@ export default function Users() {
                                             </div>
                                         </td>
                                         <td className={classes}>
-                                            <Typography
+                                            <Typography placeholder={undefined}
                                                 variant="small"
                                                 {...!darkMode && {color: "blue-gray"}}
                                                 className="font-normal dark:text-white">
@@ -193,8 +198,7 @@ export default function Users() {
                                         </td>
                                         <td className={`${classes} flex gap-2 justify-end`}>
                                             <Tooltip content={`Edit ${u.username}`}>
-                                                <IconButton onClick={() => {
-                                                    setKey(prev => prev + 1);
+                                                <IconButton placeholder={undefined} onClick={() => {
                                                     setUser({...u});
                                                     setFormOpen(true);
                                                 }}
@@ -207,8 +211,15 @@ export default function Users() {
                                             </Tooltip>
                                             {id !== self?.id && (
                                                 <Tooltip content={`Delete ${u.username}`}>
-                                                    <IconButton onClick={() => {
-                                                        setUser(u);
+                                                    <IconButton placeholder={undefined} onClick={ () => {
+                                                        setHandleDelete(() => async () => {
+                                                                await request.delete(`/api/users/${u.id}`)
+                                                                    .then((response) => {
+                                                                    if (response.status === 204) {
+                                                                        users.delete(u.id)
+                                                                    }})
+                                                                    .catch(error => console.log(error.message));
+                                                            })
                                                         setConfirmOpen(true);
                                                     }}
                                                                 className={`shadow dark:bg-d-quaternary/70`}
@@ -233,10 +244,7 @@ export default function Users() {
 }
 
 type DialogProps = {
-    userState: {
-        user: IUser & { password2?: string },
-        setUser: React.Dispatch<React.SetStateAction<IUser & { password2?: string }>>,
-    },
+    user: IUser,
     usersClass: UsersSerializer,
     state: {
         open: boolean,
@@ -244,7 +252,8 @@ type DialogProps = {
     },
 }
 
-export function DialogWithForm({userState: {user, setUser}, state, usersClass}: DialogProps) {
+export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
+    const [user, setUser] = useState<IUser & { password2?: string }>({...u});
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
     const self = useContext(selfContext);
@@ -265,6 +274,9 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
         nick_name: "",
     });
     const [first, setFirst] = useState(true);
+    useEffect(() => {
+        setUser({...u});
+    }, [u]);
     useEffect(() => {
         if (first) {
             setFirst(false);
@@ -320,26 +332,27 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
     return (
         <>
             <Dialog
+                placeholder={undefined}
                 size="lg"
                 open={state.open}
                 handler={handleOpen}
                 className="bg-transparent shadow-none"
             >
-                <Card className="mx-auto w-full dark:bg-d-secondary">
-                    <CardHeader
+                <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
+                    <CardHeader placeholder={undefined}
                         variant="gradient"
                         color={`${!darkMode ? "blue" : "blue-gray"}`}
                         className="mb-4 grid h-20 place-items-center "
                     >
-                        <Typography variant="h3" color="white">
+                        <Typography placeholder={undefined} variant="h3" color="white">
                             {user.id !== 0 ? `Edit User` : `Create User`}
                         </Typography>
                     </CardHeader>
                     <form action="" onSubmit={submitHandler}>
-                        <CardBody className="flex gap-4">
+                        <CardBody placeholder={undefined} className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-4">
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Username"
                                            size="lg"
@@ -365,7 +378,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
 
                                     />
                                     {error.username !== undefined && error.username.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.username}
@@ -373,7 +386,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                     )}
                                 </div>
                                 <div>
-                                    <Input crossOrigin={"form"}
+                                    <Input crossOrigin={""}
                                            color={`${darkMode ? "white" : "black"}`}
                                            label="Nickname"
                                            size="lg"
@@ -398,7 +411,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                            }
                                     />
                                     {error.nick_name !== undefined && error.nick_name.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.nick_name}
@@ -407,7 +420,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                 </div>
                                 <div>
 
-                                    <Input crossOrigin={"form"} label="Password" size="lg" type={`password`}
+                                    <Input crossOrigin={""} label="Password" size="lg" type={`password`}
                                            color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
@@ -432,7 +445,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                            }
                                     />
                                     {error.password !== undefined && error.password.length !== 0 && (
-                                        <Typography
+                                        <Typography placeholder={undefined}
                                             className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.password}
@@ -441,7 +454,7 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                 </div>
                                 <div>
 
-                                    <Input crossOrigin={"form"} label="Repeat Password" size="lg" type={`password`}
+                                    <Input crossOrigin={""} label="Repeat Password" size="lg" type={`password`}
                                            color={`${darkMode ? "white" : "black"}`}
                                            error={error.password !== undefined && error.password.length !== 0}
                                            onChange={(event) => {
@@ -462,18 +475,19 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                     />
                                 </div>
                             </div>
-                            <List className={'flex-1'}>
+                            <List placeholder={undefined} className={'flex-1'}>
                                 <ListItem
+                                    placeholder={undefined}
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-react"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix placeholder={undefined} className="mr-3">
                                             <Checkbox
                                                 disabled={(self?.id === user.id)}
                                                 defaultChecked={user?.is_active}
-                                                crossOrigin={`form`}
+                                                crossOrigin={`anonymous`}
                                                 id="vertical-list-react"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
@@ -486,41 +500,45 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined} color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 User Active
                                             </Typography>
-                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Enable this user&apos;s activity status. </Typography>
                                         </div>
                                     </label>
                                 </ListItem>
                                 <ListItem
+                                    placeholder={undefined}
                                     className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-svelte"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
                                     >
-                                        <ListItemPrefix className="mr-3">
+                                        <ListItemPrefix placeholder={undefined} className="mr-3">
                                             <Checkbox
-                                                defaultChecked={true}
+                                                defaultChecked={user?.reset_password}
                                                 disabled={(self?.id === user.id)}
-                                                crossOrigin={`form`}
+                                                crossOrigin={`anonymous`}
                                                 id="vertical-list-svelte"
                                                 ripple={false}
                                                 className="hover:before:opacity-0"
                                                 containerProps={{
                                                     className: "p-0",
                                                 }}
+                                                onChange={event => {
+                                                    setUser({...user, reset_password: Boolean(event.target.checked)})
+                                                }}
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined} color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Password Reset Required
                                             </Typography>
-                                            <Typography variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small" color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Require password reset upon first login.
                                             </Typography>
@@ -529,8 +547,8 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                                 </ListItem>
                             </List>
                         </CardBody>
-                        <CardFooter className="pt-0">
-                            <Button type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                        <CardFooter placeholder={undefined} className="pt-0">
+                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
                                     className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
                                 <>
@@ -549,59 +567,5 @@ export function DialogWithForm({userState: {user, setUser}, state, usersClass}: 
                 </Card>
             </Dialog>
         </>
-    );
-}
-
-type ConfirmProps = {
-    user: IUser | undefined,
-    usersClass: UsersSerializer,
-    state: {
-        open: boolean,
-        setOpen
-            :
-            React.Dispatch<React.SetStateAction<boolean>>,
-    },
-}
-
-function ConfirmDialog({user, usersClass, state: {open, setOpen}}: ConfirmProps) {
-    const {darkMode} = useContext(darkModeContext);
-    const handleOpen = () => setOpen(!open)
-    const request = useRequest();
-    const handleClick = async () => {
-        await request.delete(`/api/users/${user?.id}`).then((response) => {
-            if (response.status === 204) {
-                usersClass.delete(user!.id)
-            }
-            handleOpen();
-        });
-    }
-    return (
-        <Dialog
-            size="sm"
-            open={open}
-            handler={handleOpen}
-            className="bg-transparent shadow-none"
-        >
-            <Card className="mx-auto w-full dark:bg-d-secondary">
-                <CardHeader
-                    variant="gradient"
-                    {...!darkMode && {color: "red"}}
-                    className="mb-4 grid h-24 place-items-center dark:bg-red-800/90"
-                >
-                    <Typography variant="h4" color="white">
-                        User Deletion Confirm
-                    </Typography>
-                </CardHeader>
-                <DialogBody divider className={'text-center dark:border-blue-gray-600 dark:text-white'}>
-                    Are you sure you want to delete user {user?.username}
-                </DialogBody>
-                <CardFooter className="pt-3">
-                    <Button {...!darkMode && {variant: "gradient"}} className={`dark:bg-d-quaternary/70`}
-                            onClick={handleClick} fullWidth>
-                        Delete
-                    </Button>
-                </CardFooter>
-            </Card>
-        </Dialog>
     );
 }

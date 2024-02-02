@@ -1,30 +1,40 @@
-import React, {JSX, useContext} from 'react';
+import {JSX, useContext} from 'react';
 import {Navigate} from "react-router";
 import axios from "axios";
-import {AuthContext, authContext} from "./Contexts";
+import {alertContext, AuthContext, authContext, selfContext} from "./Contexts";
+import {useSelfUser} from "./Hooks";
+import {URL_ORIGIN} from "$/components/utils/Url.ts";
 
 
 type Props = {
     children: JSX.Element | Iterable<JSX.Element>
+    check_password_reset?: boolean
 }
-export function RequireAuth({ children }: Props): JSX.Element{
+export function RequireAuth({ children, check_password_reset }: Props): JSX.Element{
     const {authenticated} = useContext(authContext);
+    const [self] = useSelfUser();
+    const alert = useContext(alertContext);
+
     if (!authenticated) {
         return <Navigate to={"/"} replace/>
     }
+    if (check_password_reset && self?.reset_password) {
+        alert("Please reset your password before continue.", "amber")
+        return <Navigate to={"/reset_password"} replace/>
+    }
     return (
-        <>
+        <selfContext.Provider value={self} >
             {children}
-        </>
+        </selfContext.Provider >
     )
 }
 
 export class Authentication {
     constructor(private context: AuthContext ) {}
-    static getCsrf(): Promise<string> {
-        return axios.get<{csrftoken: string}>(`${window.location.protocol}//${window.location.hostname}:8000/api/get_csrf_token`).then(response => {
+    static async getCsrf(): Promise<string> {
+        return axios.get<{csrftoken: string}>(`${URL_ORIGIN}/api/get_csrf_token`).then(response => {
             return response.data.csrftoken;
-        }).catch(error => {
+        }).catch(() => {
             return ""
             });
     }
@@ -33,7 +43,7 @@ export class Authentication {
             axios.defaults.headers["X-CSRFToken"] = await Authentication.getCsrf();
 
         }
-        const code = await axios.post(`${window.location.protocol}//${window.location.hostname}:8000/api/login`, {username, password}, {
+        const code = await axios.post(`${URL_ORIGIN}/api/login`, {username, password}, {
             withCredentials: true,
         })
             .then(response => response.status)
@@ -55,7 +65,7 @@ export class Authentication {
     }
 
     async logout() {
-        await axios.get(`${window.location.protocol}//${window.location.hostname}:8000/api/logout`);
+        await axios.get(`${URL_ORIGIN}/api/logout`);
         this.context.setAuthenticated(false);
     }
 }

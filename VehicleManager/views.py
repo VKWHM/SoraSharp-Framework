@@ -54,9 +54,11 @@ def vehicle_controlling(request: Request, id: int) -> Response:
                 controller.logger.info(f"Change mode to {mode}")
                 controller.vehicle.mode = mode
                 return Response(status=status.HTTP_202_ACCEPTED)
-            case {"command": "set_mission", "id": mission_id} if isinstance(mission_id, int):
+            case {"command": "set_mission", "id": mission_id, **dict_} if isinstance(mission_id, int):
                 plugin = Plugin.objects.get(id=mission_id, type=TYPE_MISSION_CONTROLLER, is_enable=True)
-                controller.set_mission_plugin(plugin)
+                s = controller.set_mission_plugin(plugin, dict_.get("data", None))
+                if isinstance(s, dict):
+                    return Response(s, status=status.HTTP_200_OK)
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "start_mission"}:
                 controller.start_mission()
@@ -66,7 +68,7 @@ def vehicle_controlling(request: Request, id: int) -> Response:
     except (MissionPreparingError, ArmingError) as e:
         controller.logger.warning(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
-    except MissionError as e:
+    except (MissionError, AssertionError) as e:
         controller.logger.error(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
 
@@ -140,5 +142,9 @@ class VehicleGetUpdateDeleteView(SuperuserRequiredMixin, APIView):
 
     def delete(self, request: Request, id: int) -> Response:
         vehicles = self.get_vehicle(id)
+        controller = vehicles.get_controller()
+        if controller.connected:
+            return Response({"detail": "The vehicle is connected. Please disconnect it first."},
+                            status=status.HTTP_400_BAD_REQUEST)
         vehicles.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

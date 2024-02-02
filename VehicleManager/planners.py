@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import copy
 from abc import ABCMeta
 from logging import Logger
-from threading import Thread
+from threading import Event, Thread
 from types import GeneratorType
-from typing import Dict, List, final, TYPE_CHECKING, Optional, Any, Callable
+from typing import (TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union,
+                    final)
 
 if TYPE_CHECKING:
     from VehicleManager.models import VehicleModel
@@ -12,8 +14,9 @@ if TYPE_CHECKING:
 from dronekit import LocationGlobalRelative, Vehicle, VehicleMode
 
 from VehicleManager.exceptions import MissionError, MissionPreparingError
-from VehicleManager.schemas import MissionCommand, MissionCommandTypes, QueueCommand, QueueCommandTypes
-from VehicleManager.utils import DependencyInjector, MissionQueue
+from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
+                                    QueueCommand, QueueCommandTypes)
+from VehicleManager.utils import DependencyInjector, GPSLocation, MissionQueue
 
 
 class DroneMissionPlanner(metaclass=ABCMeta):
@@ -33,11 +36,21 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         self._logger = logger
         self.__generator = None
         self._queue = None
-        self.__funcs = [func_name for func_name in dir(self) if func_name.startswith("step_")]
+
+        def sort_funcs(name):
+            try:
+                return int(name.split("step_")[1])
+            except ValueError:
+                raise MissionError(f"Invalid step function name: {name}")
+
+        self.__funcs = sorted(
+            [func_name for func_name in dir(self) if func_name.startswith("step_")],
+            reverse=True,
+            key=sort_funcs,
+        )
         self.__steps = len(self.__funcs)
         if not len(self.__funcs):
             raise MissionError("Any mission function not found.")
-        self.__funcs.sort(reverse=True)
 
     @property
     def steps(self) -> int:
@@ -52,6 +65,21 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         Get the current step in the mission.
         """
         return self.__steps - len(self.__funcs)
+
+    def back(self, step: int = 1) -> None:
+        """
+        Go back to the previous step.
+
+        Args:
+            step (int, optional): Number of steps to go back. Defaults to 1.
+        """
+        if self.__steps - len(self.__funcs) - step < 0:
+            raise MissionError("Cannot go back.")
+        self.__funcs.extend(
+            sorted([func_name for func_name in dir(self) if func_name.startswith("step_")], reverse=True)[
+            self.__steps - len(self.__funcs) - 1:self.__steps - len(self.__funcs) + step - 1]
+        )
+        self._logger.debug(f"Going back {step} step(s)...")
 
     def __next__(self) -> MissionCommand:
         """
@@ -155,9 +183,10 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         assert (isinstance(altitude, float) or isinstance(altitude, int)), "Altitude must be a float or int."
         return MissionCommand(MissionCommandTypes.TAKEOFF, float(altitude))
 
-    @staticmethod
-    def MISSION_CMD_GOTO_WAYPOINT(location: LocationGlobalRelative,
-                                  airspeed: Optional[float | int] = None) -> MissionCommand:
+    def MISSION_CMD_GOTO_WAYPOINT(self, location: LocationGlobalRelative,
+                                  airspeed: Optional[float | int] = None,
+                                  break_condition: Optional[
+                                      Union[Callable[..., bool], Event]] = None) -> MissionCommand:
         """
         Generate a goto waypoint mission command.
 
@@ -169,10 +198,17 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             MissionCommand: A named tuple containing mission command and its arguments.
         """
         assert isinstance(location, LocationGlobalRelative), "Location must be a LocationGlobalRelative instance."
+        arguments = [location]
         if airspeed is not None:
             assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
-            return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, location, float(airspeed))
-        return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, location)
+            arguments.append(float(airspeed))
+        if break_condition is not None:
+            assert isinstance(break_condition, Callable) or isinstance(break_condition, Event), \
+                "Break condition must be a callable or Event."
+            if isinstance(break_condition, Callable):
+                break_condition = self._di.resolve(break_condition)
+            arguments.append(break_condition)
+        return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, *arguments)
 
     @staticmethod
     def MISSION_CMD_SET_YAW(degree: int, relative: bool = False) -> MissionCommand:
@@ -265,22 +301,26 @@ class DroneMissionPlanner(metaclass=ABCMeta):
 
 
 class DroneMissionRequirements(metaclass=ABCMeta):
-    battery: float = NotImplemented
-    servo: int = NotImplemented
-    camera: bool = NotImplemented
-    capabilities: Dict[str, Any] = NotImplemented
-    autopilot_version: str = NotImplemented
+    battery: Optional[float] = NotImplemented
+    servo: Optional[int] = NotImplemented
+    camera: Optional[bool] = NotImplemented
+    capabilities: Optional[Dict[str, Any]] = NotImplemented
+    autopilot_version: Optional[str] = NotImplemented
+    fields: Dict[str, Dict[str, Any]] = NotImplemented
 
     @final
-    def __init__(self, vehicle: Vehicle, model: VehicleModel):
+    def __init__(self, vehicle: Vehicle, model: VehicleModel, plugin_id: int):
+        self.plugin_id = plugin_id
         self.vehicle = vehicle
         self.model = model
         if not (self.battery is NotImplemented or self.battery is None):
             assert isinstance(self.battery, float), "Battery must be a float."
             assert 0 <= self.battery <= 100, "Battery must be between 0 and 100."
-            battery_voltage = self.vehicle.battery.voltage
-            battery_capacity = self.vehicle.parameters['BATT_CAPACITY']
-            if self.battery > (battery_voltage / battery_capacity) * 100:
+            max_vol = lambda vol: (vol // 3.27) * 4.2
+            min_vol = lambda vol: (vol // 3.27) * 3.27
+            vol = self.vehicle.battery.voltage
+            percentage = (vol - min_vol(vol)) / (max_vol(vol) - min_vol(vol)) * 100
+            if self.battery > percentage:
                 raise MissionPreparingError("Battery level is not enough.")
         if not (self.servo is NotImplemented or self.servo is None):
             assert isinstance(self.servo, int), "Servo must be a boolean."
@@ -304,3 +344,89 @@ class DroneMissionRequirements(metaclass=ABCMeta):
             assert isinstance(self.autopilot_version, str), "Autopilot version must be a string."
             if self.vehicle.version != self.autopilot_version:
                 raise MissionPreparingError(f"Autopilot version must be {self.autopilot_version}.")
+
+    def validate_fields(self, data: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+        results = {}
+        for k, v in data.items():
+            if k not in self.fields:
+                raise MissionPreparingError(f"Invalid field: {k}")
+            match v['type']:
+                case "string":
+                    results[k] = str(v.get('value', v.get('default')))
+                case "number":
+                    results[k] = float(v.get('value', v.get('default'))) if self.fields[k]['type'] == float else int(
+                        v.get('value', v.get('default')))
+                case "boolean":
+                    assert isinstance(v.get('value', v.get('default')), bool), f"Field {k} must be a boolean."
+                    results[k] = bool(v.get('value', v.get('default')))
+                case "location_global_relative":
+                    assert isinstance(v.get('value', v.get('default')), dict), f"Field {k} must be a dictionary."
+                    try:
+                        value = v.get('value', v.get('default'))
+                        results[k] = LocationGlobalRelative(
+                            float(value['lat']),
+                            float(value['lon']),
+                            float(value['alt'])
+                        )
+                    except Exception as e:
+                        raise MissionPreparingError(f"Field {k} is invalid: {e}")
+                case "gps_location":
+                    assert isinstance(v['value'], dict), f"Field {k} must be a dictionary."
+                    try:
+                        value = v.get('value', v.get('default'))
+                        results[k] = GPSLocation(
+                            str(value['lat']),
+                            str(value['lon']),
+                            float(value['alt'])
+                        )
+                    except Exception as e:
+                        raise MissionPreparingError(f"Field {k} is invalid: {e}")
+        return results
+
+    def parse_fields(self) -> Dict[str, Any]:
+        """
+        Get the fields of the mission requirements.
+        """
+        if self.fields is NotImplemented or self.fields is None or len(self.fields) == 0:
+            return {}
+        fields = copy.deepcopy(self.fields)
+        for name, field in fields.items():
+            assert isinstance(field, dict), "Field must be a dictionary."
+            assert "type" in field, "Field must have a type."
+            assert "name" in field, "Field must have a name."
+            assert "description" in field, "Field must have a description."
+            assert any(
+                [field['type'] == t for t in [str, int, float, bool, LocationGlobalRelative, GPSLocation]]), \
+                "Field type must be a string, integer, float, boolean, LocationGlobalRelative or GPSLocation."
+            assert isinstance(field["name"], str), "Field name must be a string."
+            assert isinstance(field["description"], str), "Field description must be a string."
+            if field.get('required') is not None:
+                assert isinstance(field["required"], bool), "Field required must be a boolean."
+            if field.get('default') is not None:
+                assert isinstance(field["default"], field["type"]), "Field default must be a field type."
+            if field['type'] == LocationGlobalRelative:
+                field['type'] = "location_global_relative"
+                if field.get("default") is not None:
+                    field["default"] = {
+                        "lat": field["default"].lat,
+                        "lon": field["default"].lon,
+                        "alt": field["default"].alt
+                    }
+            elif field['type'] == GPSLocation:
+                field['type'] = "gps_location"
+                if field.get("default") is not None:
+                    field["default"] = {
+                        "lat": field["default"].lat,
+                        "lon": field["default"].lon,
+                        "alt": field["default"].alt
+                    }
+            elif field['type'] == bool:
+                field['type'] = "boolean"
+            elif field['type'] == int or field['type'] == float:
+                field['type'] = "number"
+            elif field['type'] == str:
+                field['type'] = "string"
+            else:
+                raise ValueError(f"Invalid field type: {field['type']}")
+
+        return fields

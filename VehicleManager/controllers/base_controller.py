@@ -5,7 +5,8 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from threading import Event, Thread
-from typing import Dict, NoReturn, Self, Type, Union, DefaultDict, TYPE_CHECKING, Tuple, Any
+from typing import (TYPE_CHECKING, Any, DefaultDict, Dict, NoReturn, Self,
+                    Tuple, Type, Union)
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -14,19 +15,20 @@ from pymavlink import mavutil
 
 from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
                                        VehicleConnectionError)
-from VehicleManager.planners import DroneMissionPlanner
+from VehicleManager.planners import (DroneMissionPlanner,
+                                     DroneMissionRequirements)
 from VehicleManager.schemas import WaitEvents
-from VehicleManager.utils import WebSocketLogHandler, StatusListener
+from VehicleManager.utils import StatusListener, WebSocketLogHandler
 
 if TYPE_CHECKING:
-    from VehicleManager.models import VehicleModel
     from PluginManager.models import Plugin
+    from VehicleManager.models import VehicleModel
 
 logger = logging.getLogger("VehicleManager.controller.base_controller")
 
 
 class Controller(metaclass=ABCMeta):
-    _instances: Dict[int, Self] = {}
+    instances: Dict[int, Self] = {}
     type: str = NotImplemented
     initialized: bool = False
     model: VehicleModel
@@ -34,6 +36,7 @@ class Controller(metaclass=ABCMeta):
     _status: DefaultDict[str, Union[Dict, Any]]
     _mission_status: DefaultDict
     _mission_plan: Union[Type[DroneMissionPlanner], None]
+    _mission_requirements: Union[Type[DroneMissionRequirements], None]
     _start_event: Event
     _connection_event: Event
     _connected: bool
@@ -51,11 +54,11 @@ class Controller(metaclass=ABCMeta):
         Returns:
             Controller: An instance of the Controller class.
         """
-        if model.pk not in cls._instances.keys():
+        if model.pk not in cls.instances.keys():
             kwargs["model_instance"] = model
-            cls._instances[int(model.pk)] = super().__new__(cls)
+            cls.instances[int(model.pk)] = super().__new__(cls)
             logger.debug(f"Controller for {model} is created.")
-        return cls._instances[int(model.pk)]
+        return cls.instances[int(model.pk)]
 
     # noinspection PyTypeChecker
     def __init__(self, connection_string: str, baudrate: int, model):
@@ -75,6 +78,7 @@ class Controller(metaclass=ABCMeta):
         self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
         self._mission_plan = None
+        self._mission_requirements = None
         self._start_event = Event()
         self._connection_event = Event()
         self._connection_event.set()
@@ -94,9 +98,10 @@ class Controller(metaclass=ABCMeta):
         if self.model.use_servo:
             self._servos_pin = {index: int(pin) for index, pin in enumerate(sorted(self.model.servo_pins))}
 
-        self.__handler = WebSocketLogHandler(self.group_name, logging.DEBUG)
+        self.__handler = WebSocketLogHandler(self.group_name)
         self.logger = logging.getLogger(self.model.name)
         self.logger.addHandler(self.__handler)
+        self.logger.setLevel(logging.DEBUG)
 
     @property
     def connected(self):
@@ -142,7 +147,7 @@ class Controller(metaclass=ABCMeta):
                 'text': self._status,
             })
 
-            if counter % 3 == 0:
+            if counter % 2 == 0:
                 await self._broadcast_mission_status()
 
             try:
@@ -173,7 +178,7 @@ class Controller(metaclass=ABCMeta):
                 })
 
             counter += 1
-            await asyncio.sleep(.5)
+            await asyncio.sleep(.7)
         else:
             await self._channel_layer.group_send(self.group_name, {
                 'type': 'terminate',
@@ -205,7 +210,7 @@ class Controller(metaclass=ABCMeta):
             return True
         return False
 
-    def set_mission_plugin(self, plugin: Plugin) -> NoReturn | None:
+    def set_mission_plugin(self, plugin: Plugin, fields: Dict[str, Dict[str, Any]] = None) -> NoReturn | None:
         """
         Set the mission plugin for the controller.
 
@@ -222,8 +227,16 @@ class Controller(metaclass=ABCMeta):
                     self.logger.info(f"Require parameters for setting mission. {msg}")
                     event.wait()
         mission_module = getattr(plugin.get_module(), "mission")
-        mission_module.Requirements(self.vehicle, self.model)
         self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
+        if self._mission_requirements is None or self._mission_requirements.plugin_id != plugin.id:
+            self._mission_requirements: DroneMissionRequirements = mission_module.Requirements(self.vehicle, self.model, plugin.id)
+        req_fields = self._mission_requirements.parse_fields()  # type: ignore
+        if len(req_fields) and fields is None:
+            return req_fields
+        elif len(req_fields) and fields is not None:
+            validated_data = self._mission_requirements.validate_fields(fields)  # type: ignore
+            for key, value in validated_data.items():
+                setattr(self._mission_plan, key, value)
         async_to_sync(self._broadcast_mission_status)({"mission_plugin_id": plugin.id})
         self.logger.info(f"Mission plugin {plugin} is set.")
         return None

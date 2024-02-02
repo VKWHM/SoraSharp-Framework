@@ -1,6 +1,8 @@
-from django.urls import path
+from django.urls import re_path
+
+from .views import serve_js
 
 app_name = "{{plugin_name}}"
 urlpatterns = [
-
+    re_path("^js/?$", serve_js, name="js")
 ]

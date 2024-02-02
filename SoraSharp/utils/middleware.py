@@ -1,9 +1,7 @@
 from typing import Callable, List
 
-from django.conf import settings
-from django.http import (HttpRequest, HttpResponse, HttpResponseForbidden,
-                         HttpResponseRedirect)
-from django.shortcuts import redirect, reverse
+from django.http import HttpRequest, HttpResponseForbidden, JsonResponse
+from django.shortcuts import reverse
 from django.utils.deprecation import MiddlewareMixin
 
 
@@ -11,10 +9,10 @@ class PasswordResetMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
-    def __call__(self, request: HttpRequest, *args, **kwargs) -> HttpResponseRedirect | HttpResponse:
-        if request.user.is_authenticated and request.user.password_reset:
-            if request.path not in [reverse('logout'), reverse("main:password_reset_page")]:
-                return redirect(reverse("main:password_reset_page"))
+    def __call__(self, request: HttpRequest, *args, **kwargs) -> JsonResponse:
+        if request.user.is_authenticated and request.user.reset_password:
+            if request.path not in [reverse('main:logout'), reverse("main:self-user"), reverse("main:csrf_token"), reverse("main:login")]:
+                return JsonResponse({"detail": "Require password reset"}, status=401)
         return self.get_response(request)
 
 

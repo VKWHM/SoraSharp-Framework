@@ -1,8 +1,11 @@
+# Mypy
+mypy.ini
+
 # Django #
 *.pot
 *.pyc
 __pycache__
-db.sqlite3
+db/db.sqlite3
 media
 
 # Backup files # 
@@ -22,6 +25,7 @@ media
 # Generated files
 .idea/**/contentModel.xml
 .idea
+*.DS_Store
 
 # Sensitive or high-churn files
 .idea/**/dataSources/

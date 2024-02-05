@@ -1,6 +1,6 @@
 import {IVehicleInfo} from "$/types/Serializers.ts";
 import DeletionConfirm from "$/components/elements/DeletionConfirm";
-import {JSX, Fragment, useContext, useEffect, useMemo, useState} from "react";
+import React, {JSX, Fragment, useContext, useEffect, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {alertContext, darkModeContext} from "./utils/Contexts";
 import {
@@ -31,8 +31,14 @@ import {faCirclePlus, faPenToSquare, faSatelliteDish, faTrashCan} from "@fortawe
 import {useRequest, useVehicles} from "./utils/Hooks";
 import {AxiosResponse, isAxiosError} from "axios";
 import VehiclesSerializer from "./classes/VehiclesSerializer";
+import {Table} from "$/components/elements/Table.tsx";
 
-function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, icon?: boolean, text?: boolean, darkMode: boolean }) {
+function Types({id = 0, icon = false, text = false, darkMode}: {
+    id?: number,
+    icon?: boolean,
+    text?: boolean,
+    darkMode: boolean
+}) {
     const typesName: { [index: number]: string } = {
         1: "Drone",
     }
@@ -75,27 +81,29 @@ function Types({id = 0, icon = false, text = false, darkMode}: { id?: number, ic
             : (typesName[id])
 }
 
+const initialVehicleState = {
+    camera_endpoint: "",
+    connection_baudrate: 0,
+    connection_endpoint: "",
+    id: 0,
+    last_takeoff: "",
+    name: "",
+    type: 0,
+    use_camera: false,
+    use_servo: false,
+    servo_pins: []
+};
 export default function Vehicles() {
     const {darkMode} = useContext(darkModeContext);
-    const [tab, setTab] = useState<string>("all");
+    const [filter, setFilter] = useState<TabOptions>("all");
 
     const vehicles = useVehicles();
     const navigation = useNavigate();
     const request = useRequest();
     const alert = useContext(alertContext);
-    const [vehicle, setVehicle] = useState<IVehicleInfo>({
-        camera_endpoint: "",
-        connection_baudrate: 0,
-        connection_endpoint: "",
-        id: 0,
-        last_takeoff: "",
-        name: "",
-        type: 0,
-        use_camera: false,
-        use_servo: false,
-        servo_pins: []
-    })
-    const [handle, setHandle] = useState<() => void>(() => {});
+    const [vehicle, setVehicle] = useState<IVehicleInfo>(initialVehicleState)
+    const [handle, setHandle] = useState<() => void>(() => {
+    });
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     const [loading, setLoading] = useState<number>(0);
@@ -111,15 +119,187 @@ export default function Vehicles() {
         }
         setLoading(0);
     }
-    if (tab !== "all") {
+    if (filter !== "all") {
         vehicles.is({
-            use_camera: tab === "camera",
-            use_servo: tab === "servo",
+            use_camera: filter === "camera",
+            use_servo: filter === "servo",
         })
     }
     return (
-        <Card placeholder={undefined}
-            className={`w-full row-span-4 dark:bg-d-secondary ${!vehicles.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+        <>
+            <Table
+                title={"Vehicles list"}
+                description={"See settings for vehicles"}
+                dependendOn={vehicles.state !== undefined}
+                headerElement={<TableHeader setVehicle={setVehicle} setFormOpen={setFormOpen} setFilter={setFilter}/>}
+                columns={["Vehicle Name", "Connection Endpoint", "Extensions", "Last Takeoff", ""]}
+            >
+                {useMemo(() => {
+                    if (!vehicles.state) return;
+                    return vehicles.do().map(
+                        (vehicle, index) => {
+                            const {
+                                id,
+                                name,
+                                type,
+                                connection_baudrate,
+                                connection_endpoint,
+                                use_camera,
+                                use_servo,
+                                last_takeoff
+                            } = vehicle;
+                            const date = last_takeoff !== null ? new Date(last_takeoff) : false;
+                            const classes = "p-4";
+                            const deleteVehicle = async () => {
+                                await request.delete(`/api/vehicles/${id}`)
+                                    .then((response) => {
+                                        if (response.status === 204) {
+                                            vehicles.delete(id);
+                                        }
+                                    })
+                                    .catch((e) => {
+                                        if (e.response.status === 400) {
+                                            alert(`Error 400: ${e.response.data.detail}`);
+                                        }
+                                        console.log(e.message);
+                                    });
+                            }
+                            return (
+                                <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`}>
+                                    <td className={classes}>
+                                        <div className="flex items-center gap-3 justify-center">
+                                            <div className="flex flex-col">
+                                                <Typography placeholder={undefined}
+                                                            variant="small"
+                                                            {...!darkMode && {color: "blue-gray"}}
+                                                            className="font-normal dark:text-white">
+                                                    {name}
+                                                </Typography>
+                                                <Typography placeholder={undefined}
+                                                            variant="small"
+                                                            {...!darkMode && {color: "blue-gray"}}
+                                                            className="font-normal opacity-70 dark:text-white flex flex-wrap justify-center gap-1"
+                                                >
+                                                    {Types({id: type, icon: true, text: false, darkMode})}
+                                                </Typography>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className={classes}>
+                                        <div className="flex items-center gap-3 justify-center">
+                                            <div className="flex flex-col">
+                                                <Typography placeholder={undefined}
+                                                            variant="small"
+                                                            {...!darkMode && {color: "blue-gray"}}
+                                                            className="font-normal dark:text-white">
+                                                    {connection_endpoint}
+                                                </Typography>
+                                                <Typography placeholder={undefined}
+                                                            variant="small"
+                                                            {...!darkMode && {color: "blue-gray"}}
+                                                            className="font-normal opacity-70 dark:text-white"
+                                                >
+                                                    {connection_baudrate}
+                                                </Typography>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className={classes}>
+                                        <div className="w-max flex gap-3 mx-auto">
+                                            {use_camera && (
+                                                <Chip
+                                                    {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
+                                                    size="sm"
+                                                    value={'Camera'}
+                                                    color="deep-purple"
+                                                />
+                                            )}
+                                            {use_servo && (
+                                                <Chip
+                                                    {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
+                                                    size="sm"
+                                                    value={'Servo'}
+                                                    color="indigo"
+                                                />
+                                            )}
+                                            {!(use_camera || use_servo) && (
+                                                <Chip
+                                                    {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
+                                                    size="sm"
+                                                    value="No Extensions"
+                                                    color="red"
+                                                />
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className={classes}>
+                                        <Typography placeholder={undefined}
+                                                    variant="small"
+                                                    {...!darkMode && {color: "blue-gray"}}
+                                                    className="font-normal dark:text-white">
+                                            {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Takeoff"}
+                                        </Typography>
+                                    </td>
+                                    <td className={`${classes} flex gap-2 justify-end`}>
+                                        <Tooltip content={`Connect to ${vehicle.name}`}>
+                                            <IconButton placeholder={undefined}
+                                                        onClick={() => connectToVehicle(vehicle)}
+                                                        disabled={loading !== 0}
+                                                        className={`shadow dark:bg-d-quaternary/70`}
+                                                        size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                {loading === id ? (
+                                                    <svg
+                                                        className="animate-spin w-[14px] text-gray-800 dark:text-gray-400"
+                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24">
+                                                        <circle className="opacity-25" cx="12" cy="12" r="10"
+                                                                stroke="currentColor"
+                                                                strokeWidth="4"></circle>
+                                                        <path className="opacity-75" fill="currentColor"
+                                                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                    </svg>
+                                                ) : (<FontAwesomeIcon
+                                                    className={`text-gray-800 dark:text-gray-400`}
+                                                    icon={faSatelliteDish}/>)
+                                                }
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip content={`Edit ${name}`}>
+                                            <IconButton placeholder={undefined}
+                                                        disabled={loading === id}
+                                                        onClick={() => {
+                                                            setVehicle(vehicle);
+                                                            setFormOpen(true);
+                                                        }}
+                                                        className={`shadow dark:bg-d-quaternary/70`}
+                                                        size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                <FontAwesomeIcon
+                                                    className={`text-gray-800 dark:text-gray-400`}
+                                                    icon={faPenToSquare}/>
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip content={`Delete ${name}`}>
+                                            <IconButton placeholder={undefined}
+                                                        disabled={loading === id}
+                                                        onClick={() => {
+                                                            setHandle(() => deleteVehicle);
+                                                            setConfirmOpen(true);
+                                                        }}
+                                                        className={`shadow dark:bg-d-quaternary/70`}
+                                                        size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                <FontAwesomeIcon
+                                                    className={`text-gray-800 font-semibold dark:text-gray-400`}
+                                                    icon={faTrashCan}/>
+                                            </IconButton>
+                                        </Tooltip>
+                                    </td>
+                                </tr>
+                            )
+                                ;
+                        },
+                    )
+                }, [vehicles.state, darkMode, loading, filter])}
+            </Table>
             {vehicles.state && (
                 <>
                     <DialogWithForm state={{open: formOpen, setOpen: setFormOpen}}
@@ -129,255 +309,53 @@ export default function Vehicles() {
                     </DeletionConfirm>
                 </>
             )}
-            <CardHeader placeholder={undefined} floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
-                <div className={`mb-3 flex items-center justify-between gap-8`}>
-                    <div>
-                        <Typography placeholder={undefined}  variant="h5" {...!darkMode && {color: "blue-gray"}}
-                                    className={`dark:text-d-quinary`}>
-                            Vehicles list
-                        </Typography>
-                        <Typography placeholder={undefined}  variant="small" {...!darkMode && {color: "gray"}}
-                                    className="mt-1 font-normal dark:text-gray-400">
-                            See settings for vehicles
-                        </Typography>
-                    </div>
-                    <div className={`flex gap-2 items-center flex-wrap justify-end`}>
-                        <Tabs value="all" className="w-full md:w-max">
-                            <TabsHeader placeholder={undefined}
-                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
-                                indicatorProps={{
-                                    className:
-                                        "dark:bg-d-quaternary bg-blue-gray-100",
-                                }}
-                            >
-                                {[
-                                    {label: "All", value: "all"},
-                                    {label: "Servo", value: "servo"},
-                                    {label: "Camera", value: "camera"},
-                                    {label: "None", value: "none"},
-                                ].map(({label, value}) => (
-                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
-                                         onClick={(event) => setTab(event.currentTarget.id)}>
-                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
-                                    </Tab>
-                                ))}
-                            </TabsHeader>
-                        </Tabs>
-                        <div>
-                            <Button placeholder={undefined}
-                                onClick={() => {
-                                    setVehicle({
-                                        camera_endpoint: "",
-                                        connection_baudrate: 0,
-                                        connection_endpoint: "",
-                                        id: 0,
-                                        last_takeoff: "",
-                                        name: "",
-                                        type: 1,
-                                        use_camera: false,
-                                        use_servo: false,
-                                        servo_pins: [],
-                                    });
-                                    setFormOpen(true);
-                                }}
-                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
-                                <FontAwesomeIcon className="h-4 w-4" icon={faCirclePlus}/> <span
-                                className={`text-xs`}>Add vehicle</span>
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardBody placeholder={undefined} className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
-                <table className="w-full min-w-max table-auto text-center">
-                    <thead>
-                    <tr>
-                        {["Vehicle Name", "Connection Endpoint", "Extensions", "Last Takeoff", ""].map((head) => (
-                            <th
-                                key={head}
-                                className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
-                            >
-                                <Typography placeholder={undefined}
-                                    variant="small"
-                                    {...!darkMode && {color: "blue-gray"}}
-                                    className="font-normal leading-none opacity-70 dark:text-white"
-                                >
-                                    {head}
-                                </Typography>
-                            </th>
-                        ))}
-                    </tr>
-                    </thead>
+        </>
+    );
+}
 
-                    <tbody>
-                    {useMemo(() => {
-                        if (!vehicles.state) return;
-                        return vehicles.do().map(
-                            (vehicle, index) => {
-                                const {
-                                    id,
-                                    name,
-                                    type,
-                                    connection_baudrate,
-                                    connection_endpoint,
-                                    use_camera,
-                                    use_servo,
-                                    last_takeoff
-                                } = vehicle;
-                                const date = last_takeoff !== null ? new Date(last_takeoff) : false;
-                                const classes = "p-4";
-                                const deleteVehicle = async () => {
-                                    await request.delete(`/api/vehicles/${id}`)
-                                        .then((response) => {
-                                            if (response.status === 204) {
-                                                vehicles.delete(id);
-                                            }
-                                        })
-                                        .catch((e) => {
-                                            if (e.response.status === 400) {
-                                                alert(`Error 400: ${e.response.data.detail}`);
-                                            }
-                                            console.log(e.message);
-                                        });
-                                }
-                                return (
-                                    <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`}>
-                                        <td className={classes}>
-                                            <div className="flex items-center gap-3 justify-center">
-                                                <div className="flex flex-col">
-                                                    <Typography placeholder={undefined}
-                                                        variant="small"
-                                                        {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal dark:text-white">
-                                                        {name}
-                                                    </Typography>
-                                                    <Typography placeholder={undefined}
-                                                        variant="small"
-                                                        {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal opacity-70 dark:text-white flex flex-wrap justify-center gap-1"
-                                                    >
-                                                        {Types({id: type, icon: true, text: false, darkMode})}
-                                                    </Typography>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className={classes}>
-                                            <div className="flex items-center gap-3 justify-center">
-                                                <div className="flex flex-col">
-                                                    <Typography placeholder={undefined}
-                                                        variant="small"
-                                                        {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal dark:text-white">
-                                                        {connection_endpoint}
-                                                    </Typography>
-                                                    <Typography placeholder={undefined}
-                                                        variant="small"
-                                                        {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal opacity-70 dark:text-white"
-                                                    >
-                                                        {connection_baudrate}
-                                                    </Typography>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className={classes}>
-                                            <div className="w-max flex gap-3 mx-auto">
-                                                {use_camera && (
-                                                    <Chip
-                                                        {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
-                                                        size="sm"
-                                                        value={'Camera'}
-                                                        color="deep-purple"
-                                                    />
-                                                )}
-                                                {use_servo && (
-                                                    <Chip
-                                                        {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
-                                                        size="sm"
-                                                        value={'Servo'}
-                                                        color="indigo"
-                                                    />
-                                                )}
-                                                {!(use_camera || use_servo) && (
-                                                    <Chip
-                                                        {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
-                                                        size="sm"
-                                                        value="No Extensions"
-                                                        color="red"
-                                                    />
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td className={classes}>
-                                            <Typography placeholder={undefined}
-                                                variant="small"
-                                                {...!darkMode && {color: "blue-gray"}}
-                                                className="font-normal dark:text-white">
-                                                {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Takeoff"}
-                                            </Typography>
-                                        </td>
-                                        <td className={`${classes} flex gap-2 justify-end`}>
-                                            <Tooltip content={`Connect to ${vehicle.name}`}>
-                                                <IconButton placeholder={undefined} onClick={() => connectToVehicle(vehicle)}
-                                                            disabled={loading !== 0}
-                                                            className={`shadow dark:bg-d-quaternary/70`}
-                                                            size={"sm"} {...!darkMode && {variant: "text"}}>
-                                                    {loading === id ? (
-                                                        <svg
-                                                            className="animate-spin w-[14px] text-gray-800 dark:text-gray-400"
-                                                            xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                            viewBox="0 0 24 24">
-                                                            <circle className="opacity-25" cx="12" cy="12" r="10"
-                                                                    stroke="currentColor"
-                                                                    strokeWidth="4"></circle>
-                                                            <path className="opacity-75" fill="currentColor"
-                                                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                                        </svg>
-                                                    ) : (<FontAwesomeIcon
-                                                        className={`text-gray-800 dark:text-gray-400`}
-                                                        icon={faSatelliteDish}/>)
-                                                    }
-                                                </IconButton>
-                                            </Tooltip>
-                                            <Tooltip content={`Edit ${name}`}>
-                                                <IconButton placeholder={undefined}
-                                                    disabled={loading === id}
-                                                    onClick={() => {
-                                                        setVehicle(vehicle);
-                                                        setFormOpen(true);
-                                                    }}
-                                                    className={`shadow dark:bg-d-quaternary/70`}
-                                                    size={"sm"} {...!darkMode && {variant: "text"}}>
-                                                    <FontAwesomeIcon
-                                                        className={`text-gray-800 dark:text-gray-400`}
-                                                        icon={faPenToSquare}/>
-                                                </IconButton>
-                                            </Tooltip>
-                                            <Tooltip content={`Delete ${name}`}>
-                                                <IconButton placeholder={undefined}
-                                                    disabled={loading === id}
-                                                    onClick={() => {
-                                                        setHandle(() => deleteVehicle);
-                                                        setConfirmOpen(true);
-                                                    }}
-                                                    className={`shadow dark:bg-d-quaternary/70`}
-                                                    size={"sm"} {...!darkMode && {variant: "text"}}>
-                                                    <FontAwesomeIcon
-                                                        className={`text-gray-800 font-semibold dark:text-gray-400`}
-                                                        icon={faTrashCan}/>
-                                                </IconButton>
-                                            </Tooltip>
-                                        </td>
-                                    </tr>
-                                )
-                                    ;
-                            },
-                        )
-                    }, [vehicles.state, darkMode, loading, tab])}
-                    </tbody>
-                </table>
-            </CardBody>
-        </Card>
+
+type TabOptions = "all" | "servo" | "camera" | "none";
+const TableHeader: React.FC<{
+    setFormOpen: React.Dispatch<React.SetStateAction<boolean>>,
+    setVehicle: React.Dispatch<React.SetStateAction<IVehicleInfo>>,
+    setFilter: React.Dispatch<React.SetStateAction<TabOptions>>
+}> = ({setFormOpen, setVehicle, setFilter}) => {
+    return (
+        <div className={`flex gap-2 items-center flex-wrap justify-end`}>
+            <Tabs value="all" className="w-full md:w-max">
+                <TabsHeader placeholder={undefined}
+                            className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                            indicatorProps={{
+                                className:
+                                    "dark:bg-d-quaternary bg-blue-gray-100",
+                            }}
+                >
+                    {[
+                        {label: "All", value: "all"},
+                        {label: "Servo", value: "servo"},
+                        {label: "Camera", value: "camera"},
+                        {label: "None", value: "none"},
+                    ].map(({label, value}) => (
+                        <Tab placeholder={undefined} key={value} value={value} id={value}
+                             className={'dark:text-gray-200'}
+                             onClick={(event) => setFilter(event.currentTarget.id as TabOptions)}>
+                            &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                        </Tab>
+                    ))}
+                </TabsHeader>
+            </Tabs>
+            <div>
+                <Button placeholder={undefined}
+                        onClick={() => {
+                            setVehicle(initialVehicleState);
+                            setFormOpen(true);
+                        }}
+                        className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
+                    <FontAwesomeIcon className="h-4 w-4" icon={faCirclePlus}/> <span
+                    className={`text-xs`}>Add vehicle</span>
+                </Button>
+            </div>
+        </div>
     );
 }
 
@@ -497,10 +475,10 @@ export function DialogWithForm({
     return (
         <>
             <Dialog placeholder={undefined}
-                size="lg"
-                open={open}
-                handler={handleOpen}
-                className="bg-transparent shadow-none"
+                    size="lg"
+                    open={open}
+                    handler={handleOpen}
+                    className="bg-transparent shadow-none"
             >
                 <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
                     <CardHeader
@@ -509,7 +487,7 @@ export function DialogWithForm({
                         color={`${!darkMode ? "blue" : "blue-gray"}`}
                         className="mb-4 grid h-20 place-items-center "
                     >
-                        <Typography placeholder={undefined}  variant="h3" color="white">
+                        <Typography placeholder={undefined} variant="h3" color="white">
                             {vehicle.id !== 0 ? `Edit Vehicle` : `Create Vehicle`}
                         </Typography>
                     </CardHeader>
@@ -543,7 +521,7 @@ export function DialogWithForm({
                                     />
                                     {error.name !== undefined && error.name.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.name}
                                         </Typography>
@@ -576,7 +554,7 @@ export function DialogWithForm({
                                     />
                                     {error.connection_endpoint !== undefined && error.connection_endpoint.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.connection_endpoint}
                                         </Typography>
@@ -631,7 +609,7 @@ export function DialogWithForm({
                                     />
                                     {error.camera_endpoint !== undefined && error.camera_endpoint.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.camera_endpoint}
                                         </Typography>
@@ -667,7 +645,7 @@ export function DialogWithForm({
                                     />
                                     {error.servo_pins !== undefined && error.servo_pins.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.servo_pins}
                                         </Typography>
@@ -676,7 +654,7 @@ export function DialogWithForm({
                             </div>
                             <List placeholder={undefined} className={'flex-1'}>
                                 <ListItem placeholder={undefined}
-                                    className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
+                                          className="p-0 hover:bg-gray-300 focus:bg-gray-300 dark:hover:bg-blue-gray-300 dark:hover:text-white dark:focus:bg-blue-gray-300 dark:focus:text-white">
                                     <label
                                         htmlFor="vertical-list-react"
                                         className="flex w-full cursor-pointer items-center px-3 py-2"
@@ -702,11 +680,13 @@ export function DialogWithForm({
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography placeholder={undefined}  color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined}
+                                                        color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Camera
                                             </Typography>
-                                            <Typography placeholder={undefined}  variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small"
+                                                        color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Vehicle will use camera.
                                             </Typography>
@@ -741,11 +721,13 @@ export function DialogWithForm({
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography placeholder={undefined}  color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined}
+                                                        color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Servo
                                             </Typography>
-                                            <Typography placeholder={undefined}  variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small"
+                                                        color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Vehicle will use servo.
                                             </Typography>
@@ -753,7 +735,11 @@ export function DialogWithForm({
                                     </label>
                                 </ListItem>
                                 <List placeholder={undefined} className="grid grid-cols-2">
-                                    {(Types({icon: false, text: true, darkMode}) as string[]).map((type: string, index: number) => (
+                                    {(Types({
+                                        icon: false,
+                                        text: true,
+                                        darkMode
+                                    }) as string[]).map((type: string, index: number) => (
                                         <ListItem placeholder={undefined} key={index} className="p-0 auto-cols-fr">
                                             <label
                                                 htmlFor={`horizontal-list-${index}`}
@@ -777,7 +763,8 @@ export function DialogWithForm({
                                                         }}
                                                     />
                                                 </ListItemPrefix>
-                                                <Typography placeholder={undefined}  color={`${darkMode ? "white" : "blue-gray"}`}
+                                                <Typography placeholder={undefined}
+                                                            color={`${darkMode ? "white" : "blue-gray"}`}
                                                             className="font-medium">
                                                     {type}
                                                 </Typography>
@@ -788,7 +775,8 @@ export function DialogWithForm({
                             </List>
                         </CardBody>
                         <CardFooter placeholder={undefined} className="pt-0">
-                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}}
+                                    fullWidth
                                     className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
                                 <>

@@ -27,34 +27,140 @@ import {faPenToSquare, faTrashCan, faUserPlus} from "@fortawesome/free-solid-svg
 import {AxiosResponse, isAxiosError} from "axios";
 import {useRequest, useUsers} from "./utils/Hooks";
 import UsersSerializer from "./classes/UsersSerializer";
+import {Table} from "$/components/elements/Table.tsx";
 
+
+const initialUserState = {
+    id: 0,
+    is_active: false,
+    is_superuser: false,
+    reset_password: true,
+    last_login: "",
+    name: "",
+    nick_name: "",
+    password: "",
+    username: ""
+};
 export default function Users() {
     const users = useUsers();
     const request = useRequest()
-    const [tab, setTab] = useState<string>("both");
+    const [tab, setTab] = useState<TabOptions>("both");
     const {darkMode} = useContext(darkModeContext);
     const self = useContext(selfContext);
-
-    const [user, setUser] = useState<IUser & { password2?: string }>({
-        id: 0,
-        is_active: false,
-        is_superuser: false,
-        reset_password: true,
-        last_login: "",
-        name: "",
-        nick_name: "",
-        password: "",
-        username: ""
+    const [user, setUser] = useState<IUser & { password2?: string }>(initialUserState)
+    const [handleDelete, setHandleDelete] = useState<() => void>(() => {
     })
-    const [handleDelete, setHandleDelete] = useState<() => void>(() => {})
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
     if (tab !== "both") {
         users.is(tab === "active");
     }
     return (
-        <Card placeholder={undefined}
-            className={`w-full row-span-4 dark:bg-d-secondary ${!users.state && "opacity-60 cursor-progress"} shadow-[2px_2px_30px_#c9c9c9] dark:shadow-[2px_2px_30px_rgba(0,0,0,0.75)]`}>
+        <>
+            <Table
+                title={"Users list"}
+                description={"See information about all members"}
+                dependendOn={users.state !== undefined}
+                headerElement={<TableHeader setFilter={setTab} setUser={setUser} setFormOpen={setFormOpen}/>}
+                columns={["Username", "Status", "Last Login", ""]}
+            >
+
+                {useMemo(() => {
+                    if (!users.state) return;
+                    return users.do().map((u, index) => {
+                            const {id, name, username, is_active, is_superuser, last_login} = u;
+                            const date = last_login === null ? false : new Date(last_login);
+                            const classes = "p-4";
+                            return (
+                                <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`}>
+                                    <td className={classes}>
+                                        <div className="flex items-center gap-3 justify-center">
+                                            <div className="flex flex-col">
+                                                <Typography placeholder={undefined}
+                                                            variant="small"
+                                                            {...!darkMode && {color: "blue-gray"}}
+                                                            className="font-normal dark:text-white">
+                                                    {name}
+                                                </Typography>
+                                                <Typography placeholder={undefined}
+                                                            variant="small"
+                                                            {...!darkMode && {color: "blue-gray"}}
+                                                            className="font-normal opacity-70 dark:text-white"
+                                                >
+                                                    {username}
+                                                </Typography>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className={classes}>
+                                        <div className="w-max flex gap-3 mx-auto">
+                                            {is_superuser && (
+                                                <Chip
+                                                    {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
+                                                    size="sm"
+                                                    value={'Super'}
+                                                    color="orange"
+                                                />
+                                            )}
+                                            <Chip
+                                                {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
+                                                size="sm"
+                                                value={is_active ? "active" : "inactive"}
+                                                color={is_active ? "green" : "blue-gray"}
+                                            />
+                                        </div>
+                                    </td>
+                                    <td className={classes}>
+                                        <Typography placeholder={undefined}
+                                                    variant="small"
+                                                    {...!darkMode && {color: "blue-gray"}}
+                                                    className="font-normal dark:text-white">
+                                            {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Login"}
+                                        </Typography>
+                                    </td>
+                                    <td className={`${classes} flex gap-2 justify-end`}>
+                                        <Tooltip content={`Edit ${u.username}`}>
+                                            <IconButton placeholder={undefined} onClick={() => {
+                                                setUser({...u});
+                                                setFormOpen(true);
+                                            }}
+                                                        className={`shadow dark:bg-d-quaternary/70`}
+                                                        size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                <FontAwesomeIcon
+                                                    className={`text-gray-800 dark:text-gray-400`}
+                                                    icon={faPenToSquare}/>
+                                            </IconButton>
+                                        </Tooltip>
+                                        {id !== self?.id && (
+                                            <Tooltip content={`Delete ${u.username}`}>
+                                                <IconButton placeholder={undefined} onClick={() => {
+                                                    setHandleDelete(() => async () => {
+                                                        await request.delete(`/api/users/${u.id}`)
+                                                            .then((response) => {
+                                                                if (response.status === 204) {
+                                                                    users.delete(u.id)
+                                                                }
+                                                            })
+                                                            .catch(error => console.log(error.message));
+                                                    })
+                                                    setConfirmOpen(true);
+                                                }}
+                                                            className={`shadow dark:bg-d-quaternary/70`}
+                                                            size={"sm"} {...!darkMode && {variant: "text"}}>
+                                                    <FontAwesomeIcon
+                                                        className={`text-gray-800 font-semibold dark:text-gray-400`}
+                                                        icon={faTrashCan}/>
+                                                </IconButton>
+                                            </Tooltip>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        },
+                    )
+                }, [users.state, darkMode, self, tab])}
+
+            </Table>
             {users.state && (
                 <>
                     <DialogWithForm user={user} state={{open: formOpen, setOpen: setFormOpen}}
@@ -64,182 +170,54 @@ export default function Users() {
                     </ConfirmDialog>
                 </>
             )}
-            <CardHeader placeholder={undefined} floated={false} shadow={false} className={`dark:bg-d-secondary rounded-none overflow-visible`}>
-                <div className={`mb-3 flex items-center justify-between gap-8`}>
-                    <div>
-                        <Typography placeholder={undefined}  variant="h5" {...!darkMode && {color: "blue-gray"}}
-                                    className={`dark:text-d-quinary`}>
-                            Users list
-                        </Typography>
-                        <Typography placeholder={undefined} variant="small" {...!darkMode && {color: "gray"}}
-                                    className="mt-1 font-normal dark:text-gray-400">
-                            See information about all members
-                        </Typography>
-                    </div>
-                    <div className={`flex gap-2 items-center flex-wrap justify-end`} >
-                        <Tabs value="both" className="w-full md:w-max" >
-                            <TabsHeader
-                                placeholder={undefined}
-                                className="bg-gray-300 dark:bg-blue-gray-900 p-0"
-                                indicatorProps={{
-                                    className:
-                                        "dark:bg-d-quaternary bg-blue-gray-100",
-                                }}
-                            >
-                                {[
-                                    {label: "Both", value: "both"},
-                                    {label: "Active", value: "active"},
-                                    {label: "Inactive", value: "inactive"}
-                                ].map(({label, value}) => (
-                                    <Tab placeholder={undefined} key={value} value={value} id={value} className={'dark:text-gray-200'}
-                                         onClick={(event) => setTab(event.currentTarget.id)} >
-                                        &nbsp;&nbsp;{label}&nbsp;&nbsp;
-                                    </Tab >
-                                ))}
-                            </TabsHeader >
-                        </Tabs >
-                        <div >
-                            <Button
-                                placeholder={undefined}
-                                onClick={() => {
-                                    setUser({
-                                        id: 0,
-                                        username: "",
-                                        name: "",
-                                        reset_password: true,
-                                        is_active: true,
-                                        is_superuser: false,
-                                        last_login: "",
-                                    });
-                                    setFormOpen(true);
-                                }}
-                                className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm" >
-                                <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus} /> <span
-                                className={`text-xs`} >Add user</span >
-                            </Button >
-                        </div >
-                    </div>
-                </div>
-            </CardHeader>
-            <CardBody placeholder={undefined} className={`overflow-scroll px-0 max-h-[300px] rounded-b-2xl`}>
-                <table className="w-full min-w-max table-auto text-center">
-                    <thead>
-                    <tr>
-                        {["Username", "Status", "Last Login", ""].map((head) => (
-                            <th
-                                key={head}
-                                className="border-y dark:border-blue-gray-700 border-blue-gray-100 bg-gray-200 p-3 dark:bg-blue-gray-900"
-                            >
-                                <Typography placeholder={undefined}
-                                    variant="small"
-                                    {...!darkMode && {color: "blue-gray"}}
-                                    className="font-normal leading-none opacity-70 dark:text-white"
-                                >
-                                    {head}
-                                </Typography>
-                            </th>
-                        ))}
-                    </tr>
-                    </thead>
+        </>
+    );
+}
 
-                    <tbody>
-                    {useMemo(() => {
-                        if (!users.state) return;
-                        return users.do().map((u, index) => {
-                                const {id, name, username, is_active, is_superuser, last_login} = u;
-                                const date = last_login === null ? false : new Date(last_login);
-                                const classes = "p-4";
-                                return (
-                                    <tr key={index} className={`even:bg-gray-200 dark:even:bg-blue-gray-900`}>
-                                        <td className={classes}>
-                                            <div className="flex items-center gap-3 justify-center">
-                                                <div className="flex flex-col">
-                                                    <Typography placeholder={undefined}
-                                                        variant="small"
-                                                        {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal dark:text-white">
-                                                        {name}
-                                                    </Typography>
-                                                    <Typography placeholder={undefined}
-                                                        variant="small"
-                                                        {...!darkMode && {color: "blue-gray"}}
-                                                        className="font-normal opacity-70 dark:text-white"
-                                                    >
-                                                        {username}
-                                                    </Typography>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className={classes}>
-                                            <div className="w-max flex gap-3 mx-auto">
-                                                {is_superuser && (
-                                                    <Chip
-                                                        {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
-                                                        size="sm"
-                                                        value={'Super'}
-                                                        color="orange"
-                                                    />
-                                                )}
-                                                <Chip
-                                                    {...darkMode ? {variant: "filled"} : {variant: "ghost"}}
-                                                    size="sm"
-                                                    value={is_active ? "active" : "inactive"}
-                                                    color={is_active ? "green" : "blue-gray"}
-                                                />
-                                            </div>
-                                        </td>
-                                        <td className={classes}>
-                                            <Typography placeholder={undefined}
-                                                variant="small"
-                                                {...!darkMode && {color: "blue-gray"}}
-                                                className="font-normal dark:text-white">
-                                                {date ? date.toLocaleString('en-US', {timeZone: 'Europe/Istanbul'}) : "No Login"}
-                                            </Typography>
-                                        </td>
-                                        <td className={`${classes} flex gap-2 justify-end`}>
-                                            <Tooltip content={`Edit ${u.username}`}>
-                                                <IconButton placeholder={undefined} onClick={() => {
-                                                    setUser({...u});
-                                                    setFormOpen(true);
-                                                }}
-                                                            className={`shadow dark:bg-d-quaternary/70`}
-                                                            size={"sm"} {...!darkMode && {variant: "text"}}>
-                                                    <FontAwesomeIcon
-                                                        className={`text-gray-800 dark:text-gray-400`}
-                                                        icon={faPenToSquare}/>
-                                                </IconButton>
-                                            </Tooltip>
-                                            {id !== self?.id && (
-                                                <Tooltip content={`Delete ${u.username}`}>
-                                                    <IconButton placeholder={undefined} onClick={ () => {
-                                                        setHandleDelete(() => async () => {
-                                                                await request.delete(`/api/users/${u.id}`)
-                                                                    .then((response) => {
-                                                                    if (response.status === 204) {
-                                                                        users.delete(u.id)
-                                                                    }})
-                                                                    .catch(error => console.log(error.message));
-                                                            })
-                                                        setConfirmOpen(true);
-                                                    }}
-                                                                className={`shadow dark:bg-d-quaternary/70`}
-                                                                size={"sm"} {...!darkMode && {variant: "text"}}>
-                                                        <FontAwesomeIcon
-                                                            className={`text-gray-800 font-semibold dark:text-gray-400`}
-                                                            icon={faTrashCan}/>
-                                                    </IconButton>
-                                                </Tooltip>
-                                            )}
-                                        </td>
-                                    </tr>
-                                );
-                            },
-                        )
-                    }, [users.state, darkMode, self, tab])}
-                    </tbody>
-                </table>
-            </CardBody>
-        </Card>
+type TabOptions = "both" | "active" | "inactive";
+
+const TableHeader: React.FC<{
+    setFilter: React.Dispatch<React.SetStateAction<TabOptions>>,
+    setUser: React.Dispatch<React.SetStateAction<IUser>>,
+    setFormOpen: React.Dispatch<React.SetStateAction<boolean>>
+}> = ({setFilter, setUser, setFormOpen}) => {
+    return (
+        <div className={`flex gap-2 items-center flex-wrap justify-end`}>
+            <Tabs value="both" className="w-full md:w-max">
+                <TabsHeader
+                    placeholder={undefined}
+                    className="bg-gray-300 dark:bg-blue-gray-900 p-0"
+                    indicatorProps={{
+                        className:
+                            "dark:bg-d-quaternary bg-blue-gray-100",
+                    }}
+                >
+                    {[
+                        {label: "Both", value: "both"},
+                        {label: "Active", value: "active"},
+                        {label: "Inactive", value: "inactive"}
+                    ].map(({label, value}) => (
+                        <Tab placeholder={undefined} key={value} value={value} id={value}
+                             className={'dark:text-gray-200'}
+                             onClick={(event) => setFilter(event.currentTarget.id as TabOptions)}>
+                            &nbsp;&nbsp;{label}&nbsp;&nbsp;
+                        </Tab>
+                    ))}
+                </TabsHeader>
+            </Tabs>
+            <div>
+                <Button
+                    placeholder={undefined}
+                    onClick={() => {
+                        setUser(initialUserState);
+                        setFormOpen(true);
+                    }}
+                    className="flex items-center gap-3 dark:bg-d-quaternary/70" size="sm">
+                    <FontAwesomeIcon className="h-4 w-4" icon={faUserPlus}/> <span
+                    className={`text-xs`}>Add user</span>
+                </Button>
+            </div>
+        </div>
     );
 }
 
@@ -252,7 +230,7 @@ type DialogProps = {
     },
 }
 
-export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
+export function DialogWithForm({user: u, state, usersClass}: DialogProps) {
     const [user, setUser] = useState<IUser & { password2?: string }>({...u});
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest();
@@ -340,9 +318,9 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
             >
                 <Card placeholder={undefined} className="mx-auto w-full dark:bg-d-secondary">
                     <CardHeader placeholder={undefined}
-                        variant="gradient"
-                        color={`${!darkMode ? "blue" : "blue-gray"}`}
-                        className="mb-4 grid h-20 place-items-center "
+                                variant="gradient"
+                                color={`${!darkMode ? "blue" : "blue-gray"}`}
+                                className="mb-4 grid h-20 place-items-center "
                     >
                         <Typography placeholder={undefined} variant="h3" color="white">
                             {user.id !== 0 ? `Edit User` : `Create User`}
@@ -379,7 +357,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                     />
                                     {error.username !== undefined && error.username.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.username}
                                         </Typography>
@@ -412,7 +390,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                     />
                                     {error.nick_name !== undefined && error.nick_name.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.nick_name}
                                         </Typography>
@@ -446,7 +424,7 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                     />
                                     {error.password !== undefined && error.password.length !== 0 && (
                                         <Typography placeholder={undefined}
-                                            className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
+                                                    className="text-xs ml-2 mt-2 flex items-center gap-1 font-normal text-red-400"
                                         >
                                             {error.password}
                                         </Typography>
@@ -500,11 +478,13 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography placeholder={undefined} color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined}
+                                                        color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 User Active
                                             </Typography>
-                                            <Typography placeholder={undefined} variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small"
+                                                        color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Enable this user&apos;s activity status. </Typography>
                                         </div>
@@ -534,11 +514,13 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                                             />
                                         </ListItemPrefix>
                                         <div>
-                                            <Typography placeholder={undefined} color={`${darkMode ? "white" : "blue-gray"}`}
+                                            <Typography placeholder={undefined}
+                                                        color={`${darkMode ? "white" : "blue-gray"}`}
                                                         className="font-medium">
                                                 Password Reset Required
                                             </Typography>
-                                            <Typography placeholder={undefined} variant="small" color={`${darkMode ? "white" : "gray"}`}
+                                            <Typography placeholder={undefined} variant="small"
+                                                        color={`${darkMode ? "white" : "gray"}`}
                                                         className="font-normal opacity-70">
                                                 Require password reset upon first login.
                                             </Typography>
@@ -548,7 +530,8 @@ export function DialogWithForm({user:u, state, usersClass}: DialogProps) {
                             </List>
                         </CardBody>
                         <CardFooter placeholder={undefined} className="pt-0">
-                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}} fullWidth
+                            <Button placeholder={undefined} type="submit" {...!darkMode && {variant: "gradient"}}
+                                    fullWidth
                                     className={`flex justify-center items-center gap-3 dark:bg-d-quaternary/70`}
                                     disabled={!submitStatus.active}> {!submitStatus.loading ? "Submit" : (
                                 <>

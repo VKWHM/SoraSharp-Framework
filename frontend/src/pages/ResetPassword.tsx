@@ -82,7 +82,7 @@ export default function ResetPassword() {
     const {darkMode} = useContext(darkModeContext);
     const request = useRequest()
     const {name} = useContext(selfContext)!;
-    const alert = useContext(alertContext);
+    const {success: alert} = useContext(alertContext);
     const {setAuthenticated} = useContext(authContext);
     const [state, dispatch] = useReducer(reducer, initialState);
     const submitHandler = async () => {
@@ -94,7 +94,7 @@ export default function ResetPassword() {
         await request.put("/api/users/self", {password, reset_password: false})
             .then(response => {
                 if (response.status === 200) {
-                    alert("Password changed successfully", "green");
+                    alert("Password changed successfully");
                     setAuthenticated(false);
                 }
             })

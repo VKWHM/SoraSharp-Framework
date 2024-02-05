@@ -83,7 +83,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
 
     const [status, setStatus] = useState<boolean>(is_enable);
     const [loading, setLoading] = useState<boolean>(false);
-    const alert = useContext(alertContext);
+    const {error: alertError} = useContext(alertContext);
     const request = useRequest();
     const tdRef = useRef<HTMLTableDataCellElement>(null);
     const svgRef = useRef<SVGSVGElement>(null);
@@ -111,7 +111,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
             })
             .catch(error => {
                 if (error.response.status === 400) {
-                    alert(`Error 400: ${error.response.data.detail}`);
+                    alertError(`Error 400: ${error.response.data.detail}`);
                 }
                 console.log(error.message)
             })

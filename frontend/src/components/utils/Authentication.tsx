@@ -13,13 +13,13 @@ type Props = {
 export function RequireAuth({ children, check_password_reset }: Props): JSX.Element{
     const {authenticated} = useContext(authContext);
     const [self] = useSelfUser();
-    const alert = useContext(alertContext);
+    const {warning: alertWarning} = useContext(alertContext);
 
     if (!authenticated) {
         return <Navigate to={"/"} replace/>
     }
     if (check_password_reset && self?.reset_password) {
-        alert("Please reset your password before continue.", "amber")
+        alertWarning("Please reset your password before continue.");
         return <Navigate to={"/reset_password"} replace/>
     }
     return (

@@ -22,8 +22,29 @@ export const authContext = createContext<AuthContext>({
     setAuthenticated: () => {}
 });
 
-export type AlertContext = (text: string, color?: "blue" | "green" | "amber") => void;
-export const alertContext = createContext<AlertContext>(() => {
+// export type AlertContext = (text: string, color?: "blue" | "green" | "amber") => void;
+// export const alertContext = createContext<AlertContext>(() => {
+// });
+export type AlertType = {
+    timeout?: number,
+    timestampId: number,
+    content: string | React.ReactNode,
+    color: "blue" | "green" | "amber" | "red"
+}[];
+export interface AlertContext<T> {
+    info: (text: T) => void,
+    success: (text: T) => void,
+    warning: (text: T) => void,
+    error: (text: T) => void,
+    alerts: AlertType,
+    setAlerts?: React.Dispatch<React.SetStateAction<AlertType>>
+}
+export const alertContext = createContext<AlertContext<string | React.ReactNode>>({
+    info: () => {},
+    success: () => {},
+    warning: () => {},
+    error: () => {},
+    alerts: [],
 });
 export const selfContext = createContext<ISUser | undefined>(undefined);
 

@@ -34,7 +34,7 @@ export function useWebsocket(path: string): [WebSocket | null, () => void, React
 export function useRequest() {
     const {authenticated, setAuthenticated} = useContext(authContext);
     const request = axios.create();
-    const alert = useContext(alertContext);
+    const {error: alertError} = useContext(alertContext);
     request.interceptors.request.use(async (config) => {
         config.url = `${URL_ORIGIN}${config.url}`;
         if (authenticated && config.method !== "get") {
@@ -42,19 +42,20 @@ export function useRequest() {
         }
         return config;
     });
+    // TODO: Handle Message
     request.interceptors.response.use(response => response, error => {
         if (error.response) {
             switch (error.response.status) {
                 case 403:
-                    alert(`Error 403: Please login to access again.`);
+                    alertError(`Error 403: Please login to access again.`);
                     setAuthenticated(false);
                     break;
                 case 404:
                 case 451:
-                    alert(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
+                    alertError(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
                     break;
                 case 500:
-                    alert(`Error 500: Internal Server Error`);
+                    alertError(`Error 500: Internal Server Error`);
                     break;
 
             }

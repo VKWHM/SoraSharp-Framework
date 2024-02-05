@@ -100,7 +100,7 @@ export default function Vehicles() {
     const vehicles = useVehicles();
     const navigation = useNavigate();
     const request = useRequest();
-    const alert = useContext(alertContext);
+    const {error: alertError} = useContext(alertContext);
     const [vehicle, setVehicle] = useState<IVehicleInfo>(initialVehicleState)
     const [handle, setHandle] = useState<() => void>(() => {
     });
@@ -159,7 +159,7 @@ export default function Vehicles() {
                                     })
                                     .catch((e) => {
                                         if (e.response.status === 400) {
-                                            alert(`Error 400: ${e.response.data.detail}`);
+                                            alertError(`Error 400: ${e.response.data.detail}`);
                                         }
                                         console.log(e.message);
                                     });

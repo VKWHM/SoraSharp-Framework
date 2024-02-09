@@ -255,7 +255,7 @@ class Controller(metaclass=ABCMeta):
             self.connected = True
             Thread(target=asyncio.run, args=(self.broadcast_vehicle_status(),)).start()
 
-        except APIException as e:
+        except Exception as e:
             self.connected = False
             self.vehicle = None
             logger.error(f"Error: {e}. Cannot connect to the vehicle {self.model}.")

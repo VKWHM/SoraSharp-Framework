@@ -11,7 +11,7 @@ constantly==15.1.0
 coordinates-converter==0.1.0
 cryptography==42.0.0
 daphne==4.0.0
-Django==4.2.7
+Django==4.2.10
 django-cors-headers==4.2.0
 django-dirtyfields==1.9.2
 djangorestframework==3.14.0
@@ -28,7 +28,7 @@ pyasn1-modules==0.3.0
 pycparser==2.21
 pymavlink==2.4.40
 pyserial==3.5
-pyOpenSSL==23.2.0
+pyOpenSSL==24.0.0
 pyproj==3.6.0
 pytz==2023.3
 PyYAML==6.0.1

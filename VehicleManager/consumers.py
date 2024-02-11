@@ -52,36 +52,14 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
                         "payload": modes,
                     })
 
-    async def send_ready_state(self, event):
-        await self.send_json(content={
-            "type": "ready_state",
-            "payload": event['text'],
-        })
-
-    async def send_mission_status(self, event):
-        await self.send_json(content={
-            "type": "mission",
-            "payload": event['text'],
-        })
-
-    async def send_modes(self, event):
-        print(event['text'])
-        await self.send_json(content={
-            "type": "modes",
-            "payload": event['text'],
-        })
-
     async def send_log(self, event):
         await self.send_json(content={
             "type": "log",
             "payload": event['text'],
         })
 
-    async def send_status(self, event):
-        await self.send_json(content={
-            "type": "status",
-            "payload": event['text'],
-        })
+    async def notifier(self, event):
+        await self.send_json(content=event['text'])
 
     async def terminate(self, *args, **kwargs):
         await self.close()

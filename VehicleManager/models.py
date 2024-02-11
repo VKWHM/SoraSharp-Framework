@@ -4,7 +4,7 @@ from typing import NoReturn
 
 from django.db import models
 
-from VehicleManager.controllers import Controller
+from VehicleManager.controllers import BaseController
 
 
 class VehicleTypes(models.Model):
@@ -25,19 +25,19 @@ class VehicleModel(models.Model):
     last_home_coordinates = models.JSONField(null=True)
 
     # noinspection PyTypeChecker
-    def get_controller(self) -> Controller | NoReturn:
+    def get_controller(self) -> BaseController | NoReturn:
         module: ModuleType = importlib.import_module("VehicleManager.controllers")
         if hasattr(module, self.type.controller):
             controller = getattr(module, self.type.controller)
-            assert issubclass(controller, Controller)
+            assert issubclass(controller, BaseController)
             return controller(model=self, connection_string=self.connection_endpoint,
                               baudrate=self.connection_baudrate)
         else:
             raise AttributeError(f"Controller {self.type.controller} not found.")
 
     def delete(self, using=None, keep_parents=False):
-        if Controller.instances.get(self.id, None) is not None:
-            del Controller.instances[self.id]
+        if BaseController.instances.get(self.id, None) is not None:
+            del BaseController.instances[self.id]
         return super().delete(using, keep_parents)
 
     def __str__(self):

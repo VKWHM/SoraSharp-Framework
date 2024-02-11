@@ -45,10 +45,10 @@ def vehicle_controlling(request: Request, id: int) -> Response:
     try:
         match request.data:
             case {"command": "is_armable"}:
-                controller.check_is_armable()
+                controller.pre_arm()
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "arm"}:
-                controller.arm_vehicle()
+                controller.arm()
                 return Response(status=status.HTTP_202_ACCEPTED)
             case {"command": "change_mode", "mode": mode} if mode in controller.available_modes:
                 controller.logger.info(f"Change mode to {mode}")

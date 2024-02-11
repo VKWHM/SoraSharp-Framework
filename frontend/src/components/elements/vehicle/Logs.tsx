@@ -1,6 +1,5 @@
 import {useContext, useEffect, useMemo, useRef, useState} from "react";
 import {IconButton, Tab, Tabs, TabsHeader, Tooltip, Typography} from "@material-tailwind/react";
-import {Message} from "$/pages/Control.tsx";
 import {darkModeContext, socketContext} from "$/components/utils/Contexts.tsx";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faFloppyDisk, faTrashCan} from "@fortawesome/free-solid-svg-icons";
@@ -41,9 +40,9 @@ export default function Logs() {
     useEffect(() => {
         if (socket !== null) {
             socket.addEventListener("message", (event: MessageEvent) => {
-                const message: Message = JSON.parse(event.data);
-                if (message.type === "log") {
-                    setLogs(prev => new Set([...prev, message.payload]))
+                const message = JSON.parse(event.data);
+                if (message.log !== undefined) {
+                    setLogs(prev => new Set([...prev, message.log]))
                 }
             });
         }

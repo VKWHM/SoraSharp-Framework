@@ -99,10 +99,12 @@ class WebSocketLogHandler(logging.Handler):
         channel_layer = get_channel_layer()
         await channel_layer.group_send(
             self.group, {
-                "type": "send.log",
+                "type": "notifier",
                 "text": {
-                    "message": message,
-                    "level": level,
+                    "log": {
+                        "message": message,
+                        "level": level,
+                    }
                 }
             }
         )

@@ -1,5 +1,5 @@
 import {IBattery} from "$/types/Serializers.ts";
-import {memo, useContext} from "react";
+import {memo, useContext, useEffect, useState} from "react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faBatteryEmpty,
@@ -9,16 +9,29 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import {Typography} from "@material-tailwind/react";
 import {IconDefinition} from "@fortawesome/fontawesome-svg-core"
-import {darkModeContext} from "$/components/utils/Contexts.tsx";
+import {darkModeContext, socketContext} from "$/components/utils/Contexts.tsx";
 
-type Props = {
-    battery: IBattery | undefined,
-}
 const min_voltage = (voltage: number) => Math.floor(voltage / 3.27) * 3.27;
 const max_voltage = (voltage: number) => Math.floor(voltage / 3.27) * 4.2;
 
-export default memo(function Battery({battery}: Props) {
+export default memo(function Battery() {
     const {darkMode} = useContext(darkModeContext);
+    const {socket} = useContext(socketContext)
+    const [battery, setBattery] = useState<IBattery | undefined>(undefined);
+    useEffect(() => {
+        if (socket) {
+            socket.addEventListener('message', (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.battery) {
+                        setBattery(data.battery);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            });
+        }
+    }, [socket]);
     let icon: IconDefinition;
     let percentage: number = battery?.voltage !== undefined ? (battery.voltage - min_voltage(battery.voltage)) / (max_voltage(battery.voltage) - min_voltage(battery.voltage)) * 100 : 0;
     if (percentage >= 80) {

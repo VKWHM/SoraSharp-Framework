@@ -1,22 +1,29 @@
+export enum PTypes {
+    MISSION_CONTROLLER = "mission_controller",
+    CONTROL_HELPER = "control_helper",
+    AI_ALGORITHM = "ai_algorithm",
+}
+
+export const enum ReadyStatus {
+    NOT_CONNECTED = 0,
+    NOT_READY,
+    READY,
+    ON_MISSION,
+}
+
 export interface ISUser {
     id: number,
     is_superuser: boolean,
     name: string,
     reset_password: boolean,
     password?: string,
-    nick_name?:string,
+    nick_name?: string,
     last_login: null | string,
 }
 
 export interface IUser extends ISUser {
     username: string,
     is_active: boolean,
-}
-
-export enum PTypes  {
-    MISSION_CONTROLLER= "mission_controller",
-    CONTROL_HELPER= "control_helper",
-    AI_ALGORITHM= "ai_algorithm",
 }
 
 export interface IPInfo {
@@ -39,6 +46,7 @@ export interface IVehicleTypes {
     id: number,
     name: string,
 }
+
 export interface IVehicleInfo {
     id: number,
     name: string,
@@ -55,6 +63,7 @@ export interface IVehicleInfo {
 export enum VTypes {
     DRONE = 1,
 }
+
 export interface IBattery {
     voltage: number,
     current: number,
@@ -111,4 +120,9 @@ export interface IMissionRequirements {
         "default"?: any,
         "value"?: any,
     },
+}
+
+export interface IReadiness {
+    level: ReadyStatus,
+    msg: string,
 }

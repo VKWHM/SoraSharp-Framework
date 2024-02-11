@@ -52,12 +52,6 @@ class DroneStatusConsumer(AsyncJsonWebsocketConsumer):
                         "payload": modes,
                     })
 
-    async def send_log(self, event):
-        await self.send_json(content={
-            "type": "log",
-            "payload": event['text'],
-        })
-
     async def notifier(self, event):
         await self.send_json(content=event['text'])
 

@@ -1,3 +1,5 @@
+from typing import Never
+
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
@@ -25,7 +27,7 @@ def plugins_list_view(request: Request) -> Response:
 
 @superuser_required
 @api_view(['PUT', 'DELETE'])
-def plugins_update_delete_view(request: Request, id: int) -> Response:
+def plugins_update_delete_view(request: Request, id: int) -> Response | Never:
     try:
         plugin = Plugin.objects.get(id=id)
         match request.method:
@@ -40,6 +42,8 @@ def plugins_update_delete_view(request: Request, id: int) -> Response:
                     plugin.delete(force=False), plugin.information.delete()
                 except RuntimeError as e:
                     return Response(data={"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+                except FileNotFoundError as e:
+                    return Response(data={"detail": str(e)}, status=status.HTTP_404_NOT_FOUND)
                 else:
                     return Response(status=status.HTTP_204_NO_CONTENT)
     except Plugin.DoesNotExist:

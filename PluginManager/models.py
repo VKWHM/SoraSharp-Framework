@@ -45,12 +45,14 @@ class Plugin(models.Model):
     def delete(self, force=True, using=None, keep_parents=False):
         if not force and self.is_enable:
             raise RuntimeError(f"The {self.information.name} plugin is enabled. Please disable it first.")
+        self.information.delete()
+        result = super().delete(using, keep_parents)
         if not self.file.name:
-            raise RuntimeError(f"The {self.information.name} plugin is local. Please delete it manually.")
+            raise FileNotFoundError(f"The {self.information.name} plugin is local. Please delete it manually.")
         self.file.delete()
         if os.path.exists(os.path.join(PLUGINS_DIR, self.app_name)):
             shutil.rmtree(os.path.join(PLUGINS_DIR, self.app_name))
-        return super().delete(using, keep_parents)
+        return result
 
     def include_urls(self):
         urls = False
@@ -67,8 +69,14 @@ class Plugin(models.Model):
     def files_valid(self) -> (bool, str):
         match self.type:
             case "control_helper":
-                is_valid = os.path.exists(os.path.join(self.get_path(), "assets", "js", "main.js"))
-                msg = "" if is_valid else f"File 'assets/js/main.js' not found in {self.app_name} plugin."
+                try:
+                    js_asset = importlib.import_module(self.python_path).JS_ASSET
+                except AttributeError:
+                    is_valid = False
+                    msg = f"Attribute 'JS_ASSET' not found in {self.app_name} plugin."
+                else:
+                    is_valid = os.path.exists(os.path.join(self.get_path(), js_asset))
+                    msg = "" if is_valid else f"File '{js_asset}' not found in {self.app_name} plugin."
             case "mission_controller":
                 is_valid = os.path.exists(os.path.join(self.get_path(), "mission.py"))
                 msg = "" if is_valid else f"File 'mission.py' not found in {self.app_name} plugin."

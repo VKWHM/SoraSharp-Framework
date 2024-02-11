@@ -50,7 +50,6 @@ export function useRequest() {
                     alertError(`Error 403: Please login to access again.`);
                     setAuthenticated(false);
                     break;
-                case 404:
                 case 451:
                     alertError(`Error ${error.response.status}: ${error.response.data instanceof Array ? error.response.data.join(", ") : error.response.data.detail || error.response.data.type || "Unknown Error"}`);
                     break;

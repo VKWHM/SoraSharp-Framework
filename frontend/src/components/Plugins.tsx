@@ -83,7 +83,7 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
 
     const [status, setStatus] = useState<boolean>(is_enable);
     const [loading, setLoading] = useState<boolean>(false);
-    const {error: alertError} = useContext(alertContext);
+    const {error: alertError, warning: alertWarning} = useContext(alertContext);
     const request = useRequest();
     const tdRef = useRef<HTMLTableDataCellElement>(null);
     const svgRef = useRef<SVGSVGElement>(null);
@@ -99,7 +99,12 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
                 pluginClass.update(resposne.data);
                 setStatus(resposne.data.is_enable);
             })
-            .catch(error => console.log(error.message))
+            .catch(error => {
+                if (error.response.status === 400) {
+                    alertError(`Error 400: ${error.response.data.join(", ")}`);
+                }
+                console.log(error.message)
+            })
         setLoading(false);
     };
     const deletePluginHandler = async () => {
@@ -112,6 +117,10 @@ const Row = memo(function ({plugin, pluginClass, setOpen, setHandle}: RowProps) 
             .catch(error => {
                 if (error.response.status === 400) {
                     alertError(`Error 400: ${error.response.data.detail}`);
+                }
+                if (error.response.status === 404) {
+                    alertWarning(`Warning: ${error.response.data.detail}`);
+                    pluginClass.delete(plugin.id);
                 }
                 console.log(error.message)
             })

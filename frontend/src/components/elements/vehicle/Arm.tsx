@@ -1,16 +1,29 @@
-import {memo} from "react";
+import {memo, useContext, useEffect, useState} from "react";
 import {Button} from "@material-tailwind/react";
 import {useRequest} from "$/components/utils/Hooks.tsx";
-import {ReadyStatus} from "$/pages/Control.tsx";
 import {useParams} from "react-router-dom";
+import {socketContext} from "$/components/utils/Contexts.tsx";
 
-type Props = {
-    armed: boolean | undefined,
-    ready_state: ReadyStatus,
-}
-export default memo(function Mode({armed, ready_state}: Props) {
+export default memo(function Arm({isReady}: { isReady: boolean }) {
     const {id} = useParams();
     const request = useRequest();
+    const {socket} = useContext(socketContext)
+    const [armed, setArmed] = useState<boolean | undefined>(undefined);
+    useEffect(() => {
+        if (socket) {
+            socket.addEventListener('message', (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.armed !== undefined) {
+                        setArmed(data.armed);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            });
+        }
+    }, [socket]);
+
     const arm = async () => {
         if (armed) {
             return
@@ -19,7 +32,7 @@ export default memo(function Mode({armed, ready_state}: Props) {
     }
     return (
         <Button placeholder={undefined}
-                disabled={armed === undefined || ready_state !== ReadyStatus.READY}
+                disabled={!isReady}
                 variant={'gradient'}
                 color={!armed ? 'deep-orange' : 'orange'}
                 size={'sm'}

@@ -91,6 +91,12 @@ code {
         animation: wave 5s linear infinite;
     }
 
+    .animate-blue-wave {
+        background: linear-gradient(60deg, transparent 25%, rgba(0, 0, 255, 0.8) 25%, rgba(0, 0, 255, 0.8) 50%, transparent 50%, transparent 75%, rgba(0, 0, 255, 0.8) 75%, rgba(0, 0, 255, 0.8) 100%);
+        background-size: 200% 100%;
+        animation: wave 5s linear infinite;
+    }
+
 
 }
 

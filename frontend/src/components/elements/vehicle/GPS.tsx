@@ -1,16 +1,28 @@
 import {IGPS} from "$/types/Serializers.ts";
-import {memo, useContext} from "react";
+import {memo, useContext, useEffect, useState} from "react";
 import {Typography} from "@material-tailwind/react";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faSatellite} from "@fortawesome/free-solid-svg-icons";
-import {darkModeContext} from "$/components/utils/Contexts.tsx";
+import {darkModeContext, socketContext} from "$/components/utils/Contexts.tsx";
 
-type Prpos = {
-    gps: IGPS | undefined,
-}
-
-export default memo(function GPS({gps}: Prpos) {
+export default memo(function GPS() {
     const {darkMode} = useContext(darkModeContext);
+    const {socket} = useContext(socketContext)
+    const [gps, setGps] = useState<IGPS | undefined>(undefined);
+    useEffect(() => {
+        if (socket) {
+            socket.addEventListener('message', (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.gps_0) {
+                        setGps(data.gps_0);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            });
+        }
+    }, [socket]);
     return (
         <div className={`flex items-center gap-2 ${!gps && "opacity-30"}`}>
             <FontAwesomeIcon icon={faSatellite} size={'2xl'}

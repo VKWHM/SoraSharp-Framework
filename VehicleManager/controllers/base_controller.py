@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from threading import Event
-from typing import (TYPE_CHECKING, Any, DefaultDict, Dict, Never, Self,
-                    Type, Union, Tuple, Optional)
+from typing import (TYPE_CHECKING, Any, DefaultDict, Dict, Never, Optional,
+                    Self, Tuple, Type, Union)
 
 from channels.layers import get_channel_layer
 from dronekit import Vehicle, connect
@@ -19,9 +18,9 @@ from VehicleManager.schemas import WaitEvents
 from VehicleManager.utils import StatusListener, WebSocketLogHandler
 
 if TYPE_CHECKING:
-    from VehicleManager.notifiers.base_notifier import BaseNotifier
     from PluginManager.models import Plugin
     from VehicleManager.models import VehicleModel
+    from VehicleManager.notifiers.base_notifier import BaseNotifier
 
 logger = logging.getLogger("VehicleManager.controller.base_controller")
 
@@ -116,51 +115,6 @@ class BaseController(metaclass=ABCMeta):
             self._connection_event.set()
         self._connected = value
 
-    async def broadcast_vehicle_status(self):
-        counter = 0
-        while self._connected:
-            await self._channel_layer.group_send(self.group_name, {
-                'type': 'send.status',
-                'text': self._status,
-            })
-
-            if counter % 2 == 0:
-                await self._broadcast_mission_status()
-
-            try:
-                if counter % 2 == 0 and self.pre_arm():
-                    if self.vehicle.location.global_relative_frame.alt >= .5:
-                        await self._channel_layer.group_send(self.group_name, {
-                            'type': 'send.ready.state',
-                            'text': {
-                                "level": 2,
-                                "msg": "In the air",
-                            },
-                        })
-                    else:
-                        await self._channel_layer.group_send(self.group_name, {
-                            'type': 'send.ready.state',
-                            'text': {
-                                "level": 2,
-                                "msg": "Ready to fly",
-                            },
-                        })
-            except ArmingError as e:
-                await self._channel_layer.group_send(self.group_name, {
-                    'type': 'send.ready_state',
-                    'text': {
-                        "level": 1,  # Waiting for ready
-                        "msg": str(e)
-                    },
-                })
-
-            counter += 1
-            await asyncio.sleep(.7)
-        else:
-            await self._channel_layer.group_send(self.group_name, {
-                'type': 'terminate',
-            })
-
     def connect(self) -> None | Never:
         """
         Connect to the vehicle.
@@ -188,21 +142,39 @@ class BaseController(metaclass=ABCMeta):
         return None
 
     def arm(self) -> bool | Never:
+        """
+        Arms the vehicle if it is armable.
+
+        Returns:
+            bool: True if the vehicle is successfully armed, False otherwise.
+
+        Raises:
+            ArmingError: If the vehicle is not armable due to safety checks.
+        """
         if self.pre_arm():
             self.logger.info(f"Arming vehicle {self.model.name}...")
             self.vehicle.arm(wait=False)
             return True
         return False
 
-    def pre_arm(self) -> bool | Never:
+    def pre_arm(self, raise_error=True) -> bool | Never:
         """
-        Check if the vehicle is armable.
+        Checks if the vehicle is ready to be armed. This involves checking various readiness flags.
+
+        Args:
+            raise_error (bool): Determines whether to raise an ArmingError if the vehicle is not armable.
+                                Defaults to True.
+
+        Returns:
+            bool: True if the vehicle is ready to be armed, False otherwise.
 
         Raises:
-            ArmingError: If the vehicle is not armable due to safety checks.
+            ArmingError: If the vehicle is not ready to be armed and raise_error is True.
         """
         for _, message, event in self._ready_flags:
             if not event.is_set():
+                if not raise_error:
+                    return False
                 raise ArmingError(message)
         return True
 
@@ -252,18 +224,27 @@ class BaseController(metaclass=ABCMeta):
             if self._connected:
                 self.logger.error("Communication lost!")
                 vehicle.remove_attribute_listener("last_heartbeat", self._init_attr_last_heartbeat)
-                self.connected = False
+                self.disconnect()
 
     @abstractmethod
     def start_mission(self) -> None:
+        """
+        Start the mission for the vehicle. This method must be implemented in child classes.
+        """
         raise NotImplementedError("start_mission method must be implemented in child classes")
 
     @abstractmethod
     def cancel_mission(self) -> None:
+        """
+        Cancel the current mission for the vehicle. This method must be implemented in child classes.
+        """
         raise NotImplementedError("cancel_mission method must be implemented in child classes")
 
     @abstractmethod
     def _register_listeners(self) -> None:
+        """
+        Register attribute listeners for the vehicle. This method must be implemented in child classes.
+        """
         raise NotImplementedError("_register_listeners method must be implemented in child classes")
 
     def _register_object_listeners(self, module, prefix='') -> None:

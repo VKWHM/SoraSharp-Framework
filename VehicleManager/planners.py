@@ -193,9 +193,15 @@ class DroneMissionPlanner(metaclass=ABCMeta):
         Args:
             location (LocationGlobalRelative): Target location for the waypoint.
             airspeed (float|int, optional): Airspeed for the movement. Defaults to None.
+            break_condition (Callable[..., bool] | Event, optional): Condition to break the mission. It can be a callable
+                                                                    function or an Event. Defaults to None.
 
         Returns:
             MissionCommand: A named tuple containing mission command and its arguments.
+
+        Raises:
+            AssertionError: If the location is not a LocationGlobalRelative instance, or if the airspeed is not a float or int,
+                            or if the break_condition is not a callable or Event.
         """
         assert isinstance(location, LocationGlobalRelative), "Location must be a LocationGlobalRelative instance."
         arguments = [location]
@@ -203,9 +209,9 @@ class DroneMissionPlanner(metaclass=ABCMeta):
             assert (isinstance(airspeed, float) or isinstance(airspeed, int)), "Airspeed must be a float or int."
             arguments.append(float(airspeed))
         if break_condition is not None:
-            assert isinstance(break_condition, Callable) or isinstance(break_condition, Event), \
+            assert callable(break_condition) or isinstance(break_condition, Event), \
                 "Break condition must be a callable or Event."
-            if isinstance(break_condition, Callable):
+            if callable(break_condition):
                 break_condition = self._di.resolve(break_condition)
             arguments.append(break_condition)
         return MissionCommand(MissionCommandTypes.GOTO_WAYPOINT, *arguments)
@@ -301,6 +307,11 @@ class DroneMissionPlanner(metaclass=ABCMeta):
 
 
 class DroneMissionRequirements(metaclass=ABCMeta):
+    """
+    This class defines the requirements for a drone mission. It includes attributes such as battery level,
+    servo count, camera availability, vehicle capabilities, autopilot version, and mission-specific fields.
+    It also provides methods to validate these requirements and parse the mission fields.
+    """
     battery: Optional[float] = NotImplemented
     servo: Optional[int] = NotImplemented
     camera: Optional[bool] = NotImplemented
@@ -346,6 +357,21 @@ class DroneMissionRequirements(metaclass=ABCMeta):
                 raise MissionPreparingError(f"Autopilot version must be {self.autopilot_version}.")
 
     def validate_fields(self, data: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Validates the mission requirements fields. It checks if the provided fields are valid and match the expected types.
+        If a field is invalid or does not match the expected type, a MissionPreparingError is raised.
+
+        Args:
+            data (Dict[str, Dict[str, Any]]): A dictionary containing the fields to be validated. Each key is a field name
+                                               and the value is another dictionary containing the field's type and value.
+
+        Returns:
+            Dict[str, Any]: A dictionary containing the validated fields. Each key is a field name and the value is the
+                            validated field value.
+
+        Raises:
+            MissionPreparingError: If a field is invalid or does not match the expected type.
+        """
         results = {}
         for k, v in data.items():
             if k not in self.fields:
@@ -385,7 +411,15 @@ class DroneMissionRequirements(metaclass=ABCMeta):
 
     def parse_fields(self) -> Dict[str, Any]:
         """
-        Get the fields of the mission requirements.
+        Retrieves the fields of the mission requirements. It checks if the fields are valid and match the expected types.
+        If a field is invalid or does not match the expected type, a ValueError is raised.
+
+        Returns:
+            Dict[str, Any]: A dictionary containing the fields. Each key is a field name and the value is the
+                            field's attributes including its type, name, description, and optional default value and required status.
+
+        Raises:
+            ValueError: If a field is invalid or does not match the expected type.
         """
         if self.fields is NotImplemented or self.fields is None or len(self.fields) == 0:
             return {}

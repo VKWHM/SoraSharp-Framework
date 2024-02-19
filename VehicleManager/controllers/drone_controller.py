@@ -4,15 +4,16 @@ from threading import Event
 from typing import Callable, Never
 
 from django.utils import timezone
-from dronekit import (LocationGlobalRelative,
-                      VehicleMode)
+from dronekit import LocationGlobalRelative, VehicleMode
 from pymavlink import mavutil
 
-from VehicleManager.exceptions import MissionError, ArmingError
+from VehicleManager.exceptions import ArmingError, MissionError
 from VehicleManager.notifiers.drone_notifier import DroneNotifier
 from VehicleManager.planners import DroneMissionPlanner
-from VehicleManager.schemas import MissionCommand, MissionCommandTypes, WaitEvents
+from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
+                                    WaitEvents)
 from VehicleManager.utils import StatusListener, get_distance_metres
+
 from .base_controller import BaseController
 
 logger = logging.getLogger("VehicleManager.controller.drone_controller")
@@ -33,15 +34,17 @@ class DroneController(BaseController):
             *self._ready_flags
         )
 
-    def pre_arm(self) -> bool | Never:
+    def pre_arm(self, raise_error=True) -> bool | Never:
         if not self.vehicle.is_armable:
-            if self.vehicle.mode == "INITIALISING":
+            if not raise_error:
+                return False
+            elif self.vehicle.mode == "INITIALISING":
                 raise ArmingError("Safety switch is not in the correct position.")
-            if self.vehicle.gps_0.fix_type is not None and self.vehicle.gps_0.fix_type > 1:
+            elif self.vehicle.gps_0.fix_type is not None and self.vehicle.gps_0.fix_type > 1:
                 raise ArmingError("Waiting for GPS fix.")
-            if not self.vehicle._ekf_predposhorizabs:
+            elif not self.vehicle._ekf_predposhorizabs:
                 raise ArmingError("EKF Prediction Position Horizontal Absolute Error.")
-        return super().pre_arm()
+        return super().pre_arm(raise_error)
 
     def _init_msg_HEARTBEAT(self, vehicle, _, m):
         if m.type == mavutil.mavlink.MAV_TYPE_GCS:

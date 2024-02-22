@@ -1,38 +1,38 @@
 import logging
 import time
 from threading import Event
-from typing import Callable, Never
+from typing import Never
 
 from django.utils import timezone
 from dronekit import LocationGlobalRelative, VehicleMode
 from pymavlink import mavutil
 
+from PluginManager.controller_plugin_interfaces import MissionPluginInterface
 from VehicleManager.exceptions import ArmingError, MissionError
+from VehicleManager.models import VehicleModel
 from VehicleManager.notifiers.drone_notifier import DroneNotifier
-from VehicleManager.planners import DroneMissionPlanner
+from VehicleManager.planners.drone_planner import DroneMissionPlanner
 from VehicleManager.schemas import (MissionCommand, MissionCommandTypes,
                                     WaitEvents)
 from VehicleManager.utils import StatusListener, get_distance_metres
-
 from .base_controller import BaseController
 
 logger = logging.getLogger("VehicleManager.controller.drone_controller")
 
 
-class DroneController(BaseController):
+class DroneController(BaseController, MissionPluginInterface):
     notifier: DroneNotifier
     type = "drone"
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, connection_string: str, baudrate: int, model: VehicleModel):
         if getattr(self, 'initialized', False):
             return  # to prevent re-initialization
-        super().__init__(*args, **kwargs)
-        self.notifier = DroneNotifier(self.group_name, self.pre_arm)
         self._ready_flags = (
             WaitEvents("attitude", "Waiting for attitude information...", Event()),
             WaitEvents("gps_0", "Waiting for GPS fix...", Event()),
-            *self._ready_flags
         )
+        self.notifier = DroneNotifier(f"vehicle_{model.pk}", self.pre_arm)
+        super().__init__(connection_string, baudrate, model)
 
     def pre_arm(self, raise_error=True) -> bool | Never:
         if not self.vehicle.is_armable:
@@ -78,29 +78,18 @@ class DroneController(BaseController):
                     break
         self.vehicle.remove_message_listener("gps_0", self._init_attr_gps_0)
 
+    def _attr_mode(self, _, __, value: VehicleMode):
+        if value.name != "GUIDED":
+            if self.on_mission:
+                self.logger.critical(f"Unexpected mode change to {value.name}.")
+                self.on_mission = False
+                self._listener.cancel()
+
     def _register_listeners(self):
         self._register_object_listeners(self, "init")
+        self._register_object_listeners(self)
         self._register_object_listeners(self.notifier)
-        # drone_plugins = Plugin.objects.filter(is_enable=True,
-        #                                       type__in=[TYPE_DRONE_PLUGIN, TYPE_DRONE_MISSION_CONTROLLER])
-        # for plugin in drone_plugins:
-        #     module = plugin.get_module()
-        #     self._register_object_listeners(module)
         logger.debug("listeners are registered.")
-
-    def _set_servo(self, channel, pwm_value):
-
-        # Construct the MAVLink command to set servo output
-        msg = self.vehicle.message_factory.command_long_encode(
-            0, 0,  # target system, target component
-            mavutil.mavlink.MAV_CMD_DO_SET_SERVO,  # command
-            0,  # confirmation
-            channel,  # servo number
-            pwm_value,  # servo PWM value
-            0, 0, 0, 0, 0)  # unused parameters
-
-        # Send the MAVLink command
-        self.vehicle.send_mavlink(msg)
 
     @property
     def on_mission(self) -> bool:
@@ -198,7 +187,7 @@ class DroneController(BaseController):
                             "current_step": mission.current_step,
                             "step_info": f"Step {mission.current_step}: Go to lat:{location.lat:.4f} lon:{location.lon:.4f} alt:{location.alt:.2f}"
                         })
-                        if isinstance(command.arguments[-1], Callable) or isinstance(command.arguments[-1], Event):
+                        if callable(command.arguments[-1]) or isinstance(command.arguments[-1], Event):
                             break_condition = command.arguments[-1]
                             self.vehicle.simple_goto(*command.arguments[:-1])
                         else:
@@ -241,7 +230,8 @@ class DroneController(BaseController):
                         is_global = command.arguments[-1]
                         self.notifier.mission({
                             "current_step": mission.current_step,
-                            "step_info": f"Step {mission.current_step}: {command.arguments[:3]} {'Global' if is_global else 'Local'} Ned Velocity"
+                            "step_info": f"Step {mission.current_step}: {command.arguments[:3]} "
+                                         f"{'Global' if is_global else 'Local'} Ned Velocity"
                         })
                         if is_global:
                             self._send_global_velocity(*command.arguments[:-1])
@@ -274,11 +264,13 @@ class DroneController(BaseController):
 
             else:
                 self.vehicle.mode = "RTL"
-                self.logger.info(f"Misson is completed. Vehicle is returning to launch.")
+                self.logger.info(f"Mission is completed. Vehicle is returning to launch.")
             time.sleep(2)
             self.on_mission = False
 
         except (KeyboardInterrupt, Exception) as e:
+            if isinstance(e, MissionError):
+                raise e
             if self.vehicle.system_status.state in ("ACTIVE", "EMERGENCY", "CRITICAL"):
                 if self.vehicle.mode != "LAND":
                     self.vehicle.mode = "RTL"
@@ -292,6 +284,20 @@ class DroneController(BaseController):
             self.on_mission = False
             self._listener.cancel()
         self.vehicle.mode = "RTL"
+
+    def _set_servo(self, channel, pwm_value):
+
+        # Construct the MAVLink command to set servo output
+        msg = self.vehicle.message_factory.command_long_encode(
+            0, 0,  # target system, target component
+            mavutil.mavlink.MAV_CMD_DO_SET_SERVO,  # command
+            0,  # confirmation
+            channel,  # servo number
+            pwm_value,  # servo PWM value
+            0, 0, 0, 0, 0)  # unused parameters
+
+        # Send the MAVLink command
+        self.vehicle.send_mavlink(msg)
 
     def _send_global_velocity(self, velocity_x, velocity_y, velocity_z, duration):
         """

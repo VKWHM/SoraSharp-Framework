@@ -9,7 +9,6 @@ from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 
 from PluginManager.models import Plugin
-from SoraSharp import TYPE_MISSION_CONTROLLER
 from SoraSharp.utils.decorators import SuperuserRequiredMixin
 from VehicleManager.exceptions import (ArmingError, MissionError,
                                        MissionPreparingError)
@@ -36,7 +35,8 @@ def vehicle_controlling(request: Request, id: int) -> Response:
                 controller.cancel_mission()
                 return Response(status=status.HTTP_202_ACCEPTED)
             else:
-                return Response({"detail": "No mission to do cancel"}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+                return Response({"detail": "No mission to do cancel"},
+                                status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
 
     if controller.on_mission:
         msg = f"The vehicle {vehicle.name} has already started mission. You can't send command to it."
@@ -54,13 +54,17 @@ def vehicle_controlling(request: Request, id: int) -> Response:
                 controller.logger.info(f"Change mode to {mode}")
                 controller.vehicle.mode = mode
                 return Response(status=status.HTTP_202_ACCEPTED)
-            case {"command": "set_mission", "id": mission_id, **dict_} if isinstance(mission_id, int):
-                plugin = Plugin.objects.get(id=mission_id, type=TYPE_MISSION_CONTROLLER, is_enable=True)
-                s = controller.set_mission_plugin(plugin, dict_.get("data", None))
-                if isinstance(s, dict):
+            case {"command": "set_mission", "id": mission_id, **dict_} if getattr(controller, "mission_acceptability",
+                                                                                  False) and isinstance(mission_id,
+                                                                                                        int):
+                if dict_.get("data") is not None:
+                    if controller.set_mission_fields(dict_["data"], mission_id):
+                        return Response(status=status.HTTP_202_ACCEPTED)
+                s = controller.set_mission_plugin(mission_id)
+                if s is not None:
                     return Response(s, status=status.HTTP_200_OK)
                 return Response(status=status.HTTP_202_ACCEPTED)
-            case {"command": "start_mission"}:
+            case {"command": "start_mission"} if getattr(controller, "mission_acceptability", False):
                 controller.start_mission()
                 return Response(status=status.HTTP_202_ACCEPTED)
             case _:
@@ -71,6 +75,10 @@ def vehicle_controlling(request: Request, id: int) -> Response:
     except (MissionError, AssertionError) as e:
         controller.logger.error(str(e))
         return Response({"detail": str(e)}, status=status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS)
+
+    except Exception as e:
+        controller.logger.critical(str(e))
+        return Response({"detail": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     except Plugin.DoesNotExist:
         raise NotFound("Plugin mission not enabled or not incompatible.")

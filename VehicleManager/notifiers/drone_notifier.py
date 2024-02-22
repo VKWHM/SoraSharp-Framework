@@ -182,15 +182,8 @@ class DroneNotifier(BaseNotifier):
                     }, True)
                     return
                 case _:  # AUTO, LOITER, etc
-                    if m := self.get('mission'):
-                        if m.get('total_steps', -1) > m.get('current_step', -1):
-                            self.set('readiness', {
-                                'level': 1,
-                                'msg': 'Unexpected situation, mission paused.',
-                            }, True)
-                            return
                     self.set('readiness', {
-                        'level': 1,
+                        'level': 2,
                         'msg': 'Waiting for GUIDED mode',
                     }, True)
                     return

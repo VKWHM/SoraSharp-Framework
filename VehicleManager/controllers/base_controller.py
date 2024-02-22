@@ -2,23 +2,17 @@ from __future__ import annotations
 
 import logging
 from abc import ABCMeta, abstractmethod
-from collections import defaultdict
 from threading import Event
-from typing import (TYPE_CHECKING, Any, DefaultDict, Dict, Never, Optional,
-                    Self, Tuple, Type, Union)
+from typing import (TYPE_CHECKING, Never, Self)
 
 from channels.layers import get_channel_layer
 from dronekit import Vehicle, connect
 
-from VehicleManager.exceptions import (ArmingError, MissionPreparingError,
-                                       VehicleConnectionError)
-from VehicleManager.planners import (DroneMissionPlanner,
-                                     DroneMissionRequirements)
+from VehicleManager.exceptions import (ArmingError, VehicleConnectionError)
 from VehicleManager.schemas import WaitEvents
 from VehicleManager.utils import StatusListener, WebSocketLogHandler
 
 if TYPE_CHECKING:
-    from PluginManager.models import Plugin
     from VehicleManager.models import VehicleModel
     from VehicleManager.notifiers.base_notifier import BaseNotifier
 
@@ -26,22 +20,20 @@ logger = logging.getLogger("VehicleManager.controller.base_controller")
 
 
 class BaseController(metaclass=ABCMeta):
-    instances: Dict[int, Self] = {}
+    instances: dict[int, Self] = {}
     type: str = NotImplemented
     initialized: bool = False
     model: VehicleModel
     notifier: BaseNotifier
     group_name: str
-    _listener: Union[StatusListener, None]
-    _status: DefaultDict[str, Union[Dict, Any]]
-    _mission_status: DefaultDict
-    _mission_plan: Union[Type[DroneMissionPlanner], None]
-    _mission_requirements: Union[Type[DroneMissionRequirements], None]
+    logger: logging.Logger
+    _listener: StatusListener | None
     _start_event: Event
     _connection_event: Event
     _connected: bool
-    _ready_flags: Tuple[WaitEvents, ...]
+    _ready_flags: tuple[WaitEvents, ...]
 
+    # noinspection PyTypeChecker
     def __new__(cls, model, *args, **kwargs):
         """
         Create a new instance of the Controller class or return an existing one for the same model.
@@ -61,7 +53,7 @@ class BaseController(metaclass=ABCMeta):
         return cls.instances[int(model.pk)]
 
     # noinspection PyTypeChecker
-    def __init__(self, connection_string: str, baudrate: int, model):
+    def __init__(self, connection_string: str, baudrate: int, model: VehicleModel):
         """
         Initialize the Controller.
 
@@ -88,20 +80,18 @@ class BaseController(metaclass=ABCMeta):
         self.logger.setLevel(logging.DEBUG)
 
         self._ready_flags = (
+            *(self._ready_flags if hasattr(self, "_ready_flags") else ()),
             WaitEvents("armed", "Waiting for the vehicle to become armable...", Event()),
             WaitEvents("mode", "Waiting for the vehicle to enter a mode...", Event()),
             WaitEvents("parameters", "Waiting for parameter download...", Event()),
         )
         self._listener = None
-        self._status = defaultdict(dict)
-        self._mission_status = defaultdict(dict)
         self._channel_layer = get_channel_layer()
-        self._mission_plan = None
-        self._mission_requirements = None
         self._start_event = Event()
         self._connection_event = Event()
         self._connection_event.set()
         self._connected = False
+        super().__init__()
 
     @property
     def connected(self):
@@ -177,39 +167,6 @@ class BaseController(metaclass=ABCMeta):
                     return False
                 raise ArmingError(message)
         return True
-
-    def set_mission_plugin(self, plugin: Plugin, fields: Optional[Dict[str, Dict[str, Any]]] = None) -> Never | Dict[
-        str, Any] | None:
-        """
-        Set the mission plugin for the controller.
-        Args:
-            plugin (Plugin): The mission plugin.
-            fields (Dict[str, Dict[str, Any]]): The fields for the mission.
-        """
-        if not self._connected:
-            raise MissionPreparingError("The vehicle is not connected.")
-        if plugin.vehicle.name != self.type:
-            raise MissionPreparingError("The type of Mission is not compatible with Vehicle.")
-        for flag in self._ready_flags:
-            match flag:
-                case ("parameters", msg, event) if not event.is_set():
-                    self.logger.info(f"Require parameters for setting mission. {msg}")
-                    event.wait()
-        mission_module = getattr(plugin.get_module(), "mission")
-        self._mission_plan: Type[DroneMissionPlanner] = mission_module.Plan
-        if self._mission_requirements is None or self._mission_requirements.plugin_id != plugin.id:
-            self._mission_requirements: DroneMissionRequirements = mission_module.Requirements(self.vehicle, self.model,
-                                                                                               plugin.id)
-        req_fields = self._mission_requirements.parse_fields()  # type: ignore
-        if len(req_fields) and fields is None:
-            return req_fields
-        elif len(req_fields) and fields is not None:
-            validated_data = self._mission_requirements.validate_fields(fields)  # type: ignore
-            for key, value in validated_data.items():
-                setattr(self._mission_plan, key, value)
-        self.notifier.mission({"mission_plugin_id": plugin.id})
-        self.logger.info(f"Mission plugin {plugin} is set.")
-        return None
 
     def _init_attr_parameters(self, *_):
         for flag in self._ready_flags:

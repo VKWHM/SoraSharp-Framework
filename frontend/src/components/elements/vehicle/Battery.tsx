@@ -30,6 +30,8 @@ export default memo(function Battery() {
                     console.error(e);
                 }
             });
+        } else {
+            setBattery(undefined);
         }
     }, [socket]);
     let icon: IconDefinition;

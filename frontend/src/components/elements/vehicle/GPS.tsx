@@ -21,6 +21,8 @@ export default memo(function GPS() {
                     console.error(e);
                 }
             });
+        } else {
+            setGps(undefined);
         }
     }, [socket]);
     return (

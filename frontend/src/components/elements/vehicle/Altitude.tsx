@@ -21,6 +21,8 @@ export default memo(function Altitude() {
                     console.error(e);
                 }
             });
+        } else {
+            setLocation(undefined);
         }
     }, [socket]);
     return (

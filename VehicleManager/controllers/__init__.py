@@ -1,7 +1,7 @@
-from .base_controller import BaseController
-from .drone_controller import DroneController
-
-__all__ = [
-    "DroneController",
-    "BaseController",
-]
+CONTROLLERS = {
+    1: {
+        "name": "Drone Controller",
+        "module": "drone_controller",
+        "class": "DroneController",
+    },
+}

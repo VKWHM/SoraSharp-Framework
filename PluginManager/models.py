@@ -66,7 +66,7 @@ class Plugin(models.Model):
     def get_path(self):
         return os.path.join(PLUGINS_DIR, self.app_name)
 
-    def files_valid(self) -> (bool, str):
+    def files_valid(self) -> tuple[bool, str]:
         match self.type:
             case "control_helper":
                 try:

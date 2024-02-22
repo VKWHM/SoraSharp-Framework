@@ -17,7 +17,7 @@ class VehicleListCreateViewTest(TestCase):
         }
         self.superuser = User.objects.create_superuser(**self.superuser_credentials)
         self.superuser.save()
-        self.vehicle_type = VehicleTypes.objects.create(name="Type 1", controller="YourController")
+        self.vehicle_type = VehicleTypes.objects.create(name="Type 1", controller=999)
         self.vehicle_model = VehicleModel.objects.create(
             name="Model 1",
             type=self.vehicle_type,
@@ -61,7 +61,7 @@ class VehicleGetUpdateDeleteViewTest(TestCase):
         }
         self.superuser = User.objects.create_superuser(**self.superuser_credentials)
         self.superuser.save()
-        self.vehicle_type = VehicleTypes.objects.create(name="Type 1", controller="YourController")
+        self.vehicle_type = VehicleTypes.objects.create(name="Type 1", controller=999)
         self.vehicle_model = VehicleModel.objects.create(
             name="Model 1",
             type=self.vehicle_type,

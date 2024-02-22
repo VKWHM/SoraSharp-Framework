@@ -4,12 +4,13 @@ from typing import NoReturn
 
 from django.db import models
 
-from VehicleManager.controllers import BaseController
+from VehicleManager.controllers.base_controller import BaseController
+from VehicleManager.controllers import CONTROLLERS
 
 
 class VehicleTypes(models.Model):
     name = models.CharField(max_length=55, unique=True)
-    controller = models.CharField(max_length=255)
+    controller = models.IntegerField(unique=True)
 
 
 class VehicleModel(models.Model):
@@ -26,14 +27,14 @@ class VehicleModel(models.Model):
 
     # noinspection PyTypeChecker
     def get_controller(self) -> BaseController | NoReturn:
-        module: ModuleType = importlib.import_module("VehicleManager.controllers")
-        if hasattr(module, self.type.controller):
-            controller = getattr(module, self.type.controller)
+        if self.type.controller in CONTROLLERS.keys():
+            module: ModuleType = importlib.import_module(f"VehicleManager.controllers.{CONTROLLERS[self.type.controller]['module']}")
+            controller = getattr(module, CONTROLLERS[self.type.controller]['class'])
             assert issubclass(controller, BaseController)
             return controller(model=self, connection_string=self.connection_endpoint,
                               baudrate=self.connection_baudrate)
         else:
-            raise AttributeError(f"Controller {self.type.controller} not found.")
+            raise AttributeError(f"Controller for {self.type.name} is not found.")
 
     def delete(self, using=None, keep_parents=False):
         if BaseController.instances.get(self.id, None) is not None:

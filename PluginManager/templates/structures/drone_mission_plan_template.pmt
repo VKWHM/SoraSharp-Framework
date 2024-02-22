@@ -1,4 +1,5 @@
-from VehicleManager.planners import DroneMissionPlanner, DroneMissionRequirements
+from VehicleManager.planners.drone_planner import DroneMissionPlanner
+from VehicleManager.planners.drone_requirements import DroneMissionRequirements
 
 
 class Requirements(DroneMissionRequirements):

@@ -254,6 +254,7 @@ class DroneController(BaseController, MissionPluginInterface):
                             "current_step": mission.current_step,
                             "step_info": f"Step {mission.current_step}: Switching to {mode.name} and terminate"
                         })
+                        self.on_mission = False
                         self.vehicle.mode = mode
                         self.logger.debug(f"Misson is terminated.")
                         self.logger.info(f"Vehicle is switching to {mode.name} mode.")
@@ -263,10 +264,10 @@ class DroneController(BaseController, MissionPluginInterface):
                 })
 
             else:
+                self.on_mission = False
                 self.vehicle.mode = "RTL"
                 self.logger.info(f"Mission is completed. Vehicle is returning to launch.")
             time.sleep(2)
-            self.on_mission = False
 
         except (KeyboardInterrupt, Exception) as e:
             if isinstance(e, MissionError):

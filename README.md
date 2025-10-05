@@ -191,7 +191,7 @@ The framework supports vehicles using the DroneKit-Python library:
 
 ## License
 
-[License information to be added]
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Support
 
@@ -206,4 +206,3 @@ For documentation and support:
 ---
 
 Built with ❤️ for autonomous vehicle control and management.
-

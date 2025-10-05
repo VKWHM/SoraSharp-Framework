@@ -19,7 +19,7 @@ dronekit==2.9.2
 future==0.18.3
 hyperlink==21.0.0
 idna==3.7
-incremental==22.10.0
+incremental==24.7.0
 lxml==4.9.3
 monotonic==1.6
 msgpack==1.0.7

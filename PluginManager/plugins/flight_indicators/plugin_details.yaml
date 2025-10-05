@@ -1,0 +1,12 @@
+
+information:
+    name: "Flight Indicators"
+    author: "VKWHM"
+    version: 1.0.2v
+    description: "\"Flight Indicators for UAV\" is a software component that displays real-time data and visual information crucial for monitoring and ensuring the safe operation of unmanned aerial vehicles (UAVs)."
+
+app_name: flight_indicators
+type: control_helper
+vehicle: drone
+
+

@@ -1,0 +1,12 @@
+
+information:
+    name: "Helpful"
+    author: "VKWHM"
+    version: 1.0.0v
+    description: "This task requires two points shaped like the tip of a rectangle. Then, it directs the vehicle to scan the rectangle formed by the two points. If a person is detected during the scan, it leaves the payload to him and continues scanning."
+
+app_name: helpful
+type: mission_controller
+vehicle: drone
+
+

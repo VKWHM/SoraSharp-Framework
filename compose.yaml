@@ -26,6 +26,7 @@ services:
       - staticfiles:/app/frontend/static
     ports:
       - 0.0.0.0:14550-14560:14550-14560/udp
+      - 0.0.0.0:14550-14560:14550-14560/tcp
     expose:
       - 8000
     environment:

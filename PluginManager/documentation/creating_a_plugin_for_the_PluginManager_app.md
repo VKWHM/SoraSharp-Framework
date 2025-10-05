@@ -110,6 +110,7 @@ python manage.py create_plugin my_plugin_name
 ```
 
 This command will:
+
 - Create the plugin directory structure
 - Generate basic files (`__init__.py`, `urls.py`, `views.py`, etc.)
 - Set up template directories
@@ -124,9 +125,9 @@ By following these steps, developers can create a plugin for the PluginManager a
 For mission controller plugins specifically, see the comprehensive guides:
 
 - **[mission_plugin_development_guide.md](mission_plugin_development_guide.md)** - Complete guide for developing mission controller plugins with step-by-step examples, advanced features, and best practices
-- **[mission_plugin_quick_reference.md](mission_plugin_quick_reference.md)** - Quick reference for common mission commands, patterns, and templates
 
 These guides cover:
+
 - Mission planning with `DroneMissionPlanner`
 - Requirements validation with `DroneMissionRequirements`
 - Step-based mission execution
@@ -154,3 +155,4 @@ my_plugin/
 ```
 
 For detailed implementation examples, refer to the existing plugins in `PluginManager/plugins/` directory.
+

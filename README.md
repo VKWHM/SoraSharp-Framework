@@ -193,11 +193,22 @@ The framework supports vehicles using the DroneKit-Python library:
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+## Documentation
+
+### Module Documentation
+
+- **[SoraSharp Core](SoraSharp/README.md)**: Authentication, user management, and security
+- **[VehicleManager](VehicleManager/README.md)**: Vehicle control, mission planning, and real-time communication
+- **[PluginManager](PluginManager/README.md)**: Plugin architecture, development, and management
+
+### Plugin Development Guides
+
+- **[Creating a Plugin](PluginManager/documentation/creating_a_plugin_for_the_PluginManager_app.md)**: Basic plugin creation guide
+- **[Mission Plugin Development](PluginManager/documentation/mission_plugin_development_guide.md)**: Comprehensive mission plugin development
+
 ## Support
 
-For documentation and support:
-
-- **Plugin Development**: See `PluginManager/API_DOCUMENTATION.md`
+For additional documentation and support, refer to the module-specific README files listed above.
 
 ## Demo
 

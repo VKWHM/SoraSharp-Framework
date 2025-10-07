@@ -2,6 +2,8 @@
 
 A comprehensive drone control and management framework built with Django and React, designed for autonomous vehicle operations with an extensible plugin architecture.
 
+[![SoraSharp Demo](.github/assets/Sorasharp-Dashboard.png)](https://vimeo.com/1125075546)
+
 ## Features
 
 - **Multi-Vehicle Support**: Manage multiple drones and vehicles from a single interface
@@ -211,8 +213,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 For additional documentation and support, refer to the module-specific README files listed above.
 
 ## Demo
-
-![SoraSharp Demo](.github/assets/sorasharp-demo.mp4)
 
 ---
 

@@ -54,7 +54,7 @@ I hope this framework helps others build safer, smarter, and more efficient UAV 
 1. **Clone the repository**
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/vkwhm/SoraSharp-Framework.git
    cd SoraSharp-Framework
    ```
 

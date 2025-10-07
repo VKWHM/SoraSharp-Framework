@@ -224,8 +224,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 For additional documentation and support, refer to the module-specific README files listed above.
 
-## Demo
-
 ---
 
 Built with ❤️ for autonomous vehicle control and management.

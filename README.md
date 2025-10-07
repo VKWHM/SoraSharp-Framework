@@ -4,6 +4,8 @@ A comprehensive drone control and management framework built with Django and Rea
 
 [![SoraSharp Demo](.github/assets/Sorasharp-Dashboard.png)](https://vimeo.com/1125075546)
 
+[Demonstration](https://vimeo.com/1125075546)
+
 ## Why this project?
 
 I’ve always been impressed by frameworks like *Django*, *Metasploit*, and *Symfony*. While working on UAV (Unmanned Aerial Vehicle) autonomous missions I encountered many repetitive struggles and mistakes that can lead to serious problems. I asked myself:

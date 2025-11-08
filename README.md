@@ -3,7 +3,6 @@
 A comprehensive drone control and management framework built with Django and React, designed for autonomous vehicle operations with an extensible plugin architecture.
 
 [![SoraSharp Demo](.github/assets/Sorasharp-Dashboard.png)](https://vimeo.com/1125075546)
-
 [Demonstration](https://vimeo.com/1125075546)
 
 ## Why this project?
@@ -26,6 +25,7 @@ I hope this framework helps others build safer, smarter, and more efficient UAV 
 - **Docker Support**: Containerized deployment with Docker Compose
 
 ## Architecture
+<img width="1503" height="844" alt="diagram-export-11-8-2025-11_42_16-AM" src="https://github.com/user-attachments/assets/9e4af87b-7d73-49a5-a1ff-486f4cf23b12" />
 
 ### Backend (Django)
 
